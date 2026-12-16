@@ -66,7 +66,7 @@ Vráť JSON: {"questions":[{"q":"otázka","opts":["A","B","C","D"],"a":index_spr
           <select id="topic" className="input" value={topic} onChange={(e) => setTopic(e.target.value)} style={{ appearance: 'none' }}>
             {LESSONS.filter((l) => !l.locked).map((l) => <option key={l.id} value={l.id} style={{ background: '#111' }}>{l.title}</option>)}
           </select>
-          <button className="btn vi" data-mag disabled={!canAsk || busy} onClick={generate}>{busy ? 'Claude píše otázky…' : 'Vygenerovať test'}</button>
+          <button className="btn vi" disabled={!canAsk || busy} onClick={generate}>{busy ? 'Claude píše otázky…' : 'Vygenerovať test'}</button>
           {err && <span className="coral" role="alert">{err}</span>}
           {p.gen && <a className="btn ghost" href="#test-claude">Posledný test: {p.gen.title.replace('Claude: ', '')} <Arrow /></a>}
         </aside>

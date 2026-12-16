@@ -25,7 +25,7 @@ export function Header() {
           <div><div><span className="lime">●</span> Séria {s} {s === 1 ? 'deň' : s >= 2 && s <= 4 ? 'dni' : 'dní'}</div><div className="mute">Úroveň 1 · {Math.round(lv.pct * 100)} %</div></div>
           <div><div><a href="#kniznica">Knižnica</a> · <a href="#vyzvy">Výzvy</a> · <a href="#nastavenia">Nastavenia</a></div><div className="mute">{status === 'loading' ? 'Načítavam postup…' : where === 'account' ? 'Postup v účte' : 'Postup v prehliadači'}</div></div>
         </div>
-        <a className="btn" data-mag href="#mentor"><Spark />Opýtaj sa Clauda</a>
+        <a className="btn" href="#mentor"><Spark />Opýtaj sa Clauda</a>
         <MoreMenu />
       </header>
     </>
@@ -74,9 +74,10 @@ export function Nav({ page }) {
   );
 }
 
-// Grain, page curtain, trailing cursor and magnetic buttons
+// Grain, page curtain, trailing cursor and glitter on buttons
 export function Effects({ routeKey }) {
   const ring = useRef(null), dot = useRef(null);
+  useEffect(() => glitter(), []);
   useEffect(() => {
     if (!window.matchMedia('(pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     document.documentElement.classList.add('has-cursor');
@@ -90,10 +91,6 @@ export function Effects({ routeKey }) {
         if (lab) { r.dataset.label = '1'; r.querySelector('b').textContent = lab.getAttribute('data-cursor'); }
         else { delete r.dataset.label; r.dataset.h = t && t.closest('a,button,input,textarea,label,[role=button]') ? '1' : ''; }
       }
-      document.querySelectorAll('[data-mag]').forEach((el) => {
-        const b = el.getBoundingClientRect(), dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height / 2);
-        el.style.translate = Math.hypot(dx, dy) < Math.max(b.width, b.height) * 0.9 ? (dx * 0.22).toFixed(1) + 'px ' + (dy * 0.3).toFixed(1) + 'px' : '0px 0px';
-      });
     };
     let raf;
     const loop = () => {
@@ -114,4 +111,37 @@ export function Effects({ routeKey }) {
       <div className="cur-dot" ref={dot} aria-hidden="true" style={{ transform: 'translate(-99px,-99px)' }}><i /></div>
     </>
   );
+}
+
+// Hovering a button starts a shine sweep with glitter. The animation always plays
+// to the end, even when the pointer leaves early; a new one starts only after it ends.
+const SPARK_COLORS = ['#fff', '#a78bfa', '#a3e635', '#93c5fd', '#fbbf24'];
+function glitter() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
+  const layer = document.createElement('div');
+  layer.className = 'glitter';
+  layer.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(layer);
+  const play = (btn) => {
+    if (btn.classList.contains('glint') || btn.disabled || document.documentElement.dataset.fx === 'off') return;
+    btn.classList.add('glint');
+    const done = (e) => { if (e.target === btn && e.animationName === 'glint') { btn.classList.remove('glint'); btn.removeEventListener('animationend', done); } };
+    btn.addEventListener('animationend', done);
+    const r = btn.getBoundingClientRect();
+    const n = document.documentElement.dataset.fx === 'lite' ? 6 : 14;
+    for (let i = 0; i < n; i++) {
+      const p = document.createElement('i');
+      const x = r.left + Math.random() * r.width, y = r.top + Math.random() * r.height;
+      const ang = Math.random() * Math.PI * 2, dist = 21 + Math.random() * 44;
+      const size = 6 + Math.random() * 8;
+      p.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;--dx:${(Math.cos(ang) * dist).toFixed(1)}px;--dy:${(Math.sin(ang) * dist - 13).toFixed(1)}px;--c:${SPARK_COLORS[i % SPARK_COLORS.length]};animation-delay:${Math.round(Math.random() * 340)}ms`;
+      p.addEventListener('animationend', () => p.remove());
+      layer.appendChild(p);
+    }
+  };
+  const over = (e) => { const b = e.target.closest && e.target.closest('.btn, .icon-btn'); if (b && !b.contains(e.relatedTarget)) play(b); };
+  const focus = (e) => { const b = e.target.closest && e.target.closest('.btn, .icon-btn'); if (b && b.matches(':focus-visible')) play(b); };
+  document.addEventListener('pointerover', over);
+  document.addEventListener('focusin', focus);
+  return () => { document.removeEventListener('pointerover', over); document.removeEventListener('focusin', focus); layer.remove(); };
 }

@@ -100,7 +100,7 @@ export default function Exercise({ id }) {
         <FrameStrip video={video} onVideo={setVideo} flagged={flagged} sel={sel} onSel={setSel} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 21 }}>
           <div className="h-m">Spätná väzba</div>
-          <button className="btn vi" data-mag disabled={!video || busy} onClick={send}>
+          <button className="btn vi" disabled={!video || busy} onClick={send}>
             {busy ? <><span className="loader" /> Claude pozerá snímky…</> : <><Spark /> Pošli Claudovi</>}
           </button>
           {err && <span className="coral" role="alert">{err}</span>}

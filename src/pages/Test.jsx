@@ -54,7 +54,7 @@ export default function Test({ id }) {
               {answered && (
                 <div className="pop" style={{ display: 'flex', flexWrap: 'wrap', gap: '21px 34px', alignItems: 'center', justifyContent: 'space-between' }}>
                   <p style={{ flex: '1 1 377px', fontSize: 18, lineHeight: 1.5, color: '#d4d4d8' }}><span className="m vi" style={{ marginRight: 8 }}>Prečo</span>{cur.why}</p>
-                  <button className="btn" data-mag onClick={() => setI(i + 1)} autoFocus>{i === Q.length - 1 ? 'Výsledok' : 'Ďalšia otázka'} <Arrow /></button>
+                  <button className="btn" onClick={() => setI(i + 1)} autoFocus>{i === Q.length - 1 ? 'Výsledok' : 'Ďalšia otázka'} <Arrow /></button>
                 </div>
               )}
             </div>
@@ -164,7 +164,7 @@ function Order({ q, seed, answered, onAnswer }) {
           );
         })}
       </ol>
-      {!answered && <button className="btn vi" data-mag style={{ alignSelf: 'flex-start' }} onClick={() => onAnswer(ok, items.map((x) => x[1]))}>Skontrolovať poradie</button>}
+      {!answered && <button className="btn vi" style={{ alignSelf: 'flex-start' }} onClick={() => onAnswer(ok, items.map((x) => x[1]))}>Skontrolovať poradie</button>}
     </div>
   );
 }
@@ -188,9 +188,9 @@ function Result({ t, score, total, answers, restart }) {
         </div>
       )}
       <div style={{ display: 'flex', gap: 13, flexWrap: 'wrap' }}>
-        <button className="btn" data-mag onClick={restart}>Skúsiť znova <Arrow /></button>
-        {t.lesson && <a className="btn ghost" data-mag href={'#lekcia-' + t.lesson}>Zopakovať lekciu</a>}
-        <a className="btn ghost" data-mag href="#testy">Ďalšie testy</a>
+        <button className="btn" onClick={restart}>Skúsiť znova <Arrow /></button>
+        {t.lesson && <a className="btn ghost" href={'#lekcia-' + t.lesson}>Zopakovať lekciu</a>}
+        <a className="btn ghost" href="#testy">Ďalšie testy</a>
       </div>
     </div>
   );

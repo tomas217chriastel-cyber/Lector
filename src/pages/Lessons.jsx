@@ -16,7 +16,7 @@ export default function Lessons() {
         <div className="bi" style={{ display: 'flex', flexDirection: 'column', gap: 21, animationDelay: '550ms' }}>
           <p className="lead">Krok za krokom od rozhrania po prvý strih s animáciou. Každá lekcia má živú ukážku, videá, test a cvičenie.</p>
           <div style={{ display: 'flex', alignItems: 'center', gap: 21, flexWrap: 'wrap' }}>
-            <a className="btn" data-mag href={'#lekcia-' + next.id}>{done ? 'Pokračovať' : 'Začať'}: {next.title} <Arrow /></a>
+            <a className="btn" href={'#lekcia-' + next.id}>{done ? 'Pokračovať' : 'Začať'}: {next.title} <Arrow /></a>
             <span className="m mute">{done} / {l1.length} hotové</span>
           </div>
         </div>

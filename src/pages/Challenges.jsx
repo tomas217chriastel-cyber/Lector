@@ -52,7 +52,7 @@ export default function Challenges() {
           <div className="h-l">{c.t}</div>
           <p className="lead" style={{ maxWidth: 610 }}>{c.d}</p>
           <div style={{ display: 'flex', gap: 13, flexWrap: 'wrap', marginTop: 'auto' }}>
-            <button className={'btn ' + (done ? 'ghost' : 'vi')} data-mag onClick={toggle}>{done ? '✓ Splnené (zrušiť)' : 'Mám hotovo'}</button>
+            <button className={'btn ' + (done ? 'ghost' : 'vi')} onClick={toggle}>{done ? '✓ Splnené (zrušiť)' : 'Mám hotovo'}</button>
             {link && <a className="btn ghost" href={link}>{c.test ? 'Otvoriť test' : 'Pripomenúť lekciu'} <Arrow /></a>}
           </div>
         </div>

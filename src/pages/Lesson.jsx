@@ -65,9 +65,9 @@ export default function Lesson({ id }) {
             );
           })}
           <div style={{ display: 'flex', gap: 13, flexWrap: 'wrap', marginTop: 34 }}>
-            {!st.done && <button className="btn vi" data-mag onClick={finish}>Lekcia je hotová</button>}
-            {st.done && nextL && <a className="btn" data-mag href={'#lekcia-' + nextL.id}>Ďalšia: {nextL.title} <Arrow /></a>}
-            {test && <a className="btn ghost" data-mag href={'#test-' + test.id}>Test: {test.title}</a>}
+            {!st.done && <button className="btn vi" onClick={finish}>Lekcia je hotová</button>}
+            {st.done && nextL && <a className="btn" href={'#lekcia-' + nextL.id}>Ďalšia: {nextL.title} <Arrow /></a>}
+            {test && <a className="btn ghost" href={'#test-' + test.id}>Test: {test.title}</a>}
           </div>
           <div style={{ marginTop: 55 }}>
             <div className="m mute" style={{ marginBottom: 13 }}>Tipy</div>

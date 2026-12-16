@@ -57,8 +57,8 @@ export default function Shortcuts() {
               <button aria-pressed={os === 'mac'} onClick={() => setOS('mac')} style={{ width: 68 }}>Mac</button>
             </div>
             <span style={{ flex: 1 }} />
-            <button className="icon-btn" data-mag aria-label="Predošlá úroveň" onClick={() => { setLvl((lvl + 3) % 4); setSel(0); setGroup('Všetko'); }}><Chevron dir="left" /></button>
-            <button className="icon-btn" data-mag aria-label="Ďalšia úroveň" onClick={() => { setLvl((lvl + 1) % 4); setSel(0); setGroup('Všetko'); }}><Chevron /></button>
+            <button className="icon-btn" aria-label="Predošlá úroveň" onClick={() => { setLvl((lvl + 3) % 4); setSel(0); setGroup('Všetko'); }}><Chevron dir="left" /></button>
+            <button className="icon-btn" aria-label="Ďalšia úroveň" onClick={() => { setLvl((lvl + 1) % 4); setSel(0); setGroup('Všetko'); }}><Chevron /></button>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 5 }}>
             {LEVEL_NAMES.map((n, i) => (
@@ -87,9 +87,9 @@ export default function Shortcuts() {
               {pressed ? (hit ? <span className="lime">✓ Správne: {pressed}</span> : <span className="coral">Stlačil si {pressed}. Skús znova.</span>) : <span className="mute"><svg width="34" height="22" viewBox="0 0 34 22" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="1" y="1" width="32" height="20" rx="4" /><path d="M6 7h2M11 7h2M16 7h2M21 7h2M26 7h2M6 12h2M11 12h2M16 12h2M21 12h2M26 12h2M10 16h14" /></svg></span>}
             </button>
             <div style={{ display: 'flex', gap: 13, flexWrap: 'wrap', justifyContent: 'center' }}>
-              <button className="btn vi" data-mag onClick={() => toggleKnown(cur)}>{p.known[cur.id] ? '✓ Viem to' : 'Označiť: viem to'}</button>
-              <button className="btn ghost" data-mag onClick={dontKnow}>Neviem</button>
-              <button className="btn ghost" data-mag onClick={nextKey}>Ďalšia skratka <Arrow /></button>
+              <button className="btn vi" onClick={() => toggleKnown(cur)}>{p.known[cur.id] ? '✓ Viem to' : 'Označiť: viem to'}</button>
+              <button className="btn ghost" onClick={dontKnow}>Neviem</button>
+              <button className="btn ghost" onClick={nextKey}>Ďalšia skratka <Arrow /></button>
             </div>
           </div>
         </section>
@@ -113,7 +113,7 @@ export default function Shortcuts() {
               </button>
             ))}
           </div>
-          <a className="btn" data-mag href="#test-t-skratky" style={{ marginTop: 34, alignSelf: 'flex-start' }}>Kvíz: stlač skratku <Arrow /></a>
+          <a className="btn" href="#test-t-skratky" style={{ marginTop: 34, alignSelf: 'flex-start' }}>Kvíz: stlač skratku <Arrow /></a>
         </section>
       </div>
     </div>
