@@ -397,34 +397,34 @@ export const tests = [
 
 export const exercises = [
   {
-    id: 'fl-e-beat', title: T('Four-bar beat', 'Beat na štyri takty'), mins: 20, lesson: 'fl-beat', upload: 'image', techniques: ['Channel Rack', 'Kick', 'Hi-hat'],
-    brief: T('Make a beat with kick, clap and hi-hat. Upload a screenshot of your Channel Rack.', 'Sprav beat s kopákom, clapom a hi-hatom. Nahraj screenshot Channel Racku.'),
+    id: 'fl-e-beat', title: T('Four-bar beat', 'Beat na štyri takty'), mins: 20, lesson: 'fl-beat', upload: 'audio', target: { bars: 4 }, techniques: ['Channel Rack', 'Kick', 'Hi-hat'],
+    brief: T('Make a beat with kick, clap and hi-hat. Export it (Ctrl + R, WAV) and upload the file.', 'Sprav beat s kopákom, clapom a hi-hatom. Exportuj ho (Ctrl + R, WAV) a nahraj súbor.'),
     hints: [T('Kick on 1, 5, 9, 13 is a safe start.', 'Kopák na 1, 5, 9, 13 je istý začiatok.'), T('Try one extra kick just before step 13.', 'Skús jeden kopák navyše tesne pred krokom 13.')],
-    checklist: [T('Kick, clap, hi-hat', 'Kopák, clap, hi-hat'), T('Steady tempo', 'Stabilné tempo'), T('One variation', 'Jedna variácia'), T('Not clipping', 'Bez skreslenia'), T('Screenshot uploaded', 'Nahraný screenshot')]
+    checklist: [T('Kick, clap, hi-hat', 'Kopák, clap, hi-hat'), T('Steady tempo', 'Stabilné tempo'), T('One variation', 'Jedna variácia'), T('Not clipping', 'Bez skreslenia'), T('Track uploaded', 'Nahraná skladba')]
   },
   {
-    id: 'fl-e-melodia', title: T('Eight-bar melody', 'Melódia na osem taktov'), mins: 25, lesson: 'fl-melodia', upload: 'image', techniques: ['Piano roll', 'Quantize'],
-    brief: T('Write an 8-bar melody in one scale. Upload a screenshot of the Piano roll.', 'Napíš 8-taktovú melódiu v jednej stupnici. Nahraj screenshot Piano rollu.'),
+    id: 'fl-e-melodia', title: T('Eight-bar melody', 'Melódia na osem taktov'), mins: 25, lesson: 'fl-melodia', upload: 'audio', target: { bars: 8 }, techniques: ['Piano roll', 'Quantize'],
+    brief: T('Write an 8-bar melody in one scale. Export it with a simple beat under it and upload the file.', 'Napíš 8-taktovú melódiu v jednej stupnici. Exportuj ju s jednoduchým beatom pod ňou a nahraj súbor.'),
     hints: [T('Repeat a 2-bar idea and change its ending.', 'Opakuj 2-taktový motív a zmeň mu koniec.'), T('Quantize with Alt + Q.', 'Kvantizuj cez Alt + Q.')],
-    checklist: [T('8 bars', '8 taktov'), T('One scale', 'Jedna stupnica'), T('A repeating idea', 'Opakujúci sa motív'), T('Notes on the grid', 'Noty na mriežke'), T('Screenshot uploaded', 'Nahraný screenshot')]
+    checklist: [T('8 bars', '8 taktov'), T('One scale', 'Jedna stupnica'), T('A repeating idea', 'Opakujúci sa motív'), T('Notes on the grid', 'Noty na mriežke'), T('Track uploaded', 'Nahraná skladba')]
   },
   {
-    id: 'fl-e-song', title: T('Short song', 'Krátka skladba'), mins: 40, lesson: 'fl-playlist', upload: 'image', techniques: ['Playlist', 'Mixer', 'Export'],
-    brief: T('Arrange intro, main part and ending (about 32 bars). Upload a screenshot of the Playlist.', 'Poskladaj úvod, hlavnú časť a koniec (asi 32 taktov). Nahraj screenshot Playlistu.'),
+    id: 'fl-e-song', title: T('Short song', 'Krátka skladba'), mins: 40, lesson: 'fl-playlist', upload: 'audio', target: { bars: 32 }, techniques: ['Playlist', 'Mixer', 'Export'],
+    brief: T('Arrange intro, main part and ending (about 32 bars). Export the song and upload it.', 'Poskladaj úvod, hlavnú časť a koniec (asi 32 taktov). Exportuj skladbu a nahraj ju.'),
     hints: [T('Start with fewer instruments and add more.', 'Začni s menej nástrojmi a pridávaj.'), T('Export the MP3 with Ctrl + Shift + R.', 'MP3 exportuj cez Ctrl + Shift + R.')],
-    checklist: [T('Intro, main, ending', 'Úvod, hlavná časť, koniec'), T('About 32 bars', 'Asi 32 taktov'), T('Named patterns', 'Pomenované patterny'), T('Master below 0 dB', 'Master pod 0 dB'), T('Screenshot uploaded', 'Nahraný screenshot')]
+    checklist: [T('Intro, main, ending', 'Úvod, hlavná časť, koniec'), T('About 32 bars', 'Asi 32 taktov'), T('Named patterns', 'Pomenované patterny'), T('Master below 0 dB', 'Master pod 0 dB'), T('Track uploaded', 'Nahraná skladba')]
   },
   {
-    id: 'fl-e-zaner', title: T('Beat in your genre', 'Beat v tvojom žánri'), mins: 30, lesson: 'fl-cloud', upload: 'image', techniques: ['Channel Rack', 'Velocity', '808'],
-    brief: T('Pick cloud rap, rage, electroclash, chiptune or UK underground and make an 8-bar loop. Upload a screenshot of the Channel Rack with the velocity graph open.', 'Vyber cloud rap, rage, electroclash, chiptune alebo UK underground a sprav 8-taktový loop. Nahraj screenshot Channel Racku s otvoreným velocity grafom.'),
+    id: 'fl-e-zaner', title: T('Beat in your genre', 'Beat v tvojom žánri'), mins: 30, lesson: 'fl-cloud', upload: 'audio', target: { bars: 8 }, techniques: ['Channel Rack', 'Velocity', '808'],
+    brief: T('Pick cloud rap, rage, electroclash, chiptune or UK underground and make an 8-bar loop. Export the loop and upload it.', 'Vyber cloud rap, rage, electroclash, chiptune alebo UK underground a sprav 8-taktový loop. Exportuj loop a nahraj ho.'),
     hints: [T('Start from the pattern in the lesson demo.', 'Začni od patternu v demu lekcie.'), T('Draw a velocity curve on the hi-hats.', 'Nakresli velocity krivku na hi-haty.')],
-    checklist: [T('Right tempo for the genre', 'Správne tempo pre žáner'), T('Velocity curve on hats', 'Velocity krivka na hi-hatoch'), T('808 or bass in key', '808 alebo basa v tónine'), T('One genre "spice"', 'Jedno „korenie“ žánru'), T('Screenshot uploaded', 'Nahraný screenshot')]
+    checklist: [T('Right tempo for the genre', 'Správne tempo pre žáner'), T('Velocity curve on hats', 'Velocity krivka na hi-hatoch'), T('808 or bass in key', '808 alebo basa v tónine'), T('One genre "spice"', 'Jedno „korenie“ žánru'), T('Track uploaded', 'Nahraná skladba')]
   },
   {
-    id: 'fl-e-vokal', title: T('Record a verse', 'Nahraj sloku'), mins: 25, lesson: 'fl-vokal', upload: 'image', techniques: ['Audio settings', 'Mixer input', 'Record'],
-    brief: T('Record 8 bars of vocals over a beat. Upload a screenshot of the Playlist with the audio clip.', 'Nahraj 8 taktov vokálu na beat. Nahraj screenshot Playlistu s audio klipom.'),
+    id: 'fl-e-vokal', title: T('Record a verse', 'Nahraj sloku'), mins: 25, lesson: 'fl-vokal', upload: 'audio', target: { bars: 8 }, techniques: ['Audio settings', 'Mixer input', 'Record'],
+    brief: T('Record 8 bars of vocals over a beat. Export vocals and beat together and upload the file.', 'Nahraj 8 taktov vokálu na beat. Exportuj vokál aj beat spolu a nahraj súbor.'),
     hints: [T('Low buffer while recording.', 'Pri nahrávaní nízky buffer.'), T('Keep peaks around -10 dB.', 'Špičky drž okolo -10 dB.')],
-    checklist: [T('Mic set as mixer input', 'Mikrofón ako vstup mixera'), T('No clipping', 'Bez prebudenia'), T('Audio clip in the Playlist', 'Audio klip v Playliste'), T('Best take kept', 'Ponechaný najlepší pokus'), T('Screenshot uploaded', 'Nahraný screenshot')]
+    checklist: [T('Mic set as mixer input', 'Mikrofón ako vstup mixera'), T('No clipping', 'Bez prebudenia'), T('Audio clip in the Playlist', 'Audio klip v Playliste'), T('Best take kept', 'Ponechaný najlepší pokus'), T('Track uploaded', 'Nahraná skladba')]
   }
 ];
 

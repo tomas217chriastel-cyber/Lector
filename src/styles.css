@@ -381,3 +381,17 @@ html[data-fx=lite] .btn::before { animation: none; --ang: 200deg; }
 .nf .ascii { max-width: 100%; overflow: hidden; }
 .dtext { display: block; width: 100%; image-rendering: pixelated; font-family: inherit; }
 .wave { display: block; width: 100%; height: 72px; border-radius: 10px; background: rgba(255,255,255,.025); border: 1px solid var(--line); }
+
+/* audio upload for FL exercises */
+.aud { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.aud-pic { position: relative; display: block; padding: 0; border: 0; background: #0b0b0c; cursor: pointer; width: 100%; }
+.aud-pic img { display: block; width: 100%; height: auto; }
+.aud-head { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--vi); box-shadow: 0 0 10px rgba(var(--acr),.8); pointer-events: none; }
+.aud-mark { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--coral, #ff6b6b); opacity: .85; pointer-events: none; }
+.aud-bar { display: flex; align-items: center; gap: 13px; padding: 10px 13px; border-top: 1px solid var(--line); }
+.aud-name { margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.achecks { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.acheck { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,.025); font-size: 13px; color: #d4d4d8; line-height: 1.4; }
+.acheck b { font-size: 17px; color: #fff; font-weight: 600; }
+.acheck.ok .m { color: var(--lime, #a3e635); } .acheck.warn .m { color: var(--amber, #fbbf24); } .acheck.bad .m { color: var(--coral, #ff6b6b); }
+.acheck.bad { border-color: rgba(255,107,107,.4); }
