@@ -3,7 +3,6 @@ import { content, challengeOf, ytUrl, keysOf } from '../data/index.js';
 import { useProgress, useOS, useApp, today } from '../lib/store.jsx';
 import { lessonDone, testPassed, exerciseDone } from '../lib/levels.js';
 import { t, L, word } from '../lib/i18n.jsx';
-import { AppCarousel } from '../components/ui.jsx';
 import { fxNow, fpsWatch } from '../lib/fx.js';
 
 const COLS = 7;
@@ -224,7 +223,6 @@ export default function Home() {
       ) : (
         <HomeList tiles={tiles} />
       )}
-      <div className="hcar"><AppCarousel enter /></div>
       <div className="seg vtoggle" role="group" aria-label={t('grid') + ' / ' + t('list')}>
         <span className="ind" style={{ left: view === 'grid' ? 3 : 50, width: 44 }} />
         <button aria-pressed={view === 'grid'} aria-label={t('grid')} onClick={() => setView('grid')} style={{ width: 44, padding: 0 }}>
@@ -243,7 +241,7 @@ function HomeList({ tiles }) {
   const F = ['all', 'L', 'K', 'T', 'C', 'Y'];
   const shown = tiles.filter((x, i, a) => (f === 'all' || x.k === f) && a.findIndex((y) => y.href === x.href && y.t === x.t) === i);
   return (
-    <div className="page" style={{ paddingTop: 250 }}>
+    <div className="page">
       <div className="chips">{F.map((id) => <button key={id} className="chip" aria-pressed={f === id} onClick={() => setF(id)}>{id === 'all' ? t('all') : t(KIND[id].cat)}</button>)}</div>
       <div style={{ borderTop: '1px solid var(--line)' }}>
         {shown.map((x) => (

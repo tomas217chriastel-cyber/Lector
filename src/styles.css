@@ -306,11 +306,16 @@ html[data-fx=off] .dither { display: none; }
 .tips { list-style: none; padding: 0; margin: 34px 0 0; display: flex; flex-direction: column; gap: 8px; color: #a1a1aa; }
 .tips li { padding-left: 21px; position: relative; } .tips li::before { content: '→'; position: absolute; left: 0; color: var(--vi); }
 .tprog { display: flex; gap: 4px; } .tprog i { flex: 1; height: 4px; border-radius: 4px; transition: background-color 340ms; }
-/* dashboard carousel over the gallery */
-.hcar { position: fixed; z-index: 31; left: 50%; top: 72px; transform: translateX(-50%); width: min(760px, calc(100vw - 24px)); padding: 6px; border-radius: 22px; background: rgba(11,11,12,.72); border: 1px solid var(--line); backdrop-filter: blur(21px); }
-@media (max-width: 760px) { .hcar { top: 62px; } }
 @media (max-width: 600px) {
   .cap.xl { min-width: 55px; height: 55px; padding: 0 13px; font-size: 20px; box-shadow: 0 5px 0 #000, 0 13px 21px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.16); }
   .row { flex-wrap: wrap; padding: 10px 8px; }
   .keypad { min-width: 0; width: 100%; }
 }
+
+/* programs page: a bigger carousel */
+.big-car .car-track { height: 230px; }
+.big-car .car-card { height: 210px; width: min(480px, 76%); margin-left: calc(min(480px, 76%) / -2); padding: 24px 28px; border-radius: 22px; column-gap: 21px; }
+.big-car .car-ab { width: 110px; height: 110px; font-size: 46px; border-radius: 22px; }
+.big-car .car-name { font-size: 28px; }
+@media (max-width: 600px) { .big-car .car-track { height: 170px; } .big-car .car-card { height: 150px; padding: 16px; } .big-car .car-ab { width: 72px; height: 72px; font-size: 30px; } .big-car .car-name { font-size: 20px; } }
+@media (max-width: 420px) { .nav a { padding: 0 8px; font-size: 13px; } .nav a.back { padding: 0 6px 0 10px; gap: 4px; } .nav .kb { width: 22px; height: 22px; font-size: 11px; } }

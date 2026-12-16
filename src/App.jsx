@@ -4,6 +4,7 @@ import { LangRoot } from './lib/i18n.jsx';
 import { useRoute } from './lib/router.js';
 import { Header, Nav, Effects } from './components/Chrome.jsx';
 import Home from './pages/Home.jsx';
+import Programs from './pages/Programs.jsx';
 import Lessons from './pages/Lessons.jsx';
 import Lesson from './pages/Lesson.jsx';
 import Shortcuts from './pages/Shortcuts.jsx';
@@ -19,7 +20,7 @@ import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { effectiveFx, onFxChange } from './lib/fx.js';
 
 const PAGES = {
-  home: Home, lessons: Lessons, lesson: Lesson, shortcuts: Shortcuts, tests: Tests, test: Test,
+  home: Home, programs: Programs, lessons: Lessons, lesson: Lesson, shortcuts: Shortcuts, tests: Tests, test: Test,
   exercises: Exercises, exercise: Exercise, mentor: Mentor, library: Library, challenges: Challenges, settings: Settings
 };
 

@@ -43,7 +43,7 @@ export function word(n, noun, lang = cur) {
 export const count = (n, noun) => n + ' ' + word(n, noun);
 
 const STR = {
-  home: ['Dashboard', 'Dashboard'], switchApp: ['switch', 'zmeniť'], ask2: ['Ask', 'Otázky'], lessons: ['Lessons', 'Lekcie'], shortcuts: ['Shortcuts', 'Skratky'], tests: ['Tests', 'Testy'],
+  home: ['Dashboard', 'Dashboard'], switchApp: ['switch', 'zmeniť'], programs: ['Programs', 'Programy'], ask2: ['Ask', 'Otázky'], lessons: ['Lessons', 'Lekcie'], shortcuts: ['Shortcuts', 'Skratky'], tests: ['Tests', 'Testy'],
   exercises: ['Exercises', 'Cvičenia'], mentor: ['Mentor', 'Mentor'], library: ['Library', 'Knižnica'], challenges: ['Challenges', 'Výzvy'], settings: ['Settings', 'Nastavenia'],
   ask: ['Ask Claude', 'Opýtaj sa Clauda'], more: ['More', 'Viac'], language: ['Language', 'Jazyk'],
   start: ['Start', 'Začať'], continue: ['Continue', 'Pokračovať'], done: ['Done', 'Hotovo'], new: ['New', 'Nové'], next: ['Next', 'Ďalej'], back: ['Back', 'Späť'],

@@ -8,7 +8,7 @@ import { APPS, appName } from '../data/index.js';
 // inside a program, its own sections.
 const APP_PAGES = ['lessons', 'lesson', 'shortcuts', 'tests', 'test', 'exercises', 'exercise', 'mentor'];
 const APP_NAV = [
-  ['home', 'home', ['home'], true],
+  ['programs', 'programs', ['programs'], true],
   ['lessons', 'lessons', ['lessons', 'lesson']],
   ['shortcuts', 'shortcuts', ['shortcuts']],
   ['tests', 'tests', ['tests', 'test']],
@@ -65,7 +65,7 @@ export function Nav({ page }) {
   const [hov, setHov] = useState(null);
   const [app] = useApp();
   const inApp = APP_PAGES.includes(page);
-  const items = inApp ? APP_NAV : [['home', 'home', ['home', 'library', 'challenges', 'settings']], ['lessons', null, []]];
+  const items = inApp ? APP_NAV : [['home', 'home', ['home', 'library', 'challenges', 'settings']], ['programs', 'programs', ['programs']]];
   const active = items.findIndex((n) => n[2].includes(page));
   const target = hov == null ? active : hov;
   const lang = getLang();
@@ -79,7 +79,7 @@ export function Nav({ page }) {
       {items.map(([h, label, , back], i) => (
         <a key={h} href={'#' + h} className={(i === target ? 'on' : '') + (back ? ' back' : '')} aria-current={i === active ? 'page' : undefined} onMouseEnter={() => setHov(i)}>
           {back && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>}
-          {label ? <span className="nl">{t(label)}</span> : <><span className="kb">{APPS.find((x) => x.id === app).short}</span>{appName(app)}</>}
+          {back ? <><span className="kb">{APPS.find((x) => x.id === app).short}</span><span className="nl">{appName(app)}</span></> : <span className="nl">{t(label)}</span>}
         </a>
       ))}
     </nav>

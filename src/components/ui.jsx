@@ -113,7 +113,7 @@ export function PageHead({ title, sub, app, children }) {
     <header className="phead">
       <Dither className="phead-d" />
       <div className="phead-t">
-        {app && <a href="#home" className="kicker bi"><span className="kb">{APPS.find((a) => a.id === cur).short}</span>{appName(cur)}<span className="mute">· {t('switchApp')}</span></a>}
+        {app && <a href="#programs" className="kicker bi"><span className="kb">{APPS.find((a) => a.id === cur).short}</span>{appName(cur)}<span className="mute">· {t('switchApp')}</span></a>}
         <h1 className="h-xl"><Rise text={title} /></h1>
         {sub && <p className="sub bi" style={{ animationDelay: '300ms' }}>{sub}</p>}
       </div>
