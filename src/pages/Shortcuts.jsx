@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { content, keysOf } from '../data/index.js';
 import { useProgress, useOS, useApp } from '../lib/store.jsx';
-import { comboOf, matches } from '../lib/keys.js';
+import { comboOf, matches, matchesTyped } from '../lib/keys.js';
+import KeyType from '../components/KeyType.jsx';
 import { review, pickNext, dueCount } from '../lib/srs.js';
 import { t, L, word, keyName } from '../lib/i18n.jsx';
 import { Caps, Arrow, PageHead, Roll } from '../components/ui.jsx';
@@ -20,7 +21,7 @@ export default function Shortcuts() {
   const cur = list[Math.min(sel, list.length - 1)] || list[0];
   const known = all.filter((s) => p.known[s.id]).length;
   const curKeys = keysOf(cur, os);
-  const hit = pressed && matches(pressed, curKeys);
+  const hit = pressed && matchesTyped(pressed, curKeys);
   const srs = p.srs || {};
   const due = dueCount(list, srs);
 
@@ -38,6 +39,10 @@ export default function Shortcuts() {
     if (e.key !== 'Tab') e.preventDefault();
     setPressed(c);
     if (matches(c, curKeys) && (!srs[cur.id] || srs[cur.id].due <= Date.now())) grade(cur, true);
+  };
+  const onTyped = (c) => {
+    setPressed(c);
+    if (matchesTyped(c, curKeys) && (!srs[cur.id] || srs[cur.id].due <= Date.now())) grade(cur, true);
   };
   const nextKey = () => { const n = pickNext(list, srs, cur.id); setSel(Math.max(0, list.indexOf(n))); };
   const pretty = (c) => c.split(' + ').map(keyName).join(' + ');
@@ -63,6 +68,7 @@ export default function Shortcuts() {
               style={{ borderColor: pressed ? (hit ? 'var(--lime)' : 'var(--coral)') : 'var(--line2)', boxShadow: hit ? '0 0 34px rgba(163,230,53,.35)' : 'none' }}>
               {pressed ? (hit ? <span className="lime">✓ {pretty(pressed)}</span> : <span className="coral">{pretty(pressed)} · {t('tryAgain')}</span>) : <span className="mute">{t('pressHere')}</span>}
             </button>
+            <KeyType os={os} onCombo={onTyped} />
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
               <button className="btn vi sm" onClick={() => grade(cur, !p.known[cur.id])}>{p.known[cur.id] ? '✓ ' : ''}{t('iKnow')}</button>
               <button className="btn ghost sm" onClick={() => { grade(cur, false); nextKey(); }}>{t('dontKnow')}</button>

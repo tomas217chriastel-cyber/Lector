@@ -25,3 +25,40 @@ export function matches(pressed, expected) {
   const norm = (s) => s.split(' + ').map((x) => x.trim()).sort().join('+').toLowerCase();
   return expected.split(' / ').some((alt) => norm(alt) === norm(pressed));
 }
+
+// Typed answer, e.g. "ctrl shift s", "cmd+opt+n", "⌘⇧K", "space" -> "Ctrl + Shift + S".
+// Works on phones, where shortcuts can't be pressed.
+const ALIAS = {
+  ctrl: 'Ctrl', control: 'Ctrl', ctl: 'Ctrl', strg: 'Ctrl', '^': 'Ctrl', cmd: 'Cmd', command: 'Cmd', '⌘': 'Cmd', meta: 'Cmd', win: 'Cmd',
+  alt: 'Alt', opt: 'Opt', option: 'Opt', '⌥': 'Opt', shift: 'Shift', '⇧': 'Shift', shft: 'Shift',
+  space: 'Space', spacebar: 'Space', esc: 'Esc', escape: 'Esc', enter: 'Enter', return: 'Enter', '↵': 'Enter', tab: 'Tab',
+  del: 'Delete', delete: 'Delete', backspace: 'Backspace', bksp: 'Backspace', home: 'Home', end: 'End',
+  pgup: 'Page Up', pageup: 'Page Up', pgdn: 'Page Down', pagedown: 'Page Down',
+  left: '←', right: '→', up: '↑', down: '↓', '←': '←', '→': '→', '↑': '↑', '↓': '↓', plus: '+', minus: '-', comma: ',', period: '.', dot: '.'
+};
+export function parseTyped(text, os) {
+  let s = String(text || '').trim();
+  if (!s) return null;
+  // split glued symbols like ⌘⇧K into parts
+  s = s.replace(/([⌘⇧⌥^])/g, ' $1 ');
+  const parts = s.split(/\s*\+\s*|\s+|(?<=[a-z0-9])-(?=[a-z0-9])/i).filter(Boolean);
+  if (/\+\s*\+$/.test(String(text).trim()) || /^\+$/.test(String(text).trim())) parts.push('+');
+  const mods = [], keys = [];
+  for (const raw of parts) {
+    const low = raw.toLowerCase();
+    let k = ALIAS[low] || (/^f\d{1,2}$/i.test(raw) ? raw.toUpperCase() : raw.length === 1 ? raw.toUpperCase() : raw[0].toUpperCase() + raw.slice(1).toLowerCase());
+    if (os !== 'mac' && (k === 'Cmd')) k = 'Ctrl';
+    if (os !== 'mac' && k === 'Opt') k = 'Alt';
+    if (os === 'mac' && k === 'Alt') k = 'Opt';
+    if (['Ctrl', 'Cmd', 'Alt', 'Opt', 'Shift'].includes(k)) { if (!mods.includes(k)) mods.push(k); } else keys.push(k);
+  }
+  if (!keys.length && !mods.length) return null;
+  return [...mods, ...keys].join(' + ');
+}
+
+// Typed match is forgiving about Ctrl vs Cmd and Alt vs Opt (people mix them up on the other system).
+export function matchesTyped(typed, expected) {
+  if (!typed) return false;
+  const loose = (s) => s.replace(/\bCmd\b/g, 'Ctrl').replace(/\bOpt\b/g, 'Alt');
+  return matches(typed, expected) || expected.split(' / ').some((alt) => matches(loose(typed), loose(alt)));
+}

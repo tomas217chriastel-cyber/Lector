@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { findTest } from '../data/index.js';
 import { useProgress, useOS } from '../lib/store.jsx';
 import { t as tr, L, word } from '../lib/i18n.jsx';
-import { comboOf, matches } from '../lib/keys.js';
+import { comboOf, matches, matchesTyped } from '../lib/keys.js';
+import KeyType, { isTouch } from '../components/KeyType.jsx';
 import { PASS } from '../lib/levels.js';
 import { Arrow, Caps, pad } from '../components/ui.jsx';
 
@@ -91,6 +92,7 @@ function Choice({ q, answered, onAnswer }) {
 function Keys({ q, os, answered, onAnswer }) {
   const [last, setLast] = useState(null);
   const want = os === 'mac' ? q.m : q.w;
+  const touch = isTouch();
   const onKey = (e) => {
     if (answered) return;
     const c = comboOf(e, os); if (!c) return;
@@ -98,9 +100,11 @@ function Keys({ q, os, answered, onAnswer }) {
     setLast(c);
     if (matches(c, want)) onAnswer(true, c);
   };
+  const onTyped = (c) => { if (answered) return; setLast(c); if (matchesTyped(c, want)) onAnswer(true, c); };
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 21, alignItems: 'flex-start' }}>
-      <button className="keypad" autoFocus onKeyDown={onKey} aria-label={tr('pressHere')} style={{ minHeight: 120, width: '100%', fontSize: 15, borderColor: answered ? (answered.ok ? 'var(--lime)' : 'var(--coral)') : 'var(--line2)' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 21, alignItems: 'flex-start', width: '100%' }}>
+      {!answered && <KeyType os={os} onCombo={onTyped} autoFocus={touch} />}
+      <button className="keypad" autoFocus={!touch} onKeyDown={onKey} aria-label={tr('pressHere')} style={{ minHeight: 120, width: '100%', fontSize: 15, borderColor: answered ? (answered.ok ? 'var(--lime)' : 'var(--coral)') : 'var(--line2)' }}>
         {answered ? (answered.ok ? <span className="lime">✓ <Caps keys={want} /></span> : <span>{tr('answerIs')} <Caps keys={want} /></span>)
           : last ? <span className="coral">{last} · {tr('tryAgain')}</span> : <span className="mute">{tr('pressHere')}</span>}
       </button>

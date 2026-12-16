@@ -15,6 +15,7 @@ import Exercises from './pages/Exercises.jsx';
 import Exercise from './pages/Exercise.jsx';
 import Mentor from './pages/Mentor.jsx';
 import Library from './pages/Library.jsx';
+import Sync from './pages/Sync.jsx';
 import Challenges from './pages/Challenges.jsx';
 import Settings from './pages/Settings.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
@@ -23,7 +24,7 @@ import { fire } from './lib/ditherfx.js';
 
 const PAGES = {
   home: Home, programs: Programs, lessons: Lessons, lesson: Lesson, shortcuts: Shortcuts, tests: Tests, test: Test,
-  exercises: Exercises, exercise: Exercise, mentor: Mentor, library: Library, challenges: Challenges, settings: Settings
+  exercises: Exercises, exercise: Exercise, mentor: Mentor, library: Library, challenges: Challenges, settings: Settings, sync: Sync
 };
 
 export default function App() {

@@ -12,7 +12,7 @@ export default function FrameStrip({ video, onVideo, flagged = [], sel, onSel, k
     const f = e.target.files && e.target.files[0]; e.target.value = '';
     if (!f) return;
     setBusy(true); setErr('');
-    try { const r = await extractFrames(f); onVideo({ ...r, name: f.name }); onSel(0); }
+    try { const r = await extractFrames(f); onVideo({ ...r, name: f.name, file: f }); onSel(0); }
     catch (x) { setErr(x.message || t('errGeneric')); }
     setBusy(false);
   };

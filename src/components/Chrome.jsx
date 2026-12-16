@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Logo, Spark } from './ui.jsx';
+import { Logo } from './ui.jsx';
 import { t, useLang, getLang } from '../lib/i18n.jsx';
 import { useApp } from '../lib/store.jsx';
 import { APPS, appName } from '../data/index.js';
@@ -25,7 +25,6 @@ export function Header() {
       <header className="hdr">
         <a className="logo" href="#home" aria-label={'Lector, ' + t('home')}><Logo />Lector</a>
         <span style={{ flex: 1 }} />
-        <a className="ask" href="#mentor"><Spark size={15} /><span>{t('ask')}</span></a>
         <MoreMenu />
       </header>
     </>
@@ -51,7 +50,7 @@ function MoreMenu() {
       </button>
       {open && (
         <div className="more-pop glass">
-          <a href="#library">{t('library')}</a><a href="#challenges">{t('challenges')}</a><a href="#settings">{t('settings')}</a>
+          <a href="#challenges">{t('challenges')}</a><a href="#sync">{t('syncNav')}</a><a href="#settings">{t('settings')}</a>
           {install && <button className="more-install" onClick={() => { setOpen(false); install(); }}>{t('installApp')}</button>}
           <div className="seg2" role="group" aria-label={t('language')}>
             <button aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button>
@@ -69,7 +68,7 @@ export function Nav({ page }) {
   const [hov, setHov] = useState(null);
   const [app] = useApp();
   const inApp = APP_PAGES.includes(page);
-  const items = inApp ? APP_NAV : [['home', 'home', ['home', 'library', 'challenges', 'settings']], ['programs', 'programs', ['programs']]];
+  const items = inApp ? APP_NAV : [['home', 'home', ['home', 'challenges', 'settings', 'sync']], ['programs', 'programs', ['programs']], ['library', 'library', ['library']]];
   const active = items.findIndex((n) => n[2].includes(page));
   const target = hov == null ? active : hov;
   const lang = getLang();

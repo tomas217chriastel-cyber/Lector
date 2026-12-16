@@ -7,6 +7,7 @@ import { fmtT } from '../lib/frames.js';
 import { t, L, getLang } from '../lib/i18n.jsx';
 import FrameStrip from '../components/FrameStrip.jsx';
 import AudioStrip from '../components/AudioStrip.jsx';
+import { addFile } from '../lib/files.js';
 import { Rise, Arrow, Spark, Check, pad } from '../components/ui.jsx';
 
 const VERDICT = { done: ['vDone', 'lime'], almost: ['vAlmost', 'amber'], redo: ['vRedo', 'coral'] };
@@ -58,7 +59,9 @@ export default function Exercise({ id }) {
   const { item: e, app } = findExercise(id);
   const { p, change } = useProgress();
   const [cur, setApp] = useApp();
-  const [video, setVideo] = useState(null);
+  const [video, setVideoRaw] = useState(null);
+  // Every upload is kept in the learner's library.
+  const setVideo = (v) => { setVideoRaw(v); if (v && v.file) addFile(v.file, { source: 'exercise', app }).catch(() => {}); };
   const [sel, setSel] = useState(0);
   const [seek, setSeek] = useState(null);
   const [busy, setBusy] = useState(false);
