@@ -100,10 +100,10 @@ const KINDS = {
       return Math.exp(-(((d - r) / th) ** 2)) * (1 - p) * 1.1;
     });
   },
-  // Click: a white shockwave.
+  // Click: a small, faint ring in the accent colour.
   ripple(st, e, p) {
-    const { x, y } = e, R = 140, r = ease(p) * R, th = 6 + 10 * (1 - p);
-    paint(st, x - R - th, y - R - th, x + R + th, y + R + th, e.col, (px, py) => Math.exp(-(((Math.hypot(px - x, py - y) - r) / th) ** 2)) * (1 - p) ** 1.4);
+    const { x, y } = e, R = 34, r = 6 + ease(p) * R, th = 3 + 3 * (1 - p);
+    paint(st, x - R - 12, y - R - 12, x + R + 12, y + R + 12, e.col, (px, py) => Math.exp(-(((Math.hypot(px - x, py - y) - r) / th) ** 2)) * 0.55 * (1 - p) ** 2);
   },
   // Program switch: the new accent floods out from a point, then dissolves.
   flood(st, e, p) {
@@ -168,7 +168,7 @@ export function startDitherFx() {
     const done = (ev) => { if (ev.target === b && ev.animationName === 'glint') { b.classList.remove('glint'); busy.delete(b); b.removeEventListener('animationend', done); } };
     b.addEventListener('animationend', done);
   };
-  const down = (e) => fire('ripple', { x: e.clientX, y: e.clientY, col: [255, 255, 255], dur: 650 });
+  const down = (e) => fire('ripple', { x: e.clientX, y: e.clientY, dur: 420 });
   let last = 0;
   const move = (e) => {
     if (fx() !== 'full' || e.pointerType !== 'mouse') return;
