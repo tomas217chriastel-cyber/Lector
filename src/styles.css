@@ -289,6 +289,8 @@ html[data-fx=off] .dither { display: none; }
 .more-pop { position: absolute; right: 0; top: 48px; display: flex; flex-direction: column; min-width: 190px; padding: 8px; z-index: 40; background: rgba(20,20,24,.94); backdrop-filter: blur(21px); animation: pop 340ms var(--ease) both; }
 .more-pop a { padding: 0 13px; border-radius: 8px; text-decoration: none; min-height: 44px; display: flex; align-items: center; }
 .more-pop a:hover, .more-pop a:focus-visible { background: rgba(255,255,255,.06); }
+.more-install { padding: 0 13px; border-radius: 8px; min-height: 44px; display: flex; align-items: center; gap: 8px; border: 1px solid rgba(var(--acr),.5); background: rgba(var(--acr),.12); color: #fff; font: inherit; cursor: pointer; text-align: left; }
+.more-install:hover { background: rgba(var(--acr),.22); }
 .seg2 { display: flex; gap: 4px; padding: 8px 5px 3px; border-top: 1px solid var(--line); margin-top: 5px; }
 .seg2 button { flex: 1; height: 34px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: #a1a1aa; font: 500 12px var(--mono); cursor: pointer; }
 .seg2 button[aria-pressed=true] { background: var(--vi); color: #0b0b0c; border-color: transparent; }
