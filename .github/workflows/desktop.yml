@@ -1,0 +1,54 @@
+name: Desktop app
+
+# Builds Windows, macOS and Linux installers and publishes them as a GitHub Release.
+# Installed apps find the release and update themselves (electron-updater).
+on:
+  push:
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop
+  cancel-in-progress: false
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build the web app
+        run: npm ci && npm run build
+        env:
+          VITE_CLAUDE_API: ${{ vars.VITE_CLAUDE_API }}
+      - name: Copy it into the desktop app
+        shell: bash
+        run: rm -rf desktop/app && cp -r dist desktop/app
+      - name: Version from the run number
+        shell: bash
+        working-directory: desktop
+        run: npm pkg set version=1.0.${{ github.run_number }}
+      - name: Build and publish
+        working-directory: desktop
+        run: npm ci && npx electron-builder --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lector-${{ runner.os }}
+          path: |
+            desktop/dist/*.exe
+            desktop/dist/*.dmg
+            desktop/dist/*.AppImage
+          if-no-files-found: ignore

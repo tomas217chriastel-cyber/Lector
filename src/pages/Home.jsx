@@ -1,37 +1,44 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { LESSONS, ytUrl } from '../data/lessons.js';
-import { TESTS } from '../data/tests.js';
-import { EXERCISES, challengeOf } from '../data/exercises.js';
-import { ALL_SHORTCUTS, keysOf } from '../data/shortcuts.js';
-import { useProgress, useOS, today } from '../lib/store.jsx';
+import { content, challengeOf, ytUrl, keysOf } from '../data/index.js';
+import { useProgress, useOS, useApp, today } from '../lib/store.jsx';
 import { lessonDone, testPassed, exerciseDone } from '../lib/levels.js';
-import { Lock } from '../components/ui.jsx';
+import { t, L, word } from '../lib/i18n.jsx';
 import { fxNow, fpsWatch } from '../lib/fx.js';
 
 const COLS = 7;
 const KIND = {
-  L: { cat: 'Lekcia', bg: '#7c3aed' }, K: { cat: 'Skratka', bg: '#d9f99d' }, T: { cat: 'Test', bg: '#ff7a59' },
-  C: { cat: 'Cvičenie', bg: '#93c5fd' }, V: { cat: 'Výzva dňa', bg: '#1e1b4b' }, M: { cat: 'Mentor', bg: '#f4f4f5' }, Y: { cat: 'Video', bg: '#fbbf24' }, B: { cat: 'Knižnica', bg: '#f4f4f5' }
+  L: { cat: 'lessons', bg: 'var(--vi2)' }, K: { cat: 'shortcuts', bg: '#e4e4e7' }, T: { cat: 'tests', bg: 'var(--vi)' },
+  C: { cat: 'exercises', bg: '#27272a' }, V: { cat: 'challenges', bg: '#18181b' }, M: { cat: 'mentor', bg: '#f4f4f5' }, Y: { cat: 'video', bg: 'rgba(var(--acr),.35)' }, B: { cat: 'library', bg: '#f4f4f5' }
 };
 
-function buildTiles(p, os) {
-  const t = [];
-  const L = LESSONS, E = EXERCISES;
-  const pick = (id) => ALL_SHORTCUTS.find((s) => s.id === id);
-  const key = (id) => { const s = pick(id); return { k: 'K', t: s.a, lv: 1, meta: keysOf(s, os), key: keysOf(s, os).split(' / ')[0].split(' + ').pop(), href: '#skratky', done: !!p.known[s.id], tags: [s.app, s.group] }; };
-  const les = (l) => ({ k: 'L', t: l.title, lv: l.level, meta: l.mins + ' min', href: l.locked ? null : '#lekcia-' + l.id, locked: l.locked, done: lessonDone(p, l), tags: ['úroveň ' + l.level] });
-  const ex = (e) => ({ k: 'C', t: e.title, lv: e.level, meta: e.mins + ' min', href: e.locked ? null : '#cvicenie-' + e.id, locked: e.locked, done: exerciseDone(p, e), tags: e.techniques.slice(0, 2) });
-  const te = (x) => ({ k: 'T', t: x.title, lv: x.level, meta: x.questions.length + ' otázok', href: '#test-' + x.id, done: testPassed(p, x), tags: ['test'] });
-  const ch = challengeOf(today());
-  const vid = (li) => { const l = L[li], v = l.videos[0]; return { k: 'Y', t: v.t, lv: l.level, meta: v.by || 'YouTube', href: ytUrl(v), ext: true, tags: ['video'] }; };
-  const lib = { k: 'B', t: 'Knižnica: všetko na jednom mieste', lv: 1, meta: 'hľadať', href: '#kniznica', tags: ['knižnica'] };
-  // interleave so neighbouring tiles differ; only three locked tiles as a taste of what comes next
-  t.push(les(L[0]), key('k1-31'), ex(E[0]), te(TESTS[0]), vid(0), { k: 'V', t: ch.t, lv: 1, meta: ch.mins + ' min', href: '#vyzvy', done: !!p.challenges[today()], tags: ['dnes'] }, les(L[1]));
-  t.push(key('k1-19'), { k: 'M', t: 'Pošli snímky Claudovi', lv: 1, meta: 'video', href: '#mentor', tags: ['claude'] }, te(TESTS[3]), ex(E[1]), les(L[2]), key('k1-30'), vid(2));
-  t.push(te(TESTS[1]), ex(E[2]), les(L[3]), key('k1-23'), vid(3), les(L[6]), key('k1-26'));
-  t.push(les(L[4]), key('k1-35'), te(TESTS[2]), ex(E[3]), vid(4), key('k1-20'), les(L[5]));
-  t.push(ex(E[7]), key('k1-18'), vid(5), key('k1-32'), lib, les(L[11]), vid(1));
-  return t.map((x, i) => ({ ...x, i, code: 'Ú' + x.lv + ' · ' + String(i + 1).padStart(2, '0') }));
+// Fill 5 rows × 7 columns from the chosen program, neighbours of different kinds.
+function buildTiles(p, os, app) {
+  const c = content(app);
+  const keys = c.shortcuts.filter((s) => !s.w.includes(' / '));
+  const vids = c.lessons.flatMap((l) => l.videos.map((v) => ({ v, l })));
+  const ch = challengeOf(app, today());
+  const pools = {
+    L: c.lessons.map((l) => ({ k: 'L', t: L(l.title), meta: l.mins + ' min', href: '#lesson-' + l.id, done: lessonDone(p, l) })),
+    K: keys.map((s) => ({ k: 'K', t: L(s.a), meta: keysOf(s, os), key: keysOf(s, os).split(' + ').pop(), href: '#shortcuts', done: !!p.known[s.id] })),
+    T: c.tests.map((x) => ({ k: 'T', t: L(x.title), meta: x.questions.length + ' ' + word(x.questions.length, 'question'), href: '#test-' + x.id, done: testPassed(p, x) })),
+    C: c.exercises.map((e) => ({ k: 'C', t: L(e.title), meta: e.mins + ' min', href: '#exercise-' + e.id, done: exerciseDone(p, e) })),
+    Y: vids.map(({ v }) => ({ k: 'Y', t: v.t, meta: v.by, href: ytUrl(v), ext: true }))
+  };
+  const extra = [
+    { k: 'V', t: L(ch.t), meta: ch.mins + ' min', href: '#challenges', done: !!p.challenges[today()] },
+    { k: 'M', t: t('ask'), meta: 'Claude', href: '#mentor' },
+    { k: 'B', t: t('library'), meta: t('search'), href: '#library' }
+  ];
+  const order = 'LKYTCKLYKTLCYKLKTYCLK';
+  const idx = { L: 0, K: 0, T: 0, C: 0, Y: 0 };
+  const out = [];
+  for (let i = 0; out.length < 35; i++) {
+    if (i === 5 || i === 15 || i === 26) { out.push(extra[[5, 15, 26].indexOf(i)]); continue; }
+    const k = order[i % order.length], pool = pools[k];
+    if (!pool.length) continue;
+    out.push(pool[idx[k]++ % pool.length]);
+  }
+  return out.map((x, i) => ({ ...x, i }));
 }
 
 function Art({ k, keyLabel, delay }) {
@@ -46,17 +53,17 @@ function Art({ k, keyLabel, delay }) {
     <div style={{ position: 'relative', width: '70%', height: '70%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}><div className="hball" /><div style={{ position: 'absolute', bottom: 3, width: 34, height: 5, borderRadius: '50%', background: 'rgba(0,0,0,.25)' }} /></div>
   );
   if (k === 'V') return (
-    <svg className="hspin" viewBox="0 0 60 100" width="45%" height="75%" aria-hidden="true"><polygon points="30,2 52,30 30,98 8,30" fill="#a78bfa" /><polygon points="30,2 30,98 8,30" fill="#7c3aed" /><polygon points="30,2 52,30 30,40 8,30" fill="#ddd6fe" /></svg>
+    <svg className="hspin" viewBox="0 0 60 100" width="45%" height="75%" aria-hidden="true"><polygon points="30,2 52,30 30,98 8,30" fill="var(--vi)" /><polygon points="30,2 30,98 8,30" fill="var(--vi2)" /><polygon points="30,2 52,30 30,40 8,30" fill="#fff" opacity=".7" /></svg>
   );
   if (k === 'M') return (
     <div style={{ width: '76%', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 5 }}>
       {[[20, 20], [45, 55], [60, 70], [80, 40]].map(([x, y], i) => (
-        <div key={i} style={{ aspectRatio: '16/10', background: '#27272a', borderRadius: 3, position: 'relative', boxShadow: i === 2 ? '0 0 0 2px #ef4444' : 'none' }}><i style={{ position: 'absolute', left: x + '%', top: y + '%', width: 8, height: 8, borderRadius: '50%', background: '#a78bfa' }} /></div>
+        <div key={i} style={{ aspectRatio: '16/10', background: '#27272a', borderRadius: 3, position: 'relative', boxShadow: i === 2 ? '0 0 0 2px #ef4444' : 'none' }}><i style={{ position: 'absolute', left: x + '%', top: y + '%', width: 8, height: 8, borderRadius: '50%', background: 'var(--vi)' }} /></div>
       ))}
     </div>
   );
   if (k === 'B') return (
-    <svg viewBox="0 0 100 100" width="62%" height="62%" aria-hidden="true"><rect x="14" y="20" width="14" height="64" rx="2" fill="#7c3aed" /><rect x="31" y="14" width="14" height="70" rx="2" fill="#0b0b0c" /><rect x="48" y="26" width="14" height="58" rx="2" fill="#a3e635" /><rect x="64" y="22" width="14" height="62" rx="2" fill="#ff7a59" transform="rotate(12 71 84)" /><path d="M8 86h84" stroke="#0b0b0c" strokeWidth="3" /></svg>
+    <svg viewBox="0 0 100 100" width="62%" height="62%" aria-hidden="true"><rect x="14" y="20" width="14" height="64" rx="2" fill="var(--vi2)" /><rect x="31" y="14" width="14" height="70" rx="2" fill="#0b0b0c" /><rect x="48" y="26" width="14" height="58" rx="2" fill="var(--vi)" /><rect x="64" y="22" width="14" height="62" rx="2" fill="#a1a1aa" transform="rotate(12 71 84)" /><path d="M8 86h84" stroke="#0b0b0c" strokeWidth="3" /></svg>
   );
   return (
     <div style={{ position: 'relative', width: 55, height: 55 }}><div className="hpulse" /><div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: '#0b0b0c', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><svg width="21" height="21" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg></div></div>
@@ -66,8 +73,9 @@ function Art({ k, keyLabel, delay }) {
 export default function Home() {
   const { p } = useProgress();
   const [os] = useOS();
+  const [app] = useApp();
   const [view, setView] = useState('grid');
-  const tiles = useMemo(() => buildTiles(p, os), [p, os]);
+  const tiles = useMemo(() => buildTiles(p, os, app), [p, os, app]);
   const stage = useRef(null), lens = useRef(null), mb = useRef(null), ro = useRef(null);
 
   useEffect(() => {
@@ -196,20 +204,15 @@ export default function Home() {
             {tiles.map((x) => {
               const inner = (
                 <div className="hin" style={{ animationDelay: ((x.i % COLS) + Math.floor(x.i / COLS)) * 55 + 'ms' }}>
-                  <div className="m htop"><span>{x.code}</span><span className={x.done ? 'lime' : ''}>{x.done ? '✓ Hotovo' : KIND[x.k].cat}</span></div>
-                  <div className="hart" style={{ background: KIND[x.k].bg, opacity: x.locked ? 0.35 : 1 }}><Art k={x.k} keyLabel={x.key} delay={(x.i * 377) % 2100} /></div>
+                  <div className="m htop"><span>{t(KIND[x.k].cat)}</span>{x.done && <span className="lime">✓</span>}</div>
+                  <div className="hart" style={{ background: KIND[x.k].bg }}><Art k={x.k} keyLabel={x.key} delay={(x.i * 377) % 2100} /></div>
                   <div className="hbot">
                     <div className="httl">{x.t}</div>
-                    <div className="hmeta">
-                      <span className="hcats">{x.locked ? <span className="tag"><Lock /> čoskoro</span> : x.tags.map((g) => <span key={g} className="tag">{g}</span>)}</span>
-                      <span className="m mute">{x.meta}</span>
-                    </div>
+                    <span className="m mute">{x.meta}</span>
                   </div>
                 </div>
               );
-              return x.href
-                ? <a key={x.i} data-tile className="htile" href={x.href} target={x.ext ? '_blank' : undefined} rel={x.ext ? 'noopener noreferrer' : undefined} aria-label={KIND[x.k].cat + ': ' + x.t}>{inner}</a>
-                : <div key={x.i} data-tile className="htile locked" aria-label={x.t + ', pripravujem'}>{inner}</div>;
+              return <a key={app + x.i} data-tile className="htile" href={x.href} target={x.ext ? '_blank' : undefined} rel={x.ext ? 'noopener noreferrer' : undefined} aria-label={t(KIND[x.k].cat) + ': ' + x.t}>{inner}</a>;
             })}
           </div>
           <div className="hedge l" aria-hidden="true" /><div className="hedge r" aria-hidden="true" />
@@ -220,12 +223,12 @@ export default function Home() {
       ) : (
         <HomeList tiles={tiles} />
       )}
-      <div className="seg vtoggle" role="group" aria-label="Zobrazenie">
+      <div className="seg vtoggle" role="group" aria-label={t('grid') + ' / ' + t('list')}>
         <span className="ind" style={{ left: view === 'grid' ? 3 : 50, width: 44 }} />
-        <button aria-pressed={view === 'grid'} aria-label="Mriežka" onClick={() => setView('grid')} style={{ width: 44, padding: 0 }}>
+        <button aria-pressed={view === 'grid'} aria-label={t('grid')} onClick={() => setView('grid')} style={{ width: 44, padding: 0 }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="4" y="4" width="6" height="6" /><rect x="14" y="4" width="6" height="6" /><rect x="4" y="14" width="6" height="6" /><rect x="14" y="14" width="6" height="6" /></svg>
         </button>
-        <button aria-pressed={view === 'list'} aria-label="Zoznam" onClick={() => setView('list')} style={{ width: 44, padding: 0 }}>
+        <button aria-pressed={view === 'list'} aria-label={t('list')} onClick={() => setView('list')} style={{ width: 44, padding: 0 }}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
         </button>
       </div>
@@ -235,36 +238,20 @@ export default function Home() {
 
 function HomeList({ tiles }) {
   const [f, setF] = useState('all');
-  const F = [['all', 'Všetko'], ['L', 'Lekcie'], ['K', 'Skratky'], ['T', 'Testy'], ['C', 'Cvičenia'], ['Y', 'Videá']];
-  const shown = tiles.filter((t) => f === 'all' || t.k === f);
-  const groups = [1, 2, 3, 4].map((lv) => ({ lv, rows: shown.filter((t) => t.lv === lv) })).filter((g) => g.rows.length);
-  const names = ['Začiatočník', 'Mierne pokročilý', 'Pokročilý', 'Expert'];
+  const F = ['all', 'L', 'K', 'T', 'C', 'Y'];
+  const shown = tiles.filter((x, i, a) => (f === 'all' || x.k === f) && a.findIndex((y) => y.href === x.href && y.t === x.t) === i);
   return (
     <div className="page">
-      <div className="bi" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', gap: '13px 89px' }}>
-        <h1 className="h-xl" style={{ textTransform: 'none' }}>{F.find((x) => x[0] === f)[1]}</h1>
-        <span className="h-l" style={{ color: '#5f5f68' }}>{shown.length} položiek</span>
+      <div className="chips">{F.map((id) => <button key={id} className="chip" aria-pressed={f === id} onClick={() => setF(id)}>{id === 'all' ? t('all') : t(KIND[id].cat)}</button>)}</div>
+      <div style={{ borderTop: '1px solid var(--line)' }}>
+        {shown.map((x) => (
+          <a key={x.i} className="row hover-row" href={x.href} target={x.ext ? '_blank' : undefined} rel={x.ext ? 'noopener noreferrer' : undefined}>
+            <span className="m mute" style={{ width: 90, flex: 'none' }}>{t(KIND[x.k].cat)}</span>
+            <span className="grow slide" style={{ fontWeight: 500 }}>{x.t}</span>
+            <span className={'m ' + (x.done ? 'lime' : 'mute')}>{x.done ? '✓' : x.meta}</span>
+          </a>
+        ))}
       </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-        {F.map(([id, label]) => <button key={id} className="btn sm ghost" aria-pressed={f === id} onClick={() => setF(id)} style={f === id ? { background: '#fff', color: '#0b0b0c' } : null}>{label}</button>)}
-      </div>
-      {groups.map((g) => (
-        <section key={g.lv} className="phi">
-          <div><div className="h-s">Úroveň {g.lv}</div><div className="m mute">{names[g.lv - 1]}</div></div>
-          <div>
-            {g.rows.map((t) => {
-              const body = (<>
-                <span className="dot" style={{ background: KIND[t.k].bg }} />
-                <span className="slide" style={{ fontSize: 16, fontWeight: 500 }}>{t.t}</span>
-                <span className="tag">{KIND[t.k].cat}</span>
-                <span className={'m ' + (t.done ? 'lime' : 'mute')} style={{ textAlign: 'right' }}>{t.locked ? 'Čoskoro' : t.done ? '✓ Hotovo' : t.meta}</span>
-              </>);
-              const st = { display: 'grid', gridTemplateColumns: '21px minmax(0,1fr) auto 89px', alignItems: 'center', gap: 13, minHeight: 55, padding: '0 8px', textDecoration: 'none' };
-              return t.href ? <a key={t.i} className="hover-row row-line" href={t.href} target={t.ext ? '_blank' : undefined} rel={t.ext ? 'noopener noreferrer' : undefined} style={st}>{body}</a> : <div key={t.i} className="row-line" style={{ ...st, opacity: 0.5 }}>{body}</div>;
-            })}
-          </div>
-        </section>
-      ))}
     </div>
   );
 }

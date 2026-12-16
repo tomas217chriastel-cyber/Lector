@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 
-// Hash routes are single names such as #skratky or #lekcia-keyframy
+// Hash routes are single names such as #shortcuts or #lesson-keyframy
 // (claude.ai passes only a plain #name between the page and its URL).
 export function parseHash() {
   const h = (typeof location !== 'undefined' ? location.hash : '').replace(/^#/, '');
-  const known = ['lekcia-', 'test-', 'cvicenie-'];
+  const known = ['lesson-', 'test-', 'exercise-'];
   for (const k of known) if (h.startsWith(k)) return { page: k.slice(0, -1), id: h.slice(k.length) };
-  return { page: h || 'domov', id: null };
+  return { page: h || 'home', id: null };
 }
 
 export function useRoute() {
@@ -18,5 +18,3 @@ export function useRoute() {
   }, []);
   return r;
 }
-
-export const go = (name) => { location.hash = name; };

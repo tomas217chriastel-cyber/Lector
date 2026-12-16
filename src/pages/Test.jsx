@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { testById } from '../data/tests.js';
+import { findTest } from '../data/index.js';
 import { useProgress, useOS } from '../lib/store.jsx';
+import { t as tr, L, word } from '../lib/i18n.jsx';
 import { comboOf, matches } from '../lib/keys.js';
 import { PASS } from '../lib/levels.js';
-import { Arrow, Caps, pad } from '../components/ui.jsx';
+import { Arrow, Caps, Roll, pad } from '../components/ui.jsx';
 
 function shuffled(arr, seed) {
   const a = arr.map((x, i) => [x, i]);
@@ -16,13 +17,13 @@ function shuffled(arr, seed) {
 
 export default function Test({ id }) {
   const { p, change, status } = useProgress();
-  const t = id === 'claude' ? p.gen : testById(id);
+  const t = id === 'claude' ? p.gen : findTest(id).item;
   const [os] = useOS();
   const [run, setRun] = useState(1);
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState([]); // { ok, given }
-  if (!t && status === 'loading') return <div className="page"><h1 className="h-l">Načítavam…</h1></div>;
-  if (!t) return <div className="page"><h1 className="h-l">Test sa nenašiel.</h1><a className="btn" href="#testy">Späť na testy <Arrow /></a></div>;
+  if (!t && status === 'loading') return <div className="page"><h1 className="h-l">{tr('loading')}</h1></div>;
+  if (!t) return <div className="page"><h1 className="h-l">{tr('notFound')}</h1><a className="btn" href="#tests">{tr('tests')} <Arrow /></a></div>;
   const Q = t.questions, done = i >= Q.length;
   const score = answers.filter((a) => a && a.ok).length;
   const cur = Q[i];
@@ -38,80 +39,47 @@ export default function Test({ id }) {
   };
   const restart = () => { setI(0); setAnswers([]); setRun(run + 1); };
 
+  const answeredN = answers.filter(Boolean).length;
   return (
-    <div className="page">
-      <div className="phi">
-        <div>
-          {!done ? (
-            <div key={i + '-' + run} className="bi" style={{ display: 'flex', flexDirection: 'column', gap: 55, animationDuration: '680ms' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 21 }}>
-                <span className="m mute"><a href="#testy" style={{ textDecoration: 'none' }}>Testy</a> · {t.title} · {cur.type === 'keys' ? 'Stlač skratku' : cur.type === 'order' ? 'Zoraď kroky' : 'Vyber odpoveď'}</span>
-                <h1 className="h-l">{cur.q}</h1>
-              </div>
-              {cur.type === 'choice' && <Choice q={cur} answered={answers[i]} onAnswer={answer} />}
-              {cur.type === 'keys' && <Keys q={cur} os={os} answered={answers[i]} onAnswer={answer} />}
-              {cur.type === 'order' && <Order q={cur} seed={i * 7 + run} answered={answers[i]} onAnswer={answer} />}
-              {answered && (
-                <div className="pop" style={{ display: 'flex', flexWrap: 'wrap', gap: '21px 34px', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <p style={{ flex: '1 1 377px', fontSize: 18, lineHeight: 1.5, color: '#d4d4d8' }}><span className="m vi" style={{ marginRight: 8 }}>Prečo</span>{cur.why}</p>
-                  <button className="btn" onClick={() => setI(i + 1)} autoFocus>{i === Q.length - 1 ? 'Výsledok' : 'Ďalšia otázka'} <Arrow /></button>
-                </div>
-              )}
+    <div className="page" style={{ maxWidth: 960 }}>
+      <div className="tprog" aria-label={answeredN + '/' + Q.length}>
+        {Q.map((_, k) => { const a = answers[k]; return <i key={k} style={{ background: a ? (a.ok ? 'var(--lime)' : 'var(--coral)') : k === i ? '#fff' : 'rgba(255,255,255,.12)' }} />; })}
+      </div>
+      {!done ? (
+        <div key={i + '-' + run} className="bi" style={{ display: 'flex', flexDirection: 'column', gap: 44, animationDuration: '600ms' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
+            <span className="m mute"><a href="#tests" style={{ textDecoration: 'none' }}>← {L(t.title)}</a> · {pad(i + 1)}/{pad(Q.length)} · {cur.type === 'keys' ? tr('pressKeys') : cur.type === 'order' ? tr('putInOrder') : tr('pickAnswer')}</span>
+            <h1 className="h-l">{L(cur.q)}</h1>
+          </div>
+          {cur.type === 'choice' && <Choice q={cur} answered={answers[i]} onAnswer={answer} />}
+          {cur.type === 'keys' && <Keys q={cur} os={os} answered={answers[i]} onAnswer={answer} />}
+          {cur.type === 'order' && <Order q={cur} seed={i * 7 + run} answered={answers[i]} onAnswer={answer} />}
+          {answered && (
+            <div className="pop" style={{ display: 'flex', flexWrap: 'wrap', gap: '21px 34px', alignItems: 'center', justifyContent: 'space-between' }}>
+              <p style={{ flex: '1 1 340px', fontSize: 17, lineHeight: 1.5, color: '#d4d4d8' }}><span className="m vi" style={{ marginRight: 8 }}>{tr('why')}</span>{L(cur.why)}</p>
+              <button className="btn" onClick={() => setI(i + 1)} autoFocus>{i === Q.length - 1 ? tr('result') : tr('nextQ')} <Arrow /></button>
             </div>
-          ) : (
-            <Result t={t} score={score} total={Q.length} answers={answers} restart={restart} />
           )}
         </div>
-        <aside className="glass bi" aria-label="Postup testu" style={{ padding: 34, display: 'flex', flexDirection: 'column', gap: 34, animationDelay: '550ms' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}><span className="m mute">Postup</span><span className="m lime">● {score} správne</span></div>
-          <Ring value={done ? score / Q.length : answers.filter(Boolean).length / Q.length} label={done ? pad(score) : pad(Math.min(i + 1, Q.length))} sub={'z ' + pad(Q.length)} />
-          <div>
-            {Q.map((q, k) => {
-              const a = answers[k];
-              const c = a ? (a.ok ? 'var(--lime)' : 'var(--coral)') : k === i ? '#fff' : 'rgba(255,255,255,.12)';
-              return (
-                <div key={k} className="row-line" style={{ display: 'grid', gridTemplateColumns: '34px minmax(0,1fr) 13px', alignItems: 'center', gap: 8, minHeight: 34 }}>
-                  <span className="m mute">{pad(k + 1)}</span>
-                  <span className="m" style={{ color: a || k === i ? '#e4e4e7' : 'var(--dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{q.type === 'keys' ? 'Skratka' : q.type === 'order' ? 'Poradie' : 'Otázka'}</span>
-                  <span className="dot" style={{ background: c, boxShadow: a || k === i ? '0 0 8px ' + c : 'none' }} />
-                </div>
-              );
-            })}
-          </div>
-        </aside>
-      </div>
-    </div>
-  );
-}
-
-function Ring({ value, label, sub }) {
-  const C = 2 * Math.PI * 89;
-  return (
-    <div style={{ position: 'relative', width: 233, maxWidth: '100%', aspectRatio: '1', alignSelf: 'center' }}>
-      <svg viewBox="0 0 233 233" width="100%" height="100%" aria-hidden="true">
-        <circle className="spin" cx="116.5" cy="116.5" r="110" fill="none" stroke="rgba(167,139,250,.25)" strokeDasharray="2 8" />
-        <circle cx="116.5" cy="116.5" r="89" fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="5" />
-        <circle cx="116.5" cy="116.5" r="89" fill="none" stroke="var(--vi)" strokeWidth="5" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - value)} transform="rotate(-90 116.5 116.5)" style={{ filter: 'drop-shadow(0 0 8px #a78bfa)', transition: 'stroke-dashoffset 890ms var(--ease)' }} />
-      </svg>
-      <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-        <span style={{ fontSize: 89, fontWeight: 700, letterSpacing: '-0.05em', lineHeight: 0.9 }}>{label}</span><span className="m mute">{sub}</span>
-      </div>
+      ) : (
+        <Result t={t} score={score} total={Q.length} answers={answers} restart={restart} />
+      )}
     </div>
   );
 }
 
 function Choice({ q, answered, onAnswer }) {
   return (
-    <div role="group" aria-label="Odpovede" style={{ borderTop: '1px solid var(--line)' }}>
+    <div role="group" aria-label={tr('pickAnswer')} style={{ borderTop: '1px solid var(--line)' }}>
       {q.opts.map((o, k) => {
         const right = answered && k === q.a, wrong = answered && answered.given === k && k !== q.a;
         return (
           <button key={k} className={'hover-row row-line'} disabled={!!answered} onClick={() => onAnswer(k === q.a, k)}
-            style={{ width: '100%', display: 'grid', gridTemplateColumns: '55px minmax(0,1fr) auto', alignItems: 'center', gap: 13, minHeight: 89, padding: '0 21px', border: 0, textAlign: 'left', cursor: answered ? 'default' : 'pointer',
+            style={{ width: '100%', display: 'grid', gridTemplateColumns: '55px minmax(0,1fr) auto', alignItems: 'center', gap: 13, minHeight: 72, padding: '0 21px', border: 0, textAlign: 'left', cursor: answered ? 'default' : 'pointer',
               background: right ? 'var(--lime)' : wrong ? 'var(--coral)' : 'transparent', color: right || wrong ? '#0b0b0c' : answered ? '#52525b' : '#fff', boxShadow: right ? '0 0 34px rgba(163,230,53,.35)' : 'none', transition: 'background-color 340ms, color 340ms' }}>
             <span className="m" style={{ color: right || wrong ? '#0b0b0c' : 'var(--mute)' }}>{'ABCD'[k]}</span>
-            <span className="slide" style={{ fontSize: 21, fontWeight: 500 }}>{o}</span>
-            <span className="m">{right ? '✓ Správne' : wrong ? '✕ Tvoja' : ''}</span>
+            <span className="slide" style={{ fontSize: 19, fontWeight: 500 }}>{L(o)}</span>
+            <span className="m">{right ? '✓' : wrong ? '✕' : ''}</span>
           </button>
         );
       })}
@@ -131,17 +99,17 @@ function Keys({ q, os, answered, onAnswer }) {
   };
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 21, alignItems: 'flex-start' }}>
-      <button className="keypad" autoFocus onKeyDown={onKey} aria-label="Pole na stlačenie skratky" style={{ minHeight: 144, width: '100%', fontSize: 15, borderColor: answered ? (answered.ok ? 'var(--lime)' : 'var(--coral)') : 'var(--line2)' }}>
-        {answered ? (answered.ok ? <span className="lime">✓ Správne: {answered.given}</span> : <span>Správne je <Caps keys={want} /></span>)
-          : last ? <span className="coral">Stlačil si {last}. Skús znova.</span> : <span className="mute"><svg width="34" height="22" viewBox="0 0 34 22" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="1" y="1" width="32" height="20" rx="4" /><path d="M6 7h2M11 7h2M16 7h2M21 7h2M26 7h2M6 12h2M11 12h2M16 12h2M21 12h2M26 12h2M10 16h14" /></svg></span>}
+      <button className="keypad" autoFocus onKeyDown={onKey} aria-label={tr('pressHere')} style={{ minHeight: 120, width: '100%', fontSize: 15, borderColor: answered ? (answered.ok ? 'var(--lime)' : 'var(--coral)') : 'var(--line2)' }}>
+        {answered ? (answered.ok ? <span className="lime">✓ <Caps keys={want} /></span> : <span>{tr('answerIs')} <Caps keys={want} /></span>)
+          : last ? <span className="coral">{last} · {tr('tryAgain')}</span> : <span className="mute">{tr('pressHere')}</span>}
       </button>
-      {!answered && <button className="btn sm ghost" onClick={() => onAnswer(false, null)}>Neviem, ukáž odpoveď</button>}
+      {!answered && <button className="btn sm ghost" onClick={() => onAnswer(false, null)}>{tr('showAnswer')}</button>}
     </div>
   );
 }
 
 function Order({ q, seed, answered, onAnswer }) {
-  const [items, setItems] = useState(() => shuffled(q.items, seed + 11));
+  const [items, setItems] = useState(() => shuffled(q.items.map(L), seed + 11));
   const move = (k, dir) => {
     const j = k + dir; if (j < 0 || j >= items.length || answered) return;
     const n = items.slice(); [n[k], n[j]] = [n[j], n[k]]; setItems(n);
@@ -155,16 +123,16 @@ function Order({ q, seed, answered, onAnswer }) {
           return (
             <li key={text} className="row-line pop" style={{ display: 'grid', gridTemplateColumns: '55px minmax(0,1fr) auto', alignItems: 'center', gap: 13, minHeight: 72, padding: '0 13px', animationDuration: '340ms' }}>
               <span className="m" style={{ color: st || 'var(--mute)' }}>{pad(k + 1)}</span>
-              <span style={{ fontSize: 19, fontWeight: 500, color: st || '#fff' }}>{text}{answered && orig !== k && <span className="m mute" style={{ marginLeft: 8 }}>patrí na {pad(orig + 1)}</span>}</span>
+              <span style={{ fontSize: 19, fontWeight: 500, color: st || '#fff' }}>{text}{answered && orig !== k && <span className="m mute" style={{ marginLeft: 8 }}>{tr('belongsTo')} {pad(orig + 1)}</span>}</span>
               {!answered && <span style={{ display: 'flex', gap: 5 }}>
-                <button className="icon-btn" style={{ width: 44, height: 44 }} aria-label={'Posunúť vyššie: ' + text} onClick={() => move(k, -1)} disabled={k === 0}>↑</button>
-                <button className="icon-btn" style={{ width: 44, height: 44 }} aria-label={'Posunúť nižšie: ' + text} onClick={() => move(k, 1)} disabled={k === items.length - 1}>↓</button>
+                <button className="icon-btn" style={{ width: 44, height: 44 }} aria-label={'↑ ' + text} onClick={() => move(k, -1)} disabled={k === 0}>↑</button>
+                <button className="icon-btn" style={{ width: 44, height: 44 }} aria-label={'↓ ' + text} onClick={() => move(k, 1)} disabled={k === items.length - 1}>↓</button>
               </span>}
             </li>
           );
         })}
       </ol>
-      {!answered && <button className="btn vi" style={{ alignSelf: 'flex-start' }} onClick={() => onAnswer(ok, items.map((x) => x[1]))}>Skontrolovať poradie</button>}
+      {!answered && <button className="btn vi" style={{ alignSelf: 'flex-start' }} onClick={() => onAnswer(ok, items.map((x) => x[1]))}>{tr('checkOrder')}</button>}
     </div>
   );
 }
@@ -174,23 +142,23 @@ function Result({ t, score, total, answers, restart }) {
   const wrong = t.questions.map((q, k) => [q, answers[k]]).filter(([, a]) => a && !a.ok);
   return (
     <div className="pop" style={{ display: 'flex', flexDirection: 'column', gap: 34 }}>
-      <span className="m mute">Výsledok · {t.title}</span>
-      <div style={{ fontSize: 'clamp(89px, 15vw, 233px)', fontWeight: 700, letterSpacing: '-0.06em', lineHeight: 0.82 }}>{score}<span style={{ color: '#3f3f46' }}>/{total}</span></div>
-      <p className="lead" style={{ color: '#fff' }}>{pct >= PASS ? 'Výborne, test máš za sebou. Základy sedia.' : pct >= 0.5 ? 'Dobrý začiatok. Pozri si otázky nižšie a skús to znova.' : 'Nevadí, na to sú testy. Prejdi si lekciu a skús znova.'} {pct >= PASS ? <span className="lime">✓ Splnené (80 % a viac)</span> : <span className="mute">Na splnenie treba 80 %.</span>}</p>
+      <span className="m mute">{tr('result')} · {L(t.title)}</span>
+      <div style={{ fontSize: 'clamp(89px, 15vw, 200px)', fontWeight: 700, letterSpacing: '-0.06em', lineHeight: 0.85 }}><Roll value={score} /><span style={{ color: '#3f3f46' }}>/{total}</span></div>
+      <p className="sub" style={{ color: '#fff' }}>{pct >= PASS ? tr('great') : pct >= 0.5 ? tr('ok') : tr('low')} <span className={pct >= PASS ? 'lime' : 'mute'}>{pct >= PASS ? '✓ ' + tr('passed') : tr('need80')}</span></p>
       {wrong.length > 0 && (
         <div>
-          <div className="m mute" style={{ marginBottom: 13 }}>Na zopakovanie</div>
+          <div className="label">{tr('review')} · {wrong.length} {word(wrong.length, 'question')}</div>
           {wrong.map(([q], k) => (
             <div key={k} className="row-line" style={{ padding: '13px 0', display: 'flex', flexDirection: 'column', gap: 5 }}>
-              <span style={{ fontWeight: 500 }}>{q.q}</span><span style={{ color: '#a1a1aa' }}>{q.why}</span>
+              <span style={{ fontWeight: 500 }}>{L(q.q)}</span><span style={{ color: '#a1a1aa' }}>{L(q.why)}</span>
             </div>
           ))}
         </div>
       )}
       <div style={{ display: 'flex', gap: 13, flexWrap: 'wrap' }}>
-        <button className="btn" onClick={restart}>Skúsiť znova <Arrow /></button>
-        {t.lesson && <a className="btn ghost" href={'#lekcia-' + t.lesson}>Zopakovať lekciu</a>}
-        <a className="btn ghost" href="#testy">Ďalšie testy</a>
+        <button className="btn" onClick={restart}>{tr('retry')} <Arrow /></button>
+        {t.lesson && <a className="btn ghost" href={'#lesson-' + t.lesson}>{tr('repeatLesson')}</a>}
+        <a className="btn ghost" href="#tests">{tr('moreTests')}</a>
       </div>
     </div>
   );

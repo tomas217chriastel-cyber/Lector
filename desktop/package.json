@@ -1,0 +1,66 @@
+{
+  "name": "lector-desktop",
+  "productName": "Lector",
+  "version": "1.0.0",
+  "description": "Lector: learn After Effects, Premiere Pro and FL Studio.",
+  "main": "main.js",
+  "private": true,
+  "author": "Tomas",
+  "license": "MIT",
+  "scripts": {
+    "web": "cd .. && npm ci && npm run build && rm -rf desktop/app && cp -r dist desktop/app",
+    "start": "electron .",
+    "dist": "electron-builder --publish never",
+    "release": "electron-builder --publish always"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.tomas.lector",
+    "productName": "Lector",
+    "files": [
+      "main.js",
+      "preload.js",
+      "app/**/*",
+      "icon.png",
+      "package.json"
+    ],
+    "icon": "icon.png",
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.education"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Education"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "tomas217chriastel-cyber",
+        "repo": "Lector",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "repository": "https://github.com/tomas217chriastel-cyber/Lector"
+}

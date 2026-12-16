@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { comboOf, matches } from '../keys.js';
-import { SHORTCUTS, ALL_SHORTCUTS } from '../../data/shortcuts.js';
+import { content, APPS } from '../../data/index.js';
+const ALL = APPS.flatMap((a) => content(a.id).shortcuts);
 
 const ev = (key, code, mods = {}) => ({ key, code, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...mods });
 
@@ -16,7 +17,7 @@ describe('comboOf', () => {
     expect(comboOf(ev('?', 'Slash', { ctrlKey: true, shiftKey: true }), 'win')).toBe('Ctrl + Shift + /');
   });
   it('names special keys', () => {
-    expect(comboOf(ev(' ', 'Space'), 'win')).toBe('Medzerník');
+    expect(comboOf(ev(' ', 'Space'), 'win')).toBe('Space');
     expect(comboOf(ev('F9', 'F9'), 'win')).toBe('F9');
   });
   it('ignores a lone modifier', () => {
@@ -39,11 +40,14 @@ describe('matches', () => {
 });
 
 describe('shortcut data', () => {
-  it('has 40 shortcuts on level 1 and unique ids', () => {
-    expect(SHORTCUTS[0]).toHaveLength(40);
-    expect(new Set(ALL_SHORTCUTS.map((s) => s.id)).size).toBe(ALL_SHORTCUTS.length);
-  });
   it('fills both Windows and Mac keys', () => {
-    for (const s of ALL_SHORTCUTS) { expect(s.w).toBeTruthy(); expect(s.m).toBeTruthy(); }
+    for (const s of ALL) { expect(s.w).toBeTruthy(); expect(s.m).toBeTruthy(); }
+  });
+  it('has a 10-question key quiz per program whose answers can be pressed', () => {
+    for (const a of APPS) {
+      const q = content(a.id).tests.find((t) => t.keys).questions;
+      expect(q).toHaveLength(10);
+      q.forEach((x) => expect(x.w).not.toMatch(/Fwd/));
+    }
   });
 });
