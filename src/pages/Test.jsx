@@ -1,10 +1,11 @@
+import { NotFound, DitherText } from '../components/fx.jsx';
 import { useState } from 'react';
 import { findTest } from '../data/index.js';
 import { useProgress, useOS } from '../lib/store.jsx';
 import { t as tr, L, word } from '../lib/i18n.jsx';
 import { comboOf, matches } from '../lib/keys.js';
 import { PASS } from '../lib/levels.js';
-import { Arrow, Caps, Roll, pad } from '../components/ui.jsx';
+import { Arrow, Caps, pad } from '../components/ui.jsx';
 
 function shuffled(arr, seed) {
   const a = arr.map((x, i) => [x, i]);
@@ -23,7 +24,7 @@ export default function Test({ id }) {
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState([]); // { ok, given }
   if (!t && status === 'loading') return <div className="page"><h1 className="h-l">{tr('loading')}</h1></div>;
-  if (!t) return <div className="page"><h1 className="h-l">{tr('notFound')}</h1><a className="btn" href="#tests">{tr('tests')} <Arrow /></a></div>;
+  if (!t) return <NotFound href="#tests" label={tr('tests')} />;
   const Q = t.questions, done = i >= Q.length;
   const score = answers.filter((a) => a && a.ok).length;
   const cur = Q[i];
@@ -143,7 +144,7 @@ function Result({ t, score, total, answers, restart }) {
   return (
     <div className="pop" style={{ display: 'flex', flexDirection: 'column', gap: 34 }}>
       <span className="m mute">{tr('result')} · {L(t.title)}</span>
-      <div style={{ fontSize: 'clamp(89px, 15vw, 200px)', fontWeight: 700, letterSpacing: '-0.06em', lineHeight: 0.85 }}><Roll value={score} /><span style={{ color: '#3f3f46' }}>/{total}</span></div>
+      <DitherText parts={[[String(score), '#fff'], ['/' + total, '#3f3f46']]} height="clamp(89px, 15vw, 200px)" cell={3} label={score + ' / ' + total} />
       <p className="sub" style={{ color: '#fff' }}>{pct >= PASS ? tr('great') : pct >= 0.5 ? tr('ok') : tr('low')} <span className={pct >= PASS ? 'lime' : 'mute'}>{pct >= PASS ? '✓ ' + tr('passed') : tr('need80')}</span></p>
       {wrong.length > 0 && (
         <div>

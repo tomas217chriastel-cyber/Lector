@@ -87,10 +87,10 @@ function paint(st, x0, y0, x1, y1, col, f) {
 const ease = (p) => 1 - (1 - p) ** 3;
 
 const KINDS = {
-  // Page change: full-screen accent that dissolves away top to bottom.
+  // Page change (T1): the accent cover dissolves through the Bayer pattern, bottom rows first.
   dissolve(st, e, p) {
-    const H = window.innerHeight, W = window.innerWidth;
-    paint(st, 0, 0, W, H, e.col, (x, y) => 1.5 * (1 - ease(p)) + 0.45 * (y / H - 0.5) + 0.08 * Math.sin(x * 0.03 + p * 9) - (p > 0.98 ? 1 : 0));
+    const H = window.innerHeight, W = window.innerWidth, k = 1 - p ** 0.85;
+    paint(st, 0, 0, W, H, e.col, (x, y) => (p > 0.98 ? 0 : k * 1.15 - (y / H) * 0.15));
   },
   // Button hover: a dithered ring grows out of the button.
   burst(st, e, p) {
@@ -152,6 +152,44 @@ export function fire(kind, opts = {}) {
   if (!st.raf) st.raf = requestAnimationFrame(loop);
 }
 
+// Halftone wave on card hover (D6): newspaper dots swell out from the pointer inside the card.
+const CARDS = '.tiltcard, .htile, .hover-row.card';
+function halftone(card) {
+  if (card._ht) { card._ht.leave = 0; return; }
+  const c = document.createElement('canvas');
+  c.className = 'ht'; c.setAttribute('aria-hidden', 'true');
+  card.prepend(c);
+  const g = c.getContext('2d');
+  const s = { c, g, on: 0, leave: 0, x: 0.5, y: 0.5, col: accent(), t0: performance.now() };
+  card._ht = s;
+  const size = () => { const r = card.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1); c.width = r.width * dpr; c.height = r.height * dpr; s.dpr = dpr; };
+  size();
+  const move = (e) => { const r = card.getBoundingClientRect(); s.x = e.clientX - r.left; s.y = e.clientY - r.top; };
+  const out = (e) => { if (!card.contains(e.relatedTarget)) s.leave = performance.now(); };
+  card.addEventListener('pointermove', move); card.addEventListener('pointerleave', out);
+  const frame = (tm) => {
+    if (!g) return;
+    s.on = s.leave ? Math.max(0, 1 - (tm - s.leave) / 380) : Math.min(1, (tm - s.t0) / 300);
+    if (s.leave && s.on <= 0) {
+      c.remove(); card._ht = null;
+      card.removeEventListener('pointermove', move); card.removeEventListener('pointerleave', out);
+      return;
+    }
+    requestAnimationFrame(frame);
+    const { dpr } = s, W = c.width, H = c.height, step = 11 * dpr, t = tm / 1000, mx = s.x * dpr, my = s.y * dpr;
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = `rgba(${s.col},.42)`; g.beginPath();
+    for (let y = 0, row = 0; y < H + step; y += step, row++) for (let x = (row % 2) * step / 2; x < W + step; x += step) {
+      const d = Math.hypot(x - mx, y - my) / (260 * dpr);
+      const v = (0.5 + 0.5 * Math.sin(d * 16 - t * 4)) * Math.exp(-d * 2.6) * s.on;
+      const r = Math.sqrt(v) * step * 0.55;
+      if (r > 0.6) { g.moveTo(x + r, y); g.arc(x, y, r, 0, 7); }
+    }
+    g.fill();
+  };
+  requestAnimationFrame(frame);
+}
+
 // Global listeners: button bursts (play to the end, one at a time per button), click ripples, cursor trail.
 export function startDitherFx() {
   if (reduced()) return () => {};
@@ -169,6 +207,12 @@ export function startDitherFx() {
     b.addEventListener('animationend', done);
   };
   const down = (e) => fire('ripple', { x: e.clientX, y: e.clientY, dur: 420 });
+  const card = (e) => {
+    if (fx() !== 'full' || e.pointerType === 'touch') return;
+    const el = e.target.closest && e.target.closest(CARDS);
+    if (el && !el.contains(e.relatedTarget)) halftone(el);
+  };
+  document.addEventListener('pointerover', card);
   let last = 0;
   const move = (e) => {
     if (fx() !== 'full' || e.pointerType !== 'mouse') return;
@@ -185,6 +229,7 @@ export function startDitherFx() {
   window.addEventListener('pointermove', move, { passive: true });
   return () => {
     document.removeEventListener('pointerover', over);
+    document.removeEventListener('pointerover', card);
     document.removeEventListener('pointerdown', down);
     window.removeEventListener('pointermove', move);
   };

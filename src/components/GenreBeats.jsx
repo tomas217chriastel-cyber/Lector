@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { GENRES, CURVES } from '../data/genres.js';
 import { t, L } from '../lib/i18n.jsx';
+import { Waveform } from './fx.jsx';
 
 // ---------- Web Audio genre drum machine ----------
 let ctx = null, bus = null;
@@ -43,7 +44,8 @@ function makeBus(c, fx) {
   const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3500;
   node.connect(send); send.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(comp);
   comp.connect(out); out.connect(c.destination);
-  bus = { input, out };
+  const an = c.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = 0.8; out.connect(an);
+  bus = { input, out, an };
   return bus;
 }
 
@@ -186,6 +188,7 @@ export default function GenreDemo({ lesson }) {
         </div>
         <div className="chips">{CURVES.map((cv) => <button key={cv.id} className="chip" onClick={() => curve(cv)}>{L(cv.n)}</button>)}</div>
       </div>
+      <Waveform analyser={playing && bus ? bus.an : null} />
       <div className="gb-ctl">
         <button className="btn sm vi" onClick={() => { audio(); setPlaying(!playing); }}>{playing ? t('stop') : '▶ ' + t('play')}</button>
         <label className="m gb-bpm">BPM <input type="range" className="range" min="70" max="180" value={bpm} onChange={(e) => setBpm(+e.target.value)} /> <b>{bpm}</b></label>

@@ -1,3 +1,4 @@
+import { NotFound } from './components/fx.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { ProgressProvider, useProgress, useApp } from './lib/store.jsx';
 import { LangRoot } from './lib/i18n.jsx';
@@ -27,7 +28,7 @@ const PAGES = {
 
 export default function App() {
   const r = useRoute();
-  const Page = PAGES[r.page] || Home;
+  const Page = PAGES[r.page] || NotFound;
   const key = r.page + (r.id || '');
   return (
     <ProgressProvider>

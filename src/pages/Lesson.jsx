@@ -1,3 +1,4 @@
+import { NotFound } from '../components/fx.jsx';
 import { content, findLesson, ytUrl } from '../data/index.js';
 import { useProgress, useOS, useApp } from '../lib/store.jsx';
 import { DEMOS } from '../components/Demos.jsx';
@@ -11,7 +12,7 @@ export default function Lesson({ id }) {
   const [cur, setApp] = useApp();
   const { item: l, app } = findLesson(id);
   useEffect(() => { if (app && app !== cur) setApp(app); }, [app]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!l) return <div className="page"><h1 className="h-l">{t('notFound')}</h1><a className="btn" href="#lessons">{t('lessons')} <Arrow /></a></div>;
+  if (!l) return <NotFound href="#lessons" label={t('lessons')} />;
   const c = content(app);
   const st = p.lessons[l.id] || { steps: [], done: false };
   const steps = l.steps.map((_, i) => !!(st.steps && st.steps[i]));
