@@ -4,6 +4,7 @@ import { t, useLang, getLang } from '../lib/i18n.jsx';
 import { useApp } from '../lib/store.jsx';
 import { APPS, appName } from '../data/index.js';
 import { startDitherFx, fire } from '../lib/ditherfx.js';
+import { useInstall } from '../lib/install.js';
 
 // Two levels: the dashboard nav (Dashboard + the chosen program) and,
 // inside a program, its own sections.
@@ -35,6 +36,7 @@ export function Header() {
 function MoreMenu() {
   const [open, setOpen] = useState(false);
   const [lang, setLang] = useLang();
+  const install = useInstall();
   const box = useRef(null);
   useEffect(() => {
     const close = () => setOpen(false);
@@ -50,6 +52,7 @@ function MoreMenu() {
       {open && (
         <div className="more-pop glass">
           <a href="#library">{t('library')}</a><a href="#challenges">{t('challenges')}</a><a href="#settings">{t('settings')}</a>
+          {install && <button className="more-install" onClick={() => { setOpen(false); install(); }}>{t('installApp')}</button>}
           <div className="seg2" role="group" aria-label={t('language')}>
             <button aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button>
             <button aria-pressed={lang === 'sk'} onClick={() => setLang('sk')}>SK</button>
