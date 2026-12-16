@@ -1,4 +1,5 @@
 import { t } from './i18n.jsx';
+import { detectTempo } from './music.js';
 
 // Reads an exported track (WAV / MP3 / OGG / M4A) in the browser and measures it:
 // peak and clipping, loudness (≈ LUFS), tempo, length in bars, stereo width,
@@ -55,30 +56,6 @@ async function loudness(buf) {
   return L(gated.reduce((a, b) => a + b, 0) / gated.length);
 }
 
-// Tempo from the onset envelope's autocorrelation, kept in 70–180 BPM.
-function tempo(mono, sr) {
-  const hop = 512, n = Math.floor(mono.length / hop);
-  if (n < 64) return null;
-  const env = new Float32Array(n);
-  let prev = 0;
-  for (let i = 0; i < n; i++) {
-    let e = 0; for (let j = i * hop; j < (i + 1) * hop; j++) e += mono[j] * mono[j];
-    e = Math.log1p(e * 100); env[i] = Math.max(0, e - prev); prev = e;
-  }
-  const fps = sr / hop, lo = Math.floor((60 / 180) * fps), hi = Math.ceil((60 / 70) * fps);
-  let best = 0, lag = 0;
-  const score = new Float32Array(hi + 2);
-  for (let l = lo; l <= hi; l++) { let s = 0; for (let i = l; i < n; i++) s += env[i] * env[i - l]; score[l] = s / (n - l); }
-  for (let l = lo + 1; l < hi; l++) {
-    const s = score[l] + 0.5 * (score[2 * l] || 0);
-    if (s > best) { best = s; lag = l; }
-  }
-  if (!lag) return null;
-  const a = score[lag - 1], b = score[lag], c = score[lag + 1];
-  const off = (a - c) / (2 * (a - 2 * b + c)) || 0;
-  return Math.round(((60 * fps) / (lag + Math.max(-0.5, Math.min(0.5, off)))) * 10) / 10;
-}
-
 const BANDS = [['sub', 20, 60], ['low', 60, 250], ['mid', 250, 2000], ['highMid', 2000, 6000], ['air', 6000, 20000]];
 
 export async function analyzeAudio(file) {
@@ -127,7 +104,7 @@ export async function analyzeAudio(file) {
   const total = band.reduce((x, y) => x + y, 0) || 1;
   const balance = Object.fromEntries(BANDS.map(([k], i) => [k, Math.round((band[i] / total) * 100)]));
 
-  const bpm = tempo(mono, sr);
+  const tr = detectTempo(mono, sr), bpm = tr ? tr.bpm : null;
   const lufs = await loudness(buf);
   const stats = {
     duration: len / sr, sampleRate: sr, channels: chs.length,
@@ -141,7 +118,7 @@ export async function analyzeAudio(file) {
   const picture = drawPicture(mono, sr, spec, cols, rows, clipAt);
   const blob = await new Promise((ok) => picture.toBlob(ok, 'image/jpeg', 0.86));
   return {
-    audio: true, name: file.name, url: URL.createObjectURL(file), duration: stats.duration, stats,
+    audio: true, file, name: file.name, url: URL.createObjectURL(file), duration: stats.duration, stats,
     frames: [{ t: 0, blob, url: URL.createObjectURL(blob) }], width: picture.width, height: picture.height
   };
 }
