@@ -3,6 +3,7 @@ import { Logo, Spark } from './ui.jsx';
 import { t, useLang, getLang } from '../lib/i18n.jsx';
 import { useApp } from '../lib/store.jsx';
 import { APPS, appName } from '../data/index.js';
+import { startDitherFx, fire } from '../lib/ditherfx.js';
 
 // Two levels: the dashboard nav (Dashboard + the chosen program) and,
 // inside a program, its own sections.
@@ -86,10 +87,11 @@ export function Nav({ page }) {
   );
 }
 
-// Grain, page curtain, trailing cursor and glitter on buttons
+// Dither grain, dither page dissolve, cursor, and the dither engine (bursts, ripples, trail)
 export function Effects({ routeKey }) {
   const ring = useRef(null), dot = useRef(null);
-  useEffect(() => glitter(), []);
+  useEffect(() => startDitherFx(), []);
+  useEffect(() => { fire('dissolve', { dur: 650 }); }, [routeKey]);
   useEffect(() => {
     if (!window.matchMedia('(pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     document.documentElement.classList.add('has-cursor');
@@ -117,43 +119,9 @@ export function Effects({ routeKey }) {
   }, []);
   return (
     <>
-      <div key={routeKey} className="curtain" aria-hidden="true" />
-      <svg className="grain" aria-hidden="true"><filter id="grainf"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch" /></filter><rect width="100%" height="100%" filter="url(#grainf)" /></svg>
+      <div className="grain" aria-hidden="true" />
       <div className="cur-ring" ref={ring} aria-hidden="true" style={{ transform: 'translate(-99px,-99px)' }}><i /><b /></div>
       <div className="cur-dot" ref={dot} aria-hidden="true" style={{ transform: 'translate(-99px,-99px)' }}><i /></div>
     </>
   );
-}
-
-// Hovering a button starts a shine sweep with glitter. The animation always plays
-// to the end, even when the pointer leaves early; a new one starts only after it ends.
-const SPARK_COLORS = ['#fff', 'var(--vi)', '#fff', 'var(--vi2)', '#fde68a'];
-function glitter() {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return undefined;
-  const layer = document.createElement('div');
-  layer.className = 'glitter';
-  layer.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(layer);
-  const play = (btn) => {
-    if (btn.classList.contains('glint') || btn.disabled || document.documentElement.dataset.fx === 'off') return;
-    btn.classList.add('glint');
-    const done = (e) => { if (e.target === btn && e.animationName === 'glint') { btn.classList.remove('glint'); btn.removeEventListener('animationend', done); } };
-    btn.addEventListener('animationend', done);
-    const r = btn.getBoundingClientRect();
-    const n = document.documentElement.dataset.fx === 'lite' ? 6 : 14;
-    for (let i = 0; i < n; i++) {
-      const p = document.createElement('i');
-      const x = r.left + Math.random() * r.width, y = r.top + Math.random() * r.height;
-      const ang = Math.random() * Math.PI * 2, dist = 21 + Math.random() * 44;
-      const size = 6 + Math.random() * 8;
-      p.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;--dx:${(Math.cos(ang) * dist).toFixed(1)}px;--dy:${(Math.sin(ang) * dist - 13).toFixed(1)}px;--c:${SPARK_COLORS[i % SPARK_COLORS.length]};animation-delay:${Math.round(Math.random() * 340)}ms`;
-      p.addEventListener('animationend', () => p.remove());
-      layer.appendChild(p);
-    }
-  };
-  const over = (e) => { const b = e.target.closest && e.target.closest('.btn, .icon-btn'); if (b && !b.contains(e.relatedTarget)) play(b); };
-  const focus = (e) => { const b = e.target.closest && e.target.closest('.btn, .icon-btn'); if (b && b.matches(':focus-visible')) play(b); };
-  document.addEventListener('pointerover', over);
-  document.addEventListener('focusin', focus);
-  return () => { document.removeEventListener('pointerover', over); document.removeEventListener('focusin', focus); layer.remove(); };
 }

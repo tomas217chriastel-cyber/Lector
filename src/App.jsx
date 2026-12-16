@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ProgressProvider, useProgress, useApp } from './lib/store.jsx';
 import { LangRoot } from './lib/i18n.jsx';
 import { useRoute } from './lib/router.js';
@@ -18,6 +18,7 @@ import Challenges from './pages/Challenges.jsx';
 import Settings from './pages/Settings.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { effectiveFx, onFxChange } from './lib/fx.js';
+import { fire } from './lib/ditherfx.js';
 
 const PAGES = {
   home: Home, programs: Programs, lessons: Lessons, lesson: Lesson, shortcuts: Shortcuts, tests: Tests, test: Test,
@@ -49,6 +50,14 @@ function Root() {
   useEffect(() => onFxChange(() => bump((n) => n + 1)), []);
   const fx = effectiveFx(p.fx);
   useEffect(() => { const d = document.documentElement.dataset; d.fx = fx; d.fxset = p.fx && p.fx !== 'auto' ? '1' : ''; }, [fx, p.fx]);
-  useEffect(() => { document.documentElement.dataset.app = app; }, [app]);
+  const first = useRef(true);
+  useEffect(() => {
+    document.documentElement.dataset.app = app;
+    if (first.current) { first.current = false; return; }
+    // New program: its accent floods out from the active carousel card (or the screen centre).
+    const card = document.querySelector('.car-card.on');
+    const r = card ? card.getBoundingClientRect() : null;
+    fire('flood', { x: r ? r.left + r.width / 2 : window.innerWidth / 2, y: r ? r.top + r.height / 2 : window.innerHeight / 2, dur: 1100 });
+  }, [app]);
   return null;
 }

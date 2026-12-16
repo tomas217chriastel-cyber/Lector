@@ -3,6 +3,7 @@ import { capsOf, APPS, appName } from '../data/index.js';
 import { keyName, t } from '../lib/i18n.jsx';
 import { useApp, useProgress } from '../lib/store.jsx';
 import { appStats } from '../lib/levels.js';
+import { accent, bayer } from '../lib/ditherfx.js';
 
 export const Arrow = ({ size = 16 }) => (
   <svg className="arr" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
@@ -68,22 +69,33 @@ export function Roll({ value, className, style }) {
 }
 
 // Ordered (Bayer) dither field in the accent colour, slowly drifting.
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
-export function Dither({ className, cell = 4, from = 'right' }) {
+// Dither band. Modes give each page its own pattern; the pointer pushes a bright spot into it.
+const MODES = ['waves', 'rings', 'plasma', 'rain', 'grid'];
+const FIELD = {
+  waves: (x, y, s) => 0.5 + 0.5 * Math.sin(x * 0.09 + s) * Math.cos(y * 0.13 - s * 0.8) + 0.25 * Math.sin((x + y) * 0.05 - s * 1.3),
+  rings: (x, y, s, w, h) => 0.55 + 0.45 * Math.sin(Math.hypot(x - w * 0.8, y - h * 0.45) * 0.22 - s * 2.2),
+  plasma: (x, y, s) => 0.5 + 0.17 * (Math.sin(x * 0.07 + s) + Math.sin(y * 0.09 - s * 1.2) + Math.sin((x + y) * 0.05 + s * 0.7)),
+  rain: (x, y, s) => { const k = Math.sin(x * 12.9898) * 43758.5453; const r = k - Math.floor(k); return 0.35 + 0.65 * ((y * 0.04 + s * (0.6 + r) * 1.6 + r * 9) % 1); },
+  grid: (x, y, s) => 0.5 + 0.5 * Math.max(Math.cos(x * 0.35) * Math.cos(y * 0.35 + s), Math.sin(s * 0.7 + x * 0.02)),
+};
+export function Dither({ className, cell = 4, from = 'right', mode = 'waves' }) {
   const ref = useRef(null);
   useEffect(() => {
     const c = ref.current; if (!c) return undefined;
     const g = c.getContext('2d'); if (!g) return undefined;
-    let raf, img, w = 0, h = 0, vis = true, col = [167, 139, 250], tick = 0;
-    const readCol = () => { const v = getComputedStyle(document.documentElement).getPropertyValue('--acr').split(',').map(Number); if (v.length === 3 && v.every((n) => !isNaN(n))) col = v; };
+    const field = FIELD[mode] || FIELD.waves;
+    let raf, img, w = 0, h = 0, vis = true, col = [167, 139, 250], tick = 0, px = -1e3, py = -1e3, pw = 0;
+    const readCol = () => { col = accent(); };
     const size = () => { const r = c.getBoundingClientRect(); w = Math.max(1, Math.ceil(r.width / cell)); h = Math.max(1, Math.ceil(r.height / cell)); c.width = w; c.height = h; img = g.createImageData(w, h); };
+    const move = (e) => { const r = c.getBoundingClientRect(); px = (e.clientX - r.left) / cell; py = (e.clientY - r.top) / cell; pw = 1; };
     const draw = (tm) => {
       const d = img.data, s = tm / 4000;
+      pw *= 0.96;
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
         const fx = from === 'right' ? x / w : 1 - x / w;
-        const wave = 0.5 + 0.5 * Math.sin(x * 0.09 + s) * Math.cos(y * 0.13 - s * 0.8) + 0.25 * Math.sin((x + y) * 0.05 - s * 1.3);
-        const v = Math.pow(fx, 1.6) * (0.55 + 0.45 * wave);
-        const on = v > BAYER[(y & 3) * 4 + (x & 3)];
+        let v = Math.pow(fx, 1.6) * (0.55 + 0.45 * field(x, y, s, w, h));
+        if (pw > 0.02) { const dd = Math.hypot(x - px, y - py); if (dd < 26) v += (1 - dd / 26) * 0.8 * pw; }
+        const on = v > bayer(x, y);
         const i = (y * w + x) * 4;
         d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = on ? 150 + 105 * Math.min(1, v) : 0;
       }
@@ -91,27 +103,29 @@ export function Dither({ className, cell = 4, from = 'right' }) {
     };
     const loop = (tm) => {
       raf = requestAnimationFrame(loop);
-      const fx = document.documentElement.dataset.fx;
-      if (!vis || fx === 'off') return;
+      const fxl = document.documentElement.dataset.fx;
+      if (!vis || fxl === 'off') return;
       if (++tick % 30 === 1) readCol();
-      if (fx === 'lite' && tick > 2 && tick % 30) return; // lite: redraw twice a second
+      if (fxl === 'lite' && tick > 2 && tick % 30) return; // lite: redraw twice a second
       draw(tm || 0);
     };
     size(); readCol();
     const ro = new ResizeObserver(size); ro.observe(c);
     const io = new IntersectionObserver(([e]) => { vis = e.isIntersecting; }); io.observe(c);
+    window.addEventListener('pointermove', move, { passive: true });
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) draw(0); else raf = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); };
-  }, [cell, from]);
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); window.removeEventListener('pointermove', move); };
+  }, [cell, from, mode]);
   return <canvas ref={ref} className={'dither' + (className ? ' ' + className : '')} aria-hidden="true" />;
 }
+const modeOf = (str) => { let n = 0; for (const ch of String(str)) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return MODES[n % MODES.length]; };
 
 // Page title with a dither band behind it.
 export function PageHead({ title, sub, app, children }) {
   const [cur] = useApp();
   return (
     <header className="phead">
-      <Dither className="phead-d" />
+      <Dither className="phead-d" mode={modeOf(title)} />
       <div className="phead-t">
         {app && <a href="#programs" className="kicker bi"><span className="kb">{APPS.find((a) => a.id === cur).short}</span>{appName(cur)}<span className="mute">· {t('switchApp')}</span></a>}
         <h1 className="h-xl"><Rise text={title} /></h1>
