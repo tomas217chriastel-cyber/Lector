@@ -30,8 +30,8 @@ export const lessons = [
     ],
     videos: [
       { t: 'Panels, workspaces and navigation', id: 'KgKp8P8C7-w', by: 'Matt Dombrowski' },
-      { t: 'After Effects in a few minutes', id: 'cJ81uVc6NGg', by: 'Manuel does Motion' },
-      { t: 'Creating a composition', id: '1sfor5x2B4s', by: 'Matt Dombrowski' }
+      { t: 'Creating a composition', id: '1sfor5x2B4s', by: 'Matt Dombrowski' },
+      { t: 'After Effects in a few minutes', id: 'cJ81uVc6NGg', by: 'Manuel does Motion' }
     ],
     test: 't-rozhranie', exercise: 'e-logo'
   },
@@ -51,9 +51,9 @@ export const lessons = [
       T('The top layer in the Timeline is in front.', 'Vrstva hore v Timeline je vpredu.')
     ],
     videos: [
-      { t: 'How to use the anchor point', id: 'Np2azs-9ITo', by: 'MediaTech Institute' },
-      { t: 'Moving the anchor point', id: 'GVmvxIAOTWw', by: 'Michael Bullo' },
-      { t: 'Transform properties', id: 'jgL8WqxU50A', by: 'Dave Gamez' }
+      { t: 'Shape layer types', id: 'DXm-xUXnruA', by: 'Mike Murphy' },
+      { t: 'Pre-compositions (2026)', id: 'dzL1X7oISq8', by: 'YouTube Video Editing Services' },
+      { t: '10 shape layer techniques', id: 'TNJRz326q9U', by: 'House of Mation' }
     ],
     test: 't-rozhranie', exercise: 'e-logo'
   },
@@ -73,9 +73,9 @@ export const lessons = [
       T('J and K jump between keyframes.', 'J a K skáču medzi keyframami.')
     ],
     videos: [
-      { t: 'Keyframes, Easy Ease and Graph Editor', id: 'u42-sPQ_6Co', by: 'Tauseef Ahmed' },
-      { t: 'Keyframe animation for beginners', id: '27q2gQaDmTA', by: 'Digital Design Made Easy' },
-      { t: 'Easy Ease, Bezier and Graph Editor', id: 'SxQ9RIBV85s', by: 'Maria USA' }
+      { t: 'Keyframes and Easy Ease in 3 minutes', id: 'u42-sPQ_6Co', by: 'Tauseef Ahmed' },
+      { t: 'Linear, hold and Bezier keyframes', id: 'SxQ9RIBV85s', by: 'Maria USA' },
+      { t: 'Easy Ease and Graph Editor', id: 'Poh6EHKZ6X0', by: 'Career Engine' }
     ],
     test: 't-keyframy', exercise: 'e-lopta'
   },
@@ -95,9 +95,9 @@ export const lessons = [
       T('Speed Graph is enough to start with.', 'Na začiatok ti stačí Speed Graph.')
     ],
     videos: [
-      { t: 'Graph Editor explained', id: 'zC8Ss6YuDyE', by: 'Camila Lachman' },
-      { t: 'Graph Editor quick guide', id: 'CMbywoJjS4A', by: 'Manuel does Motion' },
-      { t: 'Tech Talks: Graph Editor', id: 'wVUIOeoLLP0', by: 'Matt Dombrowski' }
+      { t: 'The Graph Editor explained simply', id: 'GdGbqVexjso', by: 'Moonlight Lab' },
+      { t: 'Tech Talks: the Graph Editor', id: 'wVUIOeoLLP0', by: 'Adobe' },
+      { t: 'The Graph Editor: the essential 5%', id: 'suCAnzD5aRE', by: 'Motion Teaching' }
     ],
     test: 't-keyframy', exercise: 'e-lopta'
   },
@@ -117,9 +117,9 @@ export const lessons = [
       T('Text is vector, so it scales without losing quality.', 'Text je vektor, zväčšíš ho bez straty kvality.')
     ],
     videos: [
-      { t: 'Text animation basics', id: 'AHF_KSMTuIY', by: 'NoSleepCreative' },
-      { t: 'Text and Range Selector', id: '7DHxrkh_v0Q', by: 'Will Johnson' },
-      { t: 'Range Selector text animation', id: 'X0-zeH6rV3g', by: 'ImanGlobal' }
+      { t: 'How to use Text Animators', id: 'qNvlDZeVStQ', by: 'School of Motion' },
+      { t: 'Text animation in under 6 minutes (2025)', id: '1zX-MHQ9u60', by: 'Legends Know It' },
+      { t: '5 ways to animate text', id: 'IwGlho4PbYM', by: 'Obinary' }
     ],
     test: 't-text', exercise: 'e-pisaci'
   }

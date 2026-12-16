@@ -26,8 +26,9 @@ export const lessons = [
       T('Ctrl + N saves a new numbered version.', 'Ctrl + N uloží novú očíslovanú verziu.')
     ],
     videos: [
-      { t: 'FL Studio for beginners (2026)', id: 'By3Io7wI8KE', by: 'Brandon Buhr Music' },
-      { t: 'FL Studio in 12 minutes', id: '6ZuBg6bmkhk', by: 'Skills Factory' }
+      { t: 'FL Studio for beginners (2026)', id: 'By3Io7wI8KE', by: 'Brandon Buhr' },
+      { t: 'Complete beginner tutorial', id: 'mZ6d5CZ2Q1g', by: 'Subskile' },
+      { t: 'Free beginner course', id: 'JeTD3w-cXKs', by: 'Tomas George' }
     ],
     test: 'fl-t-zaklady', exercise: 'fl-e-beat'
   },
@@ -47,9 +48,9 @@ export const lessons = [
       T('Right-click a step to remove it.', 'Pravým klikom krok zmažeš.')
     ],
     videos: [
-      { t: 'FL Studio Tips: the Channel Rack', id: 'WADmtOdqOS8', by: 'MusicTech' },
-      { t: 'Step sequencer in 6 minutes', id: 'PEQ26YnHpbw', by: 'Jeff Sky' },
-      { t: 'Master the Channel Rack', id: 'JgMN5vtRTaY', by: 'ZayOnTheRoad' }
+      { t: 'Making a beat', id: 'uDVny0ruaUc', by: 'FL Studio (Image-Line)' },
+      { t: 'Making beats from drums', id: 'z6Oy3Z0R36Q', by: 'Jay Pluto' },
+      { t: 'Beat from scratch (2025)', id: 'JgMN5vtRTaY', by: 'ZayOnTheRoad' }
     ],
     test: 'fl-t-zaklady', exercise: 'fl-e-beat'
   },
@@ -69,9 +70,9 @@ export const lessons = [
       T('Hold Alt to place notes off the grid.', 'S Alt položíš notu mimo mriežky.')
     ],
     videos: [
-      { t: 'FL Studio Tips: Piano roll', id: 'eYIHDeqzIsg', by: 'MusicTech' },
-      { t: 'Piano roll in 5 minutes', id: 'Hxpf8-aGYEA', by: 'Jason Dowty' },
-      { t: 'Piano roll in FL Studio 24', id: 'mAp5BFJ8Bqk', by: '10 Hunnit Block Productions' }
+      { t: 'Piano Roll tips', id: 'eYIHDeqzIsg', by: 'MusicTech' },
+      { t: 'Piano Roll: everything you need', id: '29VVDuZ8Yss', by: 'Buvesa Music' },
+      { t: 'Piano Roll in FL Studio 24', id: 'mAp5BFJ8Bqk', by: '10 Hunnit' }
     ],
     test: 'fl-t-mix', exercise: 'fl-e-melodia'
   },
@@ -91,9 +92,9 @@ export const lessons = [
       T('Name patterns with F2 so you can find them.', 'Patterny pomenuj cez F2, nech ich nájdeš.')
     ],
     videos: [
-      { t: 'Pattern and Playlist tutorial', id: 'SgTj2RjAxZ4', by: 'NathanMusicChannel' },
-      { t: 'Playlist organisation', id: 'AHjMhI97RGY', by: 'MusicTech' },
-      { t: 'Arrangements in the Playlist', id: 'FMJ80K1DiJo', by: 'DTFM' }
+      { t: 'Using the Playlist', id: 'bb7Zg0F22fM', by: 'MusicTech' },
+      { t: 'Song structure for producers', id: 'Rdcbz0yP2Y4', by: 'BroBeatzTV' },
+      { t: 'Best way to arrange beats', id: 'nM0bT5U-ar0', by: 'Dillon XO' }
     ],
     test: 'fl-t-mix', exercise: 'fl-e-song'
   },
@@ -112,9 +113,9 @@ export const lessons = [
       T('Ctrl + R exports a WAV for best quality.', 'Ctrl + R exportuje WAV v najlepšej kvalite.')
     ],
     videos: [
-      { t: 'FL Studio Tips: the Mixer', id: '5WvqEfiJgMo', by: 'MusicTech' },
-      { t: 'How to use the Mixer', id: 'n3RmKe3w8yk', by: 'Musicians On A Budget' },
-      { t: 'Exporting your tracks', id: '_2bx3aeLNhE', by: 'steevm' }
+      { t: 'Mix a beat step by step', id: 'I95raEAicYg', by: 'Larry Ohh' },
+      { t: 'EQ from noob to pro', id: '3S95UaiToho', by: 'FL Studio Basics' },
+      { t: 'Mixing basics: EQ', id: 'JcliJDrXCKc', by: 'Buvesa Music' }
     ],
     test: 'fl-t-mix', exercise: 'fl-e-song'
   }

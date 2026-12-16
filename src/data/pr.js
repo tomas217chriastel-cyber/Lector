@@ -26,8 +26,9 @@ export const lessons = [
       T('Keep all files in one project folder.', 'Všetky súbory drž v jednom priečinku projektu.')
     ],
     videos: [
-      { t: 'Premiere Pro basics', id: 'R95wLr0uE5Y', by: 'MediaChris' },
-      { t: 'Intro to Adobe Premiere Pro', id: 'PJ0uAXSi_Pc', by: 'DMC Rice' }
+      { t: 'Premiere Pro basics (2026)', id: 'zV1BFsV7qG8', by: 'Elib Filmz' },
+      { t: 'Everything you need to know (2026)', id: 'Nb6Wq8NWnC8', by: 'Charz Fx' },
+      { t: 'Set up a project in 3 minutes', id: 'OHpqZOK6xwk', by: 'After School Special' }
     ],
     test: 'pr-t-strih', exercise: 'e-strih'
   },
@@ -47,7 +48,7 @@ export const lessons = [
       T('Ctrl + Shift + K cuts all tracks at once.', 'Ctrl + Shift + K strihne všetky stopy naraz.')
     ],
     videos: [
-      { t: 'Cut, trim and export', id: 'XAkl5mSTM9Y', by: 'KnowledgeBase' },
+      { t: 'Cut, trim and layer clips (2026)', id: 'R95wLr0uE5Y', by: 'MediaChris' },
       { t: 'Arrow, Ripple and Razor tools', id: 'x4USvfa5hfw', by: 'Tom Mavro' }
     ],
     test: 'pr-t-strih', exercise: 'e-strih'
@@ -68,8 +69,9 @@ export const lessons = [
       T('Ripple Edit moves everything after the cut.', 'Ripple Edit posunie všetko za strihom.')
     ],
     videos: [
-      { t: 'Ripple Edit tool', id: 'jHyrjPZsD5s', by: 'Concept Nexo' },
-      { t: 'Ripple trim shortcuts', id: 'UQ3ep8TLMgs', by: 'Ryan Hafey' }
+      { t: 'Ripple Trim (2025)', id: 'SwLCNONiwlE', by: 'TutorialTV' },
+      { t: 'The new Ripple Trim update', id: 'MQGhc_NsIIA', by: 'VideoRevealed' },
+      { t: 'Auto ripple and rolling edit', id: 'BBslxW27IzQ', by: 'James Prince' }
     ],
     test: 'pr-t-strih', exercise: 'pr-e-rytmus'
   },
@@ -88,9 +90,9 @@ export const lessons = [
       T('Audio peaks should stay below 0 dB.', 'Zvuk nesmie prekročiť 0 dB.')
     ],
     videos: [
-      { t: 'Basic titles and templates', id: '2aQ4-LIPlE0', by: 'Jack Cole' },
-      { t: 'Better titles for beginners', id: 'fRWmQDCsHrc', by: 'VideoRevealed' },
-      { t: 'Add and edit audio', id: 'iYGnOWd_bYM', by: 'DennisTechTips' }
+      { t: 'Titles and the Properties panel (2025)', id: 'ndlPy2est9M', by: 'chinfat' },
+      { t: 'Text and titles (2025)', id: 'TVen2G5Xmu0', by: 'Alina Media' },
+      { t: 'Adding and editing audio', id: 'iYGnOWd_bYM', by: 'DennisTechTips' }
     ],
     test: 'pr-t-export', exercise: 'pr-e-titulok'
   },
@@ -109,8 +111,9 @@ export const lessons = [
       T('Mark In and Out to export only a part.', 'Cez In a Out exportuješ iba časť.')
     ],
     videos: [
-      { t: 'Dynamic Link: a gentle intro', id: 'yCKfCM0kGMA', by: 'Pull My Focus' },
-      { t: 'Dynamic Link between Premiere and AE', id: 'Hzhv_jx8JrQ', by: 'BENWOODANIMATIONSTUDIO' }
+      { t: 'Best export settings (2025)', id: 'AY5K5aPxxZk', by: 'Jordan Dueck' },
+      { t: 'Export settings explained (2025)', id: 'TAPc66i0KFE', by: 'Miracamp' },
+      { t: 'Dynamic Link with After Effects', id: 'Hzhv_jx8JrQ', by: 'Ben Wood' }
     ],
     test: 'pr-t-export', exercise: 'e-strih'
   }
