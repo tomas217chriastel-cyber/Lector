@@ -1,7 +1,7 @@
 // Lector service worker: works offline and keeps the installed app up to date.
 // Pages: network first (always the newest version online), cache when offline.
 // Built files have hashed names, so they are cached once and never go stale.
-const CACHE = 'lector-v1';
+const CACHE = 'lector-v2';
 const SHELL = ['./', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -22,6 +22,10 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== location.origin && !fonts) return; // YouTube, Claude API…: straight to the network
 
   if (req.mode === 'navigate') {
+    // Only the app itself is cached as the offline page; other pages (e.g. /preview/) just load.
+    const root = new URL('./', self.registration.scope).pathname;
+    const isApp = url.pathname === root || url.pathname === root + 'index.html';
+    if (!isApp) return;
     e.respondWith(fetch(req).then((res) => put('./', res)).catch(() => caches.match('./')));
     return;
   }
