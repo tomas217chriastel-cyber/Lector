@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lector · design preview</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../icons/favicon-32.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root { --vi: #a78bfa; --vi2: #7c3aed; --acr: 167,139,250; --bg: #0b0b0c; --line: rgba(255,255,255,.08); --mute: #a1a1aa; --mono: 'JetBrains Mono', ui-monospace, monospace; }
+html[data-app=pr] { --vi: #60a5fa; --vi2: #2563eb; --acr: 96,165,250; }
+html[data-app=fl] { --vi: #fb923c; --vi2: #ea580c; --acr: 251,146,60; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: #fff; font: 16px/1.5 'Inter Tight', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+header.top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 21px; flex-wrap: wrap; padding: 16px clamp(16px, 4vw, 55px); background: rgba(11,11,12,.82); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.logo { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.seg { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 34px; }
+.seg button { border: 0; background: transparent; color: #d4d4d8; font: 500 13px var(--mono); padding: 6px 13px; border-radius: 34px; cursor: pointer; }
+.seg button[aria-pressed=true] { background: var(--vi); color: #0b0b0c; }
+.picks { margin-left: auto; font: 500 13px var(--mono); color: var(--mute); display: flex; align-items: center; gap: 8px; }
+.picks b { color: #fff; }
+.picks button { border: 1px solid var(--line); background: transparent; color: #fff; font: inherit; padding: 6px 13px; border-radius: 34px; cursor: pointer; }
+main { padding: 0 clamp(16px, 4vw, 55px) 89px; max-width: 1500px; margin: 0 auto; }
+.intro { padding: 55px 0 21px; max-width: 760px; }
+.intro h1 { font-size: clamp(40px, 6vw, 72px); line-height: .95; letter-spacing: -.04em; margin: 0 0 16px; }
+.intro p { color: #d4d4d8; font-size: 18px; margin: 0; }
+h2 { font-size: 13px; font-family: var(--mono); font-weight: 500; text-transform: uppercase; letter-spacing: .08em; color: var(--vi); margin: 55px 0 16px; display: flex; gap: 13px; align-items: center; }
+h2::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 13px; }
+.card { position: relative; border: 1px solid var(--line); border-radius: 13px; overflow: hidden; background: #0f0f11; display: flex; flex-direction: column; transition: border-color .2s, box-shadow .2s; }
+.card.on { border-color: var(--vi); box-shadow: 0 0 0 1px var(--vi), 0 13px 44px rgba(var(--acr), .2); }
+.stage { position: relative; aspect-ratio: 4/3; overflow: hidden; background: #0b0b0c; display: grid; place-items: center; }
+.stage canvas.px { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+.stage canvas.hd { width: 100%; height: 100%; display: block; }
+.meta { display: flex; gap: 13px; align-items: flex-start; padding: 13px 16px 16px; border-top: 1px solid var(--line); }
+.meta .code { display: block; font: 700 13px var(--mono); color: #0b0b0c; background: var(--vi); border-radius: 6px; padding: 2px 7px; flex: none; margin-top: 2px; }
+.meta div { flex: 1; min-width: 0; }
+.meta b { display: block; font-weight: 600; }
+.meta span { display: block; color: var(--mute); font-size: 13px; line-height: 1.45; }
+.meta i { display: block; font-style: normal; color: #d4d4d8; font-size: 12px; font-family: var(--mono); margin-top: 6px; }
+.pick { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: #fff; cursor: pointer; display: grid; place-items: center; font-size: 16px; }
+.card.on .pick { background: var(--vi); border-color: var(--vi); color: #0b0b0c; }
+.hint { position: absolute; left: 10px; bottom: 8px; font: 500 11px var(--mono); color: rgba(255,255,255,.5); pointer-events: none; }
+.btn { border: 0; border-radius: 55px; padding: 13px 26px; font: 600 15px 'Inter Tight', sans-serif; cursor: pointer; background: #fff; color: #0b0b0c; }
+
+/* S3 chromatic */
+.chroma { font-size: 64px; font-weight: 800; letter-spacing: -.04em; position: relative; cursor: default; }
+.chroma span { position: absolute; inset: 0; mix-blend-mode: screen; transition: transform .18s; }
+.chroma .r { color: #ff2d55; } .chroma .g { color: #2dff9a; } .chroma .b { color: #2d7bff; }
+.chroma .w { position: relative; color: #fff; mix-blend-mode: normal; opacity: 0; }
+
+/* S4 liquid glass */
+.lg-bg { position: absolute; inset: -20%; filter: blur(30px); }
+.lg-bg i { position: absolute; width: 45%; aspect-ratio: 1; border-radius: 50%; opacity: .9; animation: drift 9s ease-in-out infinite alternate; }
+@keyframes drift { to { transform: translate(40%, 25%) scale(1.2); } }
+.glass { position: relative; width: 70%; padding: 21px; border-radius: 21px; background: rgba(255,255,255,.08); backdrop-filter: blur(18px) saturate(1.6); -webkit-backdrop-filter: blur(18px) saturate(1.6); border: 1px solid rgba(255,255,255,.25); box-shadow: inset 0 1px 0 rgba(255,255,255,.4), inset 0 -10px 30px rgba(255,255,255,.05), 0 20px 50px rgba(0,0,0,.4); }
+.glass b { font-size: 22px; } .glass p { margin: 6px 0 0; color: #e4e4e7; font-size: 14px; }
+.glass::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: radial-gradient(120px 60px at var(--gx, 30%) var(--gy, 0%), rgba(255,255,255,.35), transparent 70%); pointer-events: none; }
+
+/* S5 aurora */
+.aurora { position: absolute; inset: 0; background: #07070a; overflow: hidden; }
+.aurora i { position: absolute; width: 70%; height: 70%; border-radius: 50%; filter: blur(50px); mix-blend-mode: screen; animation: aur 12s ease-in-out infinite alternate; }
+@keyframes aur { 0% { transform: translate(-10%, -10%) rotate(0); } 100% { transform: translate(30%, 25%) rotate(160deg); } }
+.aurora-t { position: relative; font-size: 44px; font-weight: 800; letter-spacing: -.04em; mix-blend-mode: overlay; }
+
+/* S6 holo */
+.holo { height: 84%; aspect-ratio: 5/7; border-radius: 16px; position: relative; transform-style: preserve-3d; transition: transform .1s; background: #18181b; overflow: hidden; box-shadow: 0 30px 60px rgba(0,0,0,.5); display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; }
+.holo::before { content: ''; position: absolute; inset: 0; background: conic-gradient(from var(--ha, 0deg) at var(--hx, 50%) var(--hy, 50%), #ff6ec7, #7c3aed, #22d3ee, #a3e635, #fde047, #ff6ec7); mix-blend-mode: color-dodge; opacity: .55; }
+.holo::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, transparent 0 6px, rgba(255,255,255,.08) 6px 7px), radial-gradient(circle at var(--hx, 50%) var(--hy, 50%), rgba(255,255,255,.45), transparent 45%); mix-blend-mode: overlay; }
+.holo b, .holo small { position: relative; z-index: 1; } .holo b { font-size: 22px; } .holo small { font-family: var(--mono); color: #e4e4e7; }
+
+/* S7 metaballs */
+.goo { position: absolute; inset: 0; filter: blur(14px) contrast(22); background: #000; }
+.goo i { position: absolute; width: 70px; height: 70px; margin: -35px; border-radius: 50%; background: #fff; }
+.goo-tint { position: absolute; inset: 0; background: var(--vi); mix-blend-mode: multiply; pointer-events: none; }
+
+/* S11 neon trace */
+@property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.trace { position: relative; padding: 18px 34px; border-radius: 55px; font: 600 17px 'Inter Tight'; color: #fff; background: #111113; border: 0; cursor: pointer; isolation: isolate; }
+.trace::before { content: ''; position: absolute; inset: -2px; border-radius: inherit; z-index: -1; background: conic-gradient(from var(--ang), transparent 0 70%, var(--vi) 85%, #fff 90%, transparent 95%); animation: spin 2.4s linear infinite; }
+.trace::after { content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: -1; background: #111113; }
+.trace:hover::before { animation-duration: .9s; filter: drop-shadow(0 0 8px var(--vi)); }
+@keyframes spin { to { --ang: 360deg; } }
+
+/* S12 kinetic */
+.kin { font-size: 52px; font-weight: 800; letter-spacing: -.03em; display: flex; }
+.kin span { display: inline-block; animation: wave 1.6s ease-in-out infinite; }
+@keyframes wave { 0%, 100% { transform: translateY(0) scaleY(1); color: #fff; } 50% { transform: translateY(-14px) scaleY(1.15); color: var(--vi); } }
+
+/* S13 film */
+.film { position: absolute; inset: 0; background: radial-gradient(80% 60% at 20% 20%, rgba(var(--acr), .55), transparent 60%), radial-gradient(60% 50% at 85% 90%, rgba(255,120,80,.35), transparent 60%), #0b0b0c; }
+.film svg { position: absolute; inset: -50%; width: 200%; height: 200%; opacity: .35; mix-blend-mode: overlay; animation: gr .5s steps(4) infinite; }
+@keyframes gr { 25% { transform: translate(-3%, 2%); } 50% { transform: translate(2%, -3%); } 75% { transform: translate(-2%, -2%); } }
+.leak { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,170,90,.35) 45%, transparent 60%); animation: leak 5s ease-in-out infinite; mix-blend-mode: screen; }
+@keyframes leak { 0%, 100% { transform: translateX(-60%); opacity: 0; } 50% { transform: translateX(40%); opacity: 1; } }
+.film b { position: relative; font-size: 40px; letter-spacing: -.03em; }
+
+/* S16 glitch slices */
+.gl { position: relative; font-size: 56px; font-weight: 800; letter-spacing: -.04em; }
+.gl::before, .gl::after { content: attr(data-t); position: absolute; inset: 0; }
+.gl::before { color: #ff2d55; animation: g1 2.2s steps(1) infinite; } .gl::after { color: #22d3ee; animation: g2 2.2s steps(1) infinite; }
+@keyframes g1 { 0%, 88% { clip-path: inset(0 0 100% 0); } 89% { clip-path: inset(10% 0 60% 0); transform: translate(-6px); } 92% { clip-path: inset(50% 0 20% 0); transform: translate(5px); } 95% { clip-path: inset(80% 0 5% 0); transform: translate(-3px); } }
+@keyframes g2 { 0%, 88% { clip-path: inset(0 0 100% 0); } 90% { clip-path: inset(30% 0 40% 0); transform: translate(6px); } 93% { clip-path: inset(5% 0 80% 0); transform: translate(-5px); } 96% { clip-path: inset(65% 0 10% 0); transform: translate(4px); } }
+
+/* T transitions */
+.tr-box { position: absolute; inset: 0; display: grid; place-items: center; }
+.tr-page { position: absolute; inset: 0; display: grid; place-items: center; font-size: 36px; font-weight: 800; letter-spacing: -.03em; }
+.tr-page.a { background: #0b0b0c; } .tr-page.b { background: linear-gradient(135deg, rgba(var(--acr), .35), #0b0b0c); }
+.tr-go { position: absolute; right: 12px; bottom: 10px; z-index: 5; padding: 8px 16px; font-size: 13px; }
+
+/* CRT */
+.crt { position: absolute; inset: 0; background: #050507; overflow: hidden; border-radius: 18px / 26px; }
+.crt-in { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 26px; font-family: var(--mono); color: var(--vi); text-shadow: 2px 0 rgba(255,0,80,.6), -2px 0 rgba(0,200,255,.6), 0 0 12px rgba(var(--acr), .8); animation: flick 3s infinite; }
+.crt-in b { font-size: 26px; } .crt-in span { font-size: 13px; color: #e4e4e7; }
+.crt::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.45) 0 2px, transparent 2px 4px); pointer-events: none; z-index: 2; }
+.crt::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.75)); pointer-events: none; z-index: 3; }
+.crt .roll { position: absolute; left: 0; right: 0; height: 30%; background: linear-gradient(transparent, rgba(255,255,255,.06), transparent); animation: roll 4s linear infinite; z-index: 2; }
+@keyframes roll { from { top: -30%; } to { top: 100%; } }
+@keyframes flick { 0%, 100% { opacity: 1; } 3% { opacity: .85; } 6% { opacity: 1; } 50% { opacity: .97; } }
+
+footer { color: var(--mute); font-size: 14px; margin-top: 55px; }
+@media (max-width: 600px) { .picks { margin-left: 0; width: 100%; } .chroma, .gl { font-size: 44px; } .kin { font-size: 36px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo"><svg width="26" height="26" viewBox="0 0 34 34" aria-hidden="true"><polygon points="17,2 29,13 17,32 5,13" fill="var(--vi)"/><polygon points="17,2 17,32 5,13" fill="var(--vi2)"/><polygon points="17,2 29,13 17,17 5,13" fill="#fff" opacity=".75"/></svg>Lector · design preview</div>
+  <div class="seg" role="group" aria-label="Accent">
+    <button data-app="ae" aria-pressed="true">AE</button><button data-app="pr" aria-pressed="false">PR</button><button data-app="fl" aria-pressed="false">FL</button>
+  </div>
+  <div class="picks" aria-live="polite">Picked: <b id="picked">none yet</b> <button id="copy">Copy</button></div>
+</header>
+<main>
+  <section class="intro">
+    <h1>Pick the effects for the next update.</h1>
+    <p>Every card is live: hover, click or drag on it. Tap ✓ on the ones you like, press <b>Copy</b> and send me the codes. The accent switch at the top shows each one in After Effects purple, Premiere blue or FL Studio orange.</p>
+  </section>
+  <h2>D · Dither</h2><div class="grid" id="g-d"></div>
+  <h2>S · Other styles</h2><div class="grid" id="g-s"></div>
+  <h2>A · Sound-reactive</h2><div class="grid" id="g-a"></div>
+  <h2>T · Page transitions</h2><div class="grid" id="g-t"></div>
+  <footer>This page is a preview and is not part of the app. Nothing here changes Lector until you pick it.</footer>
+</main>
+<script>
+(() => {
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const acc = () => getComputedStyle(document.documentElement).getPropertyValue('--acr').split(',').map(Number);
+const clamp = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const BAYER = [0,32,8,40,2,34,10,42,48,16,56,24,50,18,58,26,12,44,4,36,14,46,6,38,60,28,52,20,62,30,54,22,3,35,11,43,1,33,9,41,51,19,59,27,49,17,57,25,15,47,7,39,13,45,5,37,63,31,55,23,61,29,53,21].map((v) => (v + .5) / 64);
+const bayer = (x, y) => BAYER[(y & 7) * 8 + (x & 7)];
+const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
+const vnoise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), w = yf * yf * (3 - 2 * yf), a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * w + (a - b - c + d) * u * w; };
+
+// ---------- picking ----------
+const picked = new Set(JSON.parse(localStorage.getItem('lector-preview-picks') || '[]'));
+const showPicks = () => { $('#picked').textContent = picked.size ? [...picked].sort().join(', ') : 'none yet'; localStorage.setItem('lector-preview-picks', JSON.stringify([...picked])); };
+$('#copy').onclick = async () => { const t = 'I want: ' + ([...picked].sort().join(', ') || '—'); try { await navigator.clipboard.writeText(t); $('#copy').textContent = 'Copied'; } catch { prompt('Copy this:', t); } setTimeout(() => { $('#copy').textContent = 'Copy'; }, 1500); };
+document.querySelectorAll('.seg button').forEach((b) => b.onclick = () => { document.documentElement.dataset.app = b.dataset.app; document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', x === b)); });
+
+// ---------- loop: one rAF, only visible cards run ----------
+const live = new Set();
+const io = new IntersectionObserver((es) => es.forEach((e) => { e.target._fx && (e.target._fx.vis = e.isIntersecting); }));
+let col = acc(), tick = 0;
+const loop = (tm) => { requestAnimationFrame(loop); if (++tick % 30 === 0) col = acc(); for (const f of live) if (f.vis) f.frame(tm / 1000); };
+requestAnimationFrame(loop);
+
+function card(grid, code, title, desc, where, mount) {
+  const el = document.createElement('article'); el.className = 'card' + (picked.has(code) ? ' on' : '');
+  el.innerHTML = `<div class="stage"></div><div class="meta"><span class="code">${code}</span><div><b>${title}</b><span>${desc}</span><i>→ ${where}</i></div><button class="pick" aria-label="Pick ${code}" aria-pressed="${picked.has(code)}">✓</button></div>`;
+  $(grid).appendChild(el);
+  $('.pick', el).onclick = () => { picked.has(code) ? picked.delete(code) : picked.add(code); el.classList.toggle('on', picked.has(code)); $('.pick', el).setAttribute('aria-pressed', picked.has(code)); showPicks(); };
+  const stage = $('.stage', el);
+  const fx = mount(stage) || null;
+  if (fx && fx.frame) { stage._fx = fx; fx.vis = false; live.add(fx); io.observe(stage); if (reduced) fx.frame(1.5); }
+}
+const pointer = (el) => { const p = { x: .5, y: .5, on: false, down: false }; el.addEventListener('pointermove', (e) => { const r = el.getBoundingClientRect(); p.x = (e.clientX - r.left) / r.width; p.y = (e.clientY - r.top) / r.height; p.on = true; }); el.addEventListener('pointerleave', () => { p.on = false; p.down = false; }); el.addEventListener('pointerdown', () => { p.down = true; }); addEventListener('pointerup', () => { p.down = false; }); return p; };
+
+// Low-res pixel canvas with Bayer / Floyd–Steinberg output.
+function pixfx(stage, cell, field, mode = 'bayer', init) {
+  const c = document.createElement('canvas'); c.className = 'px'; stage.appendChild(c);
+  const g = c.getContext('2d'), p = pointer(stage); let st;
+  const size = () => { const r = stage.getBoundingClientRect(); const w = Math.max(8, Math.round(r.width / cell)), h = Math.max(8, Math.round(r.height / cell)); c.width = w; c.height = h; st = { w, h, v: new Float32Array(w * h), e: new Float32Array(w * h), img: g.createImageData(w, h) }; init && init(st); };
+  new ResizeObserver(size).observe(stage); size();
+  return { frame(t) {
+    field(st, t, p); const { w, h, v, e, img } = st, d = img.data;
+    if (mode === 'fs') e.set(v);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x; let on;
+      if (mode === 'fs') { const o = e[i]; on = o > .5; const er = o - (on ? 1 : 0); if (x + 1 < w) e[i + 1] += er * 7 / 16; if (y + 1 < h) { if (x) e[i + w - 1] += er * 3 / 16; e[i + w] += er * 5 / 16; if (x + 1 < w) e[i + w + 1] += er / 16; } }
+      else on = v[i] > bayer(x, y);
+      const o = i * 4; d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = on ? 255 : 0;
+    }
+    g.putImageData(img, 0, 0);
+  } };
+}
+function hdcanvas(stage, draw, init) {
+  const c = document.createElement('canvas'); c.className = 'hd'; stage.appendChild(c);
+  const g = c.getContext('2d'), p = pointer(stage), st = {};
+  const size = () => { const r = stage.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); c.width = r.width * dpr; c.height = r.height * dpr; st.w = c.width; st.h = c.height; st.dpr = dpr; init && init(st, g); };
+  new ResizeObserver(size).observe(stage); size();
+  return { frame: (t) => draw(g, st, t, p) };
+}
+
+// ================= D · Dither =================
+card('#g-d', 'D1', 'Lit orb', 'A dithered sphere; the light follows your cursor.', 'home hero, program cards', (s) => pixfx(s, 3, (st, t, p) => {
+  const { w, h, v } = st, r = Math.min(w, h) * .38, cx = w / 2, cy = h / 2;
+  const lx = p.on ? (p.x - .5) * 2.4 : Math.cos(t * .7), ly = p.on ? (p.y - .5) * 2.4 : Math.sin(t * .5) * .6, ll = Math.hypot(lx, ly, .8);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const nx = (x - cx) / r, ny = (y - cy) / r, q = nx * nx + ny * ny; v[y * w + x] = q < 1 ? clamp((nx * lx + ny * ly + Math.sqrt(1 - q) * .8) / ll) ** 1.2 : .03; }
+}));
+card('#g-d', 'D2', 'Dither fire', 'Rising noise, the demo-scene flame.', 'streaks, challenge timer', (s) => pixfx(s, 3, ({ w, h, v }, t) => {
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const n = vnoise(x * .12, y * .09 + t * 3.2) * .6 + vnoise(x * .3, y * .25 + t * 6) * .4; v[y * w + x] = clamp((n * 1.25 - (1 - (y / h) ** 1.6) * .95) * (1 - Math.abs(x / w - .5) * 1.2) * 1.6); }
+}));
+card('#g-d', 'D3', 'Ripple pool', 'Touch the water: move or click.', 'background behind tests', (s) => pixfx(s, 3, (st, t, p) => {
+  const { w, h, v } = st; const a = st.a, b = st.b;
+  const drop = (px, py, k) => { if (px > 1 && py > 1 && px < w - 2 && py < h - 2) a[Math.floor(py) * w + Math.floor(px)] += k; };
+  if (p.on) drop(p.x * w, p.y * h, p.down ? 24 : 6); if (Math.random() < .08) drop(Math.random() * w, Math.random() * h, 16);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; b[i] = ((a[i - 1] + a[i + 1] + a[i - w] + a[i + w]) / 2 - b[i]) * .965; v[i] = clamp(.28 + (b[i - 1] - b[i + 1] + b[i - w] - b[i + w]) * .9); }
+  st.a = b; st.b = a;
+}, 'bayer', (st) => { st.a = new Float32Array(st.w * st.h); st.b = new Float32Array(st.w * st.h); }));
+card('#g-d', 'D4', 'Error-diffusion swirl', 'Floyd–Steinberg grain, softer than a grid.', 'page headers', (s) => pixfx(s, 3, ({ w, h, v }, t) => {
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const nx = x / w - .5, ny = y / h - .5; v[y * w + x] = clamp(.5 + .5 * Math.sin(Math.hypot(nx, ny) * 9 - t * 1.6 + Math.atan2(ny, nx) * 2)); }
+}, 'fs'));
+card('#g-d', 'D5', 'Dither text reveal', 'Words dissolve in through the pattern.', 'page titles, results', (s) => pixfx(s, 3, ({ w, h, v, mask }, t) => {
+  const p = .5 - .5 * Math.cos(t * .9);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, sw = clamp(p * 1.6 - x / w * .6); v[i] = mask[i] * sw + .12 * (1 - mask[i]) * sw * (1 - sw) * 4; }
+}, 'bayer', (st) => { const c = document.createElement('canvas'); c.width = st.w; c.height = st.h; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${Math.round(Math.min(st.h * .42, st.w * .17))}px "Inter Tight", sans-serif`; g.fillText('LECTOR', st.w / 2, st.h / 2); const d = g.getImageData(0, 0, st.w, st.h).data; st.mask = new Float32Array(st.w * st.h); for (let i = 0; i < st.mask.length; i++) st.mask[i] = d[i * 4] / 255; }));
+card('#g-d', 'D6', 'Halftone wave', 'Newspaper dots swelling around the cursor.', 'cards on hover', (s) => hdcanvas(s, (g, st, t, p) => {
+  const step = 12 * st.dpr, cols = Math.ceil(st.w / step), rows = Math.ceil(st.h / step);
+  const px = p.on ? p.x * st.w : st.w * (.5 + .3 * Math.cos(t * .6)), py = p.on ? p.y * st.h : st.h * (.5 + .3 * Math.sin(t * .8));
+  g.clearRect(0, 0, st.w, st.h); g.fillStyle = `rgb(${col})`; g.beginPath();
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) { const cx = (x + .5 + (y % 2) * .5) * step, cy = (y + .5) * step, d = Math.hypot(cx - px, cy - py) / st.w, v = clamp(.5 + .5 * Math.sin(d * 22 - t * 3) * Math.exp(-d * 2.2)), r = Math.sqrt(v) * step * .55; if (r > .5) { g.moveTo(cx + r, cy); g.arc(cx, cy, r, 0, 7); } }
+  g.fill();
+}));
+
+// ================= S · Other styles =================
+card('#g-s', 'S1', 'ASCII render', 'A spinning 3D shape drawn with letters.', 'loading screen, 404', (s) => {
+  const pre = document.createElement('pre'); pre.style.cssText = 'margin:0;font:700 9px/9px var(--mono);color:var(--vi);white-space:pre;letter-spacing:1px'; s.appendChild(pre);
+  const chars = ' .,-~:;=!*#$@', W = 60, H = 30;
+  return { frame(t) {
+    const out = new Array(W * H).fill(' '), z = new Float32Array(W * H), A = t * .9, B = t * .5, cA = Math.cos(A), sA = Math.sin(A), cB = Math.cos(B), sB = Math.sin(B);
+    for (let j = 0; j < 6.28; j += .09) { const ct = Math.cos(j), st = Math.sin(j); for (let i = 0; i < 6.28; i += .03) { const sp = Math.sin(i), cp = Math.cos(i), hh = ct + 2, D = 1 / (sp * hh * sA + st * cA + 5), tt = sp * hh * cA - st * sA, x = Math.floor(W / 2 + 26 * D * (cp * hh * cB - tt * sB)), y = Math.floor(H / 2 + 13 * D * (cp * hh * sB + tt * cB)), o = x + W * y, N = Math.floor(8 * ((st * sA - sp * ct * cA) * cB - sp * ct * sA - st * cA - cp * ct * sB)); if (y >= 0 && y < H && x >= 0 && x < W && D > z[o]) { z[o] = D; out[o] = chars[Math.max(0, N)] || '.'; } } }
+    let txt = ''; for (let k = 0; k < H; k++) txt += out.slice(k * W, k * W + W).join('') + '\n'; pre.textContent = txt;
+  } };
+});
+card('#g-s', 'S2', 'CRT monitor', 'Scanlines, RGB fringe, flicker and a rolling bar.', 'shortcut quiz, retro theme', (s) => { s.innerHTML = '<div class="crt"><div class="roll"></div><div class="crt-in"><b>&gt; LESSON 03_</b><span>KEYFRAMES · 14 MIN</span><span>PRESS SPACE TO START</span></div></div>'; });
+card('#g-s', 'S3', 'Chromatic split', 'RGB layers pull apart toward your cursor.', 'headlines, Ask Claude button', (s) => {
+  s.innerHTML = '<div class="chroma"><span class="r">Lector</span><span class="g">Lector</span><span class="b">Lector</span><span class="w">Lector</span></div>';
+  const [r, g, b] = s.querySelectorAll('.chroma span'), p = pointer(s);
+  return { frame(t) { const dx = p.on ? (p.x - .5) * 22 : Math.sin(t * 2) * 3, dy = p.on ? (p.y - .5) * 14 : Math.cos(t * 1.4) * 2; r.style.transform = `translate(${dx}px,${dy}px)`; b.style.transform = `translate(${-dx}px,${-dy}px)`; g.style.transform = `translate(${dy * .3}px,${dx * .2}px)`; } };
+});
+card('#g-s', 'S4', 'Liquid glass', 'Frosted glass with a highlight that follows you.', 'nav bar, menus, dialogs', (s) => {
+  s.innerHTML = '<div class="lg-bg"><i style="background:var(--vi);left:5%;top:10%"></i><i style="background:#22d3ee;left:50%;top:40%;animation-delay:-3s"></i><i style="background:#f472b6;left:20%;top:55%;animation-delay:-6s"></i></div><div class="glass"><b>Keyframes</b><p>Lesson 03 · 14 min · 6 steps</p></div>';
+  const gl = $('.glass', s); s.addEventListener('pointermove', (e) => { const r = gl.getBoundingClientRect(); gl.style.setProperty('--gx', (e.clientX - r.left) + 'px'); gl.style.setProperty('--gy', (e.clientY - r.top) + 'px'); });
+});
+card('#g-s', 'S5', 'Aurora gradient', 'Slow, soft colour fields drifting behind content.', 'home background, Programs', (s) => { s.innerHTML = '<div class="aurora"><i style="background:var(--vi);left:-10%;top:-10%"></i><i style="background:#22d3ee;left:40%;top:30%;animation-delay:-4s"></i><i style="background:#f472b6;left:10%;top:50%;animation-delay:-8s"></i></div><div class="aurora-t">Learn by doing</div>'; });
+card('#g-s', 'S6', 'Holographic card', 'Foil shine and 3D tilt that follow the pointer.', 'badges, finished challenges', (s) => {
+  s.style.perspective = '700px'; s.innerHTML = '<div class="holo"><b>Shortcut master</b><small>BADGE · 40/40</small></div>';
+  const h = $('.holo', s), p = pointer(s);
+  return { frame(t) { const x = p.on ? p.x : .5 + .3 * Math.sin(t * .8), y = p.on ? p.y : .5 + .25 * Math.cos(t * .6); h.style.transform = `rotateY(${(x - .5) * 30}deg) rotateX(${(.5 - y) * 30}deg)`; h.style.setProperty('--hx', x * 100 + '%'); h.style.setProperty('--hy', y * 100 + '%'); h.style.setProperty('--ha', (x * 360) + 'deg'); } };
+});
+card('#g-s', 'S7', 'Gooey metaballs', 'Blobs that melt into each other; one follows you.', 'loading, progress', (s) => {
+  s.innerHTML = '<div class="goo">' + '<i></i>'.repeat(6) + '</div><div class="goo-tint"></div>'; const bs = s.querySelectorAll('.goo i'), p = pointer(s);
+  return { frame(t) { const r = s.getBoundingClientRect(); bs.forEach((b, i) => { let x, y; if (i === 0 && p.on) { x = p.x * r.width; y = p.y * r.height; } else { x = r.width * (.5 + .3 * Math.cos(t * (.5 + i * .17) + i * 2)); y = r.height * (.5 + .3 * Math.sin(t * (.6 + i * .13) + i)); } b.style.transform = `translate(${x}px,${y}px)`; }); } };
+});
+card('#g-s', 'S8', 'Particle text', 'Text made of particles; your cursor pushes them away.', 'home title, level up', (s) => hdcanvas(s, (g, st, t, p) => {
+  g.fillStyle = 'rgba(11,11,12,.35)'; g.fillRect(0, 0, st.w, st.h); g.fillStyle = `rgb(${col})`;
+  const mx = p.x * st.w, my = p.y * st.h, R = 70 * st.dpr;
+  for (const q of st.pts) { if (p.on) { const dx = q.x - mx, dy = q.y - my, d = Math.hypot(dx, dy); if (d < R) { const f = (1 - d / R) * 6; q.vx += dx / d * f; q.vy += dy / d * f; } } q.vx += (q.hx - q.x) * .06; q.vy += (q.hy - q.y) * .06; q.vx *= .82; q.vy *= .82; q.x += q.vx; q.y += q.vy; g.fillRect(q.x, q.y, 2 * st.dpr, 2 * st.dpr); }
+}, (st) => {
+  const c = document.createElement('canvas'); c.width = st.w; c.height = st.h; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${Math.round(Math.min(st.h * .38, st.w * .17))}px "Inter Tight", sans-serif`; g.fillText('LECTOR', st.w / 2, st.h / 2);
+  const d = g.getImageData(0, 0, st.w, st.h).data, step = Math.round(4 * st.dpr); st.pts = [];
+  for (let y = 0; y < st.h; y += step) for (let x = 0; x < st.w; x += step) if (d[(y * st.w + x) * 4] > 128) st.pts.push({ x: Math.random() * st.w, y: Math.random() * st.h, hx: x, hy: y, vx: 0, vy: 0 });
+}));
+card('#g-s', 'S9', 'Magnetic dot grid', 'A grid of dots bends and glows around the cursor.', 'empty states, Programs background', (s) => hdcanvas(s, (g, st, t, p) => {
+  g.clearRect(0, 0, st.w, st.h); const step = 22 * st.dpr, mx = p.on ? p.x * st.w : st.w * (.5 + .35 * Math.cos(t * .5)), my = p.on ? p.y * st.h : st.h * (.5 + .3 * Math.sin(t * .7)), R = 120 * st.dpr;
+  for (let y = step / 2; y < st.h; y += step) for (let x = step / 2; x < st.w; x += step) { const dx = x - mx, dy = y - my, d = Math.hypot(dx, dy), f = Math.max(0, 1 - d / R); const px = x + dx / (d || 1) * f * 14 * st.dpr, py = y + dy / (d || 1) * f * 14 * st.dpr; g.fillStyle = f > 0 ? `rgba(${col},${.35 + f * .65})` : 'rgba(255,255,255,.18)'; g.beginPath(); g.arc(px, py, (1.3 + f * 2.6) * st.dpr, 0, 7); g.fill(); }
+}));
+card('#g-s', 'S10', 'Pixel sort', 'Rows of pixels melt and sort by brightness.', 'video lessons, glitch accents', (s) => hdcanvas(s, (g, st, t) => {
+  const W = st.sw, H = st.sh, src = st.src, out = st.out, th = .35 + .3 * Math.sin(t * .8);
+  for (let y = 0; y < H; y++) { let x = 0; while (x < W) { if (src[y * W + x] < th) { out[y * W + x] = src[y * W + x]; x++; continue; } let e = x; while (e < W && src[y * W + e] >= th) e++; const seg = Array.from(src.subarray(y * W + x, y * W + e)).sort((a, b) => a - b); for (let k = 0; k < seg.length; k++) out[y * W + x + k] = seg[k]; x = e; } }
+  const img = st.img, d = img.data; for (let i = 0; i < W * H; i++) { const v = out[i]; d[i * 4] = col[0] * v + 20 * (1 - v); d[i * 4 + 1] = col[1] * v + 20 * (1 - v); d[i * 4 + 2] = col[2] * v + 30 * (1 - v); d[i * 4 + 3] = 255; }
+  st.tg.putImageData(img, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(st.tc, 0, 0, st.w, st.h);
+}, (st) => {
+  st.sw = 160; st.sh = 120; st.tc = document.createElement('canvas'); st.tc.width = st.sw; st.tc.height = st.sh; st.tg = st.tc.getContext('2d'); st.img = st.tg.createImageData(st.sw, st.sh);
+  st.src = new Float32Array(st.sw * st.sh); st.out = new Float32Array(st.sw * st.sh);
+  for (let y = 0; y < st.sh; y++) for (let x = 0; x < st.sw; x++) { const nx = x / st.sw - .5, ny = y / st.sh - .5; st.src[y * st.sw + x] = clamp(.5 + .5 * Math.sin(Math.hypot(nx, ny) * 18) * Math.cos(nx * 6) + (vnoise(x * .08, y * .08) - .5) * .6); }
+}));
+card('#g-s', 'S11', 'Neon trace border', 'A spark of light runs around the edge; faster on hover.', 'main buttons, active nav', (s) => { s.innerHTML = '<button class="trace">Start lesson →</button>'; });
+card('#g-s', 'S12', 'Kinetic type', 'Letters ripple like a wave.', 'section titles, loading', (s) => { s.innerHTML = '<div class="kin">' + [...'Keyframes'].map((c, i) => `<span style="animation-delay:${i * 80}ms">${c}</span>`).join('') + '</div>'; });
+card('#g-s', 'S13', 'Film grain + light leak', 'Moving grain and a warm leak, like old film.', 'Premiere section, video pages', (s) => { s.innerHTML = '<div class="film"><svg><filter id="fg"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="3" stitchTiles="stitch"/></filter><rect width="100%" height="100%" filter="url(#fg)"/></svg><div class="leak"></div></div><b>Cut · Trim · Export</b>'; });
+card('#g-s', 'S14', 'Glitch slices', 'Every few seconds the text tears into colour slices.', 'errors, FL genre names', (s) => { s.innerHTML = '<div class="gl" data-t="ELECTROCLASH">ELECTROCLASH</div>'; $('.gl', s).style.fontSize = 'clamp(28px, 6vw, 46px)'; });
+
+// ================= A · Sound-reactive =================
+let actx = null, an = null, beatOn = false, timer = 0;
+function startBeat() {
+  if (!actx) { actx = new (window.AudioContext || window.webkitAudioContext)(); an = actx.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = .8; an.connect(actx.destination); }
+  actx.resume(); beatOn = true; let step = 0, next = actx.currentTime + .05; const dur = 60 / 140 / 4;
+  const kick = (w) => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.setValueAtTime(150, w); o.frequency.exponentialRampToValueAtTime(42, w + .14); g.gain.setValueAtTime(.9, w); g.gain.exponentialRampToValueAtTime(.001, w + .3); o.connect(g); g.connect(an); o.start(w); o.stop(w + .32); };
+  const hat = (w, v) => { const b = actx.createBuffer(1, actx.sampleRate * .05, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); const n = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(); n.buffer = b; f.type = 'highpass'; f.frequency.value = 7000; g.gain.value = v; n.connect(f); f.connect(g); g.connect(an); n.start(w); };
+  const snare = (w) => { const b = actx.createBuffer(1, actx.sampleRate * .2, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 2; const n = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(); n.buffer = b; f.type = 'bandpass'; f.frequency.value = 1800; g.gain.value = .7; n.connect(f); f.connect(g); g.connect(an); n.start(w); };
+  const bass = (w, semi) => { const o = actx.createOscillator(), f = actx.createBiquadFilter(), g = actx.createGain(); o.type = 'sawtooth'; o.frequency.value = 55 * 2 ** (semi / 12); f.type = 'lowpass'; f.frequency.setValueAtTime(1200, w); f.frequency.exponentialRampToValueAtTime(150, w + .12); g.gain.setValueAtTime(.25, w); g.gain.exponentialRampToValueAtTime(.001, w + .14); o.connect(f); f.connect(g); g.connect(an); o.start(w); o.stop(w + .15); };
+  const B = [0, 0, 12, 0, 3, 0, 15, 0, 0, 0, 12, 0, -2, 0, 10, 0];
+  timer = setInterval(() => { while (next < actx.currentTime + .1) { if (step % 4 === 0) kick(next); if (step % 8 === 4) snare(next); hat(next, step % 2 ? .12 : .3); if (step % 2 === 0) bass(next, B[step]); next += dur; step = (step + 1) % 16; } }, 25);
+}
+function stopBeat() { beatOn = false; clearInterval(timer); }
+const fft = new Uint8Array(128);
+const spectrum = () => { if (an && beatOn) an.getByteFrequencyData(fft); else for (let i = 0; i < fft.length; i++) fft[i] *= .9; return fft; };
+function audioCard(code, title, desc, where, draw) {
+  card('#g-a', code, title, desc, where, (s) => {
+    const fx = hdcanvas(s, (g, st, t) => draw(g, st, t, spectrum()));
+    const b = document.createElement('button'); b.className = 'btn tr-go'; b.textContent = '▶ Play beat'; s.appendChild(b);
+    b.onclick = () => { if (beatOn) stopBeat(); else startBeat(); document.querySelectorAll('#g-a .tr-go').forEach((x) => { x.textContent = beatOn ? '■ Stop' : '▶ Play beat'; }); };
+    return fx;
+  });
+}
+audioCard('A1', 'Dither spectrum', 'Frequency bars drawn as dither; reacts to the beat.', 'FL genre lessons, beat demo', (g, st, t, f) => {
+  const cell = 5 * st.dpr, cols = Math.floor(st.w / cell), rows = Math.floor(st.h / cell); g.clearRect(0, 0, st.w, st.h); g.fillStyle = `rgb(${col})`;
+  for (let x = 0; x < cols; x++) { const v = f[Math.floor(x / cols * 90)] / 255; for (let y = 0; y < rows; y++) { const level = 1 - y / rows; const val = clamp((v - level) * 4 + .5 * (v > level)); if (val > bayer(x, y)) g.fillRect(x * cell, y * cell, cell - st.dpr, cell - st.dpr); } }
+});
+audioCard('A2', 'Pulse ring', 'A ring that kicks with the drums and glows with the hats.', 'Play button, Mentor avatar', (g, st, t, f) => {
+  g.fillStyle = 'rgba(11,11,12,.25)'; g.fillRect(0, 0, st.w, st.h); const cx = st.w / 2, cy = st.h / 2, low = f[2] / 255, high = f[60] / 255, R = Math.min(st.w, st.h) * (.22 + low * .12);
+  g.beginPath(); for (let i = 0; i <= 120; i++) { const a = i / 120 * Math.PI * 2, v = f[i % 90] / 255, r = R + v * 40 * st.dpr; const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.strokeStyle = `rgb(${col})`; g.lineWidth = 2 * st.dpr; g.shadowColor = `rgb(${col})`; g.shadowBlur = 20 * high * st.dpr; g.stroke(); g.shadowBlur = 0;
+  g.fillStyle = `rgba(${col},${.15 + low * .5})`; g.beginPath(); g.arc(cx, cy, R * .55, 0, 7); g.fill();
+});
+audioCard('A3', 'Waveform line', 'A clean oscilloscope line, like a mixer meter.', 'Mixer lesson, footer', (g, st, t, f) => {
+  g.clearRect(0, 0, st.w, st.h); const mid = st.h / 2; g.strokeStyle = `rgb(${col})`; g.lineWidth = 2 * st.dpr; g.beginPath();
+  for (let x = 0; x <= st.w; x += 3 * st.dpr) { const i = Math.floor(x / st.w * 90), v = f[i] / 255; const y = mid + Math.sin(x * .03 / st.dpr + t * 8) * v * st.h * .35; x ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.stroke(); g.strokeStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.moveTo(0, mid); g.lineTo(st.w, mid); g.stroke();
+});
+
+// ================= T · Page transitions =================
+function trans(code, title, desc, run) {
+  card('#g-t', code, title, desc, 'switching pages', (s) => {
+    s.innerHTML = '<div class="tr-page a">Lessons</div><div class="tr-page b" style="visibility:hidden">Tests</div><canvas class="px" style="position:absolute;inset:0;z-index:3;pointer-events:none"></canvas><button class="btn tr-go">Switch page</button>';
+    const [a, b] = s.querySelectorAll('.tr-page'), c = $('canvas', s), go = $('.tr-go', s); let flip = false, busy = false;
+    go.onclick = () => { if (busy) return; busy = true; flip = !flip; run(s, c, () => { a.style.visibility = flip ? 'hidden' : 'visible'; b.style.visibility = flip ? 'visible' : 'hidden'; }, () => { busy = false; }); };
+  });
+}
+const animate = (dur, f, done) => { const t0 = performance.now(); const step = (tm) => { const p = Math.min(1, (tm - t0) / dur); f(p); if (p < 1) requestAnimationFrame(step); else done && done(); }; requestAnimationFrame(step); };
+trans('T1', 'Dither dissolve', 'The page dissolves through the Bayer pattern (current style, refined).', (s, c, swap, done) => {
+  const r = s.getBoundingClientRect(), w = c.width = Math.ceil(r.width / 4), h = c.height = Math.ceil(r.height / 4), g = c.getContext('2d'), img = g.createImageData(w, h), d = img.data; let swapped = false;
+  animate(700, (p) => { const v = p < .5 ? p * 2 : 2 - p * 2; if (p >= .5 && !swapped) { swapped = true; swap(); } for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4, on = v * 1.15 - (y / h) * .15 > bayer(x, y); d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = on ? 255 : 0; } g.putImageData(img, 0, 0); }, () => { g.clearRect(0, 0, w, h); done(); });
+});
+trans('T2', 'Pixel mosaic', 'The page breaks into big pixels, then sharpens again.', (s, c, swap, done) => {
+  const r = s.getBoundingClientRect(), g = c.getContext('2d'); c.width = r.width; c.height = r.height; c.style.imageRendering = 'pixelated'; let swapped = false;
+  animate(800, (p) => { const v = p < .5 ? p * 2 : 2 - p * 2; if (p >= .5 && !swapped) { swapped = true; swap(); } const size = Math.max(1, Math.round(v * 40)); g.clearRect(0, 0, c.width, c.height); if (v < .05) return; for (let y = 0; y < c.height; y += size) for (let x = 0; x < c.width; x += size) { const n = hash(Math.floor(x / size), Math.floor(y / size)); if (n < v * 1.2) { g.fillStyle = n < v * .6 ? `rgb(${col})` : `rgba(${col},.45)`; g.fillRect(x, y, size - 1, size - 1); } } }, () => { g.clearRect(0, 0, c.width, c.height); done(); });
+});
+trans('T3', 'Blinds', 'Horizontal slats close and open over the page.', (s, c, swap, done) => {
+  const r = s.getBoundingClientRect(), g = c.getContext('2d'); c.width = r.width; c.height = r.height; let swapped = false; const n = 10, hh = c.height / n;
+  animate(750, (p) => { const v = p < .5 ? p * 2 : 2 - p * 2; if (p >= .5 && !swapped) { swapped = true; swap(); } g.clearRect(0, 0, c.width, c.height); g.fillStyle = `rgb(${col})`; for (let i = 0; i < n; i++) { const k = clamp(v * 1.6 - i / n * .6); g.fillRect(0, i * hh, c.width, hh * k); } }, () => { g.clearRect(0, 0, c.width, c.height); done(); });
+});
+trans('T4', 'Iris wipe', 'A circle closes to a point and opens on the new page.', (s, c, swap, done) => {
+  const r = s.getBoundingClientRect(), g = c.getContext('2d'); c.width = r.width; c.height = r.height; let swapped = false; const R = Math.hypot(c.width, c.height) / 2;
+  animate(800, (p) => { const v = p < .5 ? 1 - p * 2 : p * 2 - 1; if (p >= .5 && !swapped) { swapped = true; swap(); } g.clearRect(0, 0, c.width, c.height); g.fillStyle = '#050506'; g.beginPath(); g.rect(0, 0, c.width, c.height); g.arc(c.width / 2, c.height / 2, Math.max(.1, v * R), 0, 7, true); g.fill('evenodd'); g.strokeStyle = `rgb(${col})`; g.lineWidth = 3; g.beginPath(); g.arc(c.width / 2, c.height / 2, Math.max(.1, v * R), 0, 7); g.stroke(); }, () => { g.clearRect(0, 0, c.width, c.height); done(); });
+});
+showPicks();
+})();
+</script>
+</body>
+</html>
