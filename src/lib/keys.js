@@ -1,5 +1,5 @@
 // Turn a KeyboardEvent into the same text the data uses, e.g. "Ctrl + Shift + D".
-const NAMES = { ' ': 'Medzerník', Spacebar: 'Medzerník', PageDown: 'Page Down', PageUp: 'Page Up', ArrowRight: '→', ArrowLeft: '←', ArrowUp: '↑', ArrowDown: '↓', Escape: 'Esc' };
+const NAMES = { ' ': 'Space', Spacebar: 'Space', PageDown: 'Page Down', PageUp: 'Page Up', ArrowRight: '→', ArrowLeft: '←', ArrowUp: '↑', ArrowDown: '↓', Escape: 'Esc' };
 
 const CODES = { BracketLeft: '[', BracketRight: ']', Slash: '/', Backslash: '\\', Quote: "'", Backquote: '`', Minus: '-', Equal: '=', Comma: ',', Period: '.', Semicolon: ';' };
 

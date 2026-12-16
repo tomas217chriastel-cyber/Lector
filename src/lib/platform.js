@@ -1,3 +1,4 @@
+import { t } from './i18n.jsx';
 // Platform adapter. On claude.ai the page gets Claude (`sample`), a per-user
 // database (`db`) and the viewer's id (`user`) through window.claude.use().
 // Anywhere else (local dev, GitHub Pages) db and user resolve to null and the app
@@ -33,8 +34,8 @@ export function apiSample(base) {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: opts.signal,
         body: JSON.stringify({ input, images, json })
       });
-    } catch (e) { if (e.name === 'AbortError') throw e; throw { code: 'not_available', message: 'Server s Claudom neodpovedá.' }; }
-    if (!res.ok) { let e = {}; try { e = await res.json(); } catch { /* not json */ } throw { code: res.status === 429 ? 'rate_limited' : e.code || 'error', message: e.message || 'Chyba servera ' + res.status }; }
+    } catch (e) { if (e.name === 'AbortError') throw e; throw { code: 'not_available', message: t('errNA') }; }
+    if (!res.ok) { let e = {}; try { e = await res.json(); } catch { /* not json */ } throw { code: res.status === 429 ? 'rate_limited' : e.code || 'error', message: e.message || 'Error ' + res.status }; }
     const reader = res.body.getReader(), dec = new TextDecoder();
     let text = '';
     for (;;) {
@@ -42,7 +43,7 @@ export function apiSample(base) {
       if (done) break;
       text += dec.decode(value, { stream: true });
       const z = text.indexOf('\u0000');
-      if (z >= 0) { let e = {}; try { e = JSON.parse(text.slice(z + 1)); } catch { /* partial */ } throw { code: e.code || 'error', message: e.message || 'Chyba', text: text.slice(0, z) }; }
+      if (z >= 0) { let e = {}; try { e = JSON.parse(text.slice(z + 1)); } catch { /* partial */ } throw { code: e.code || 'error', message: e.message || t('errGeneric'), text: text.slice(0, z) }; }
       if (opts.onText) opts.onText({ text, delta: '' });
     }
     return { text };
@@ -107,7 +108,7 @@ export async function claudeImagesAvailable() {
 // ask(messages|string, { images, onText, signal, system })
 export async function askClaude(input, opts = {}) {
   const s = await capabilities().sample;
-  if (!s) throw { code: 'not_available', message: 'Claude tu nie je dostupný.' };
+  if (!s) throw { code: 'not_available', message: t('errNA') };
   const call = { cache: false, modelTier: opts.modelTier || 'default' };
   if (opts.onText) call.onText = opts.onText;
   if (opts.signal) call.signal = opts.signal;
@@ -118,16 +119,16 @@ export async function askClaude(input, opts = {}) {
 
 export async function askClaudeJSON(input, opts = {}) {
   const s = await capabilities().sample;
-  if (!s) throw { code: 'not_available', message: 'Claude tu nie je dostupný.' };
+  if (!s) throw { code: 'not_available', message: t('errNA') };
   const call = { modelTier: opts.modelTier || 'default' };
   if (opts.images && opts.images.length) call.images = opts.images;
   return s.json(input, call);
 }
 
 export function claudeErrorText(e) {
-  if (!e) return 'Niečo sa nepodarilo.';
-  if (e.code === 'not_granted') return 'Claude nemá povolenie. Povoľ ho v okne, ktoré sa zobrazí, a skús znova.';
-  if (e.code === 'rate_limited') return 'Claude má teraz veľa práce. Skús to o chvíľu.';
-  if (e.code === 'not_available') return e.message || 'Claude tu nie je dostupný.';
-  return e.message || 'Niečo sa nepodarilo.';
+  if (!e) return t('errGeneric');
+  if (e.code === 'not_granted') return t('errGrant');
+  if (e.code === 'rate_limited') return t('errBusy');
+  if (e.code === 'not_available') return t('errNA');
+  return e.message || t('errGeneric');
 }

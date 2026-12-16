@@ -1,58 +1,49 @@
 import { useMemo, useState } from 'react';
-import { LESSONS, ytUrl } from '../data/lessons.js';
-import { TESTS } from '../data/tests.js';
-import { EXERCISES } from '../data/exercises.js';
-import { ALL_SHORTCUTS, keysOf } from '../data/shortcuts.js';
-import { useOS } from '../lib/store.jsx';
-import { Rise, Arrow } from '../components/ui.jsx';
+import { content, ytUrl, keysOf } from '../data/index.js';
+import { useOS, useApp } from '../lib/store.jsx';
+import { t, L, word, getLang } from '../lib/i18n.jsx';
+import { PageHead, Arrow, Roll } from '../components/ui.jsx';
 
-const KINDS = [['all', 'Všetko'], ['lekcia', 'Lekcie'], ['video', 'Videá'], ['test', 'Testy'], ['cvicenie', 'Cvičenia'], ['skratka', 'Skratky']];
-const LABEL = { lekcia: 'Lekcia', video: 'Video', test: 'Test', cvicenie: 'Cvičenie', skratka: 'Skratka' };
-const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const KINDS = ['all', 'lessons', 'videos', 'tests', 'exercises', 'shortcuts'];
+const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 export default function Library() {
   const [os] = useOS();
+  const [app] = useApp();
   const [q, setQ] = useState('');
   const [kind, setKind] = useState('all');
+  const lang = getLang();
   const items = useMemo(() => {
-    const out = [];
-    LESSONS.forEach((l) => {
-      out.push({ k: 'lekcia', t: l.title, d: l.intro || '', href: l.locked ? null : '#lekcia-' + l.id, lv: l.level });
-      (l.videos || []).forEach((v) => out.push({ k: 'video', t: v.t, d: (v.by ? v.by + ' · ' : '') + l.title, href: ytUrl(v), ext: true, lv: l.level }));
+    const c = content(app), out = [];
+    c.lessons.forEach((l) => {
+      out.push({ k: 'lessons', t: L(l.title), d: l.mins + ' min', href: '#lesson-' + l.id });
+      l.videos.forEach((v) => out.push({ k: 'videos', t: v.t, d: v.by, href: ytUrl(v), ext: true }));
     });
-    TESTS.forEach((t) => out.push({ k: 'test', t: t.title, d: t.questions.length + ' otázok', href: '#test-' + t.id, lv: t.level || 1 }));
-    EXERCISES.forEach((e) => out.push({ k: 'cvicenie', t: e.title, d: e.techniques.join(' · '), href: e.locked ? null : '#cvicenie-' + e.id, lv: e.level }));
-    ALL_SHORTCUTS.forEach((s) => out.push({ k: 'skratka', t: s.a, d: keysOf(s, os) + ' · ' + (s.app === 'PR' ? 'Premiere' : 'After Effects'), href: '#skratky', lv: s.level }));
+    c.tests.forEach((x) => out.push({ k: 'tests', t: L(x.title), d: x.questions.length + ' ' + word(x.questions.length, 'question'), href: '#test-' + x.id }));
+    c.exercises.forEach((e) => out.push({ k: 'exercises', t: L(e.title), d: e.techniques.map(L).join(' · '), href: '#exercise-' + e.id }));
+    c.shortcuts.forEach((s) => out.push({ k: 'shortcuts', t: L(s.a), d: keysOf(s, os), href: '#shortcuts' }));
     return out;
-  }, [os]);
+  }, [os, app, lang]); // eslint-disable-line react-hooks/exhaustive-deps
   const nq = norm(q.trim());
   const list = items.filter((i) => (kind === 'all' || i.k === kind) && (!nq || norm(i.t + ' ' + i.d).includes(nq)));
   return (
     <div className="page">
-      <div className="phi end">
-        <h1 className="h-xl"><Rise text="Knižnica" /></h1>
-        <p className="lead bi" style={{ animationDelay: '550ms' }}>Všetky lekcie, videá, testy, cvičenia a skratky na jednom mieste. {items.length} položiek.</p>
-      </div>
-      <section className="phi rev bi" style={{ animationDelay: '650ms' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
-          <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Hľadať" aria-label="Hľadať v knižnici" autoFocus />
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-            {KINDS.map(([k, n]) => <button key={k} className={'btn sm ' + (kind === k ? 'vi' : 'ghost')} onClick={() => setKind(k)}>{n}</button>)}
-          </div>
-          <span className="m mute">{list.length} výsledkov</span>
+      <PageHead title={t('library')} app={true} />
+      <section className="bi" style={{ display: 'flex', flexDirection: 'column', gap: 13, animationDelay: '350ms' }}>
+        <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')} />
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 13, flexWrap: 'wrap' }}>
+          <div className="chips">{KINDS.map((k) => <button key={k} className="chip" aria-pressed={kind === k} onClick={() => setKind(k)}>{t(k)}</button>)}</div>
+          <span className="m mute"><Roll value={list.length} /> {word(list.length, 'result')}</span>
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          {list.slice(0, 89).map((i, n) => {
-            const inner = (<>
-              <span className="m mute" style={{ width: 89, flex: 'none' }}>{LABEL[i.k]}</span>
-              <span style={{ flex: 1, minWidth: 0 }}><span style={{ display: 'block' }}>{i.t}</span><span className="m mute">{i.d}</span></span>
-              <span className="m mute">Ú{i.lv}</span>
-              {i.href ? <Arrow /> : <span className="m mute">čoskoro</span>}
-            </>);
-            const s = { display: 'flex', alignItems: 'center', gap: 21, padding: '13px 8px', borderBottom: '1px solid rgba(255,255,255,.06)', opacity: i.href ? 1 : 0.45, textDecoration: 'none', color: 'inherit' };
-            return i.href ? <a key={n} href={i.href} target={i.ext ? '_blank' : undefined} rel={i.ext ? 'noopener noreferrer' : undefined} className="hover-row" style={s}>{inner}</a> : <div key={n} style={s}>{inner}</div>;
-          })}
-          {list.length > 89 && <span className="m mute" style={{ padding: 13 }}>…a ďalších {list.length - 89}.</span>}
+        <div style={{ borderTop: '1px solid var(--line)' }}>
+          {list.slice(0, 80).map((i, n) => (
+            <a key={n} href={i.href} target={i.ext ? '_blank' : undefined} rel={i.ext ? 'noopener noreferrer' : undefined} className="row hover-row" style={{ minHeight: 56 }}>
+              <span className="m mute" style={{ width: 90, flex: 'none' }}>{t(i.k)}</span>
+              <span className="grow"><span className="slide" style={{ display: 'block' }}>{i.t}</span></span>
+              <span className="m mute" style={{ textAlign: 'right' }}>{i.d}</span>
+              {i.ext ? <span className="m mute">↗</span> : <Arrow />}
+            </a>
+          ))}
         </div>
       </section>
     </div>

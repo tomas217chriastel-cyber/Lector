@@ -1,89 +1,74 @@
-import { CHALLENGES, challengeOf, EXERCISES } from '../data/exercises.js';
-import { LESSONS } from '../data/lessons.js';
-import { TESTS } from '../data/tests.js';
-import { SHORTCUTS } from '../data/shortcuts.js';
-import { useProgress, today, streak } from '../lib/store.jsx';
+import { content, challengeOf, APPS } from '../data/index.js';
+import { useProgress, useApp, today, streak } from '../lib/store.jsx';
 import { lessonDone, testPassed, exerciseDone } from '../lib/levels.js';
-import { Rise, Arrow, Check, Lock } from '../components/ui.jsx';
+import { t, L, word, getLang } from '../lib/i18n.jsx';
+import { PageHead, Arrow, Check, Roll } from '../components/ui.jsx';
 
 function dayStr(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-const DN = ['Ne', 'Po', 'Ut', 'St', 'Št', 'Pi', 'So'];
 
 function badges(p) {
-  const L1 = (a) => a.filter((x) => x.level === 1);
+  const all = (k) => APPS.flatMap((a) => content(a.id)[k]);
   const st = streak(p.days);
   const known = Object.keys(p.known).filter((k) => p.known[k]).length;
   const ch = Object.keys(p.challenges).filter((k) => p.challenges[k]).length;
+  const T = (en, sk) => ({ en, sk });
   return [
-    ['Prvý krok', 'Dokonči prvú lekciu', L1(LESSONS).some((l) => lessonDone(p, l))],
-    ['Študent', 'Všetky lekcie úrovne 1', L1(LESSONS).every((l) => lessonDone(p, l))],
-    ['Prsty ninja', '20 známych skratiek', known >= 20],
-    ['Klávesový majster', 'Všetkých 40 skratiek úrovne 1', SHORTCUTS[0].every((s) => p.known[s.id])],
-    ['Testovač', 'Prejdi prvý test na 80 %', TESTS.some((t) => testPassed(p, t))],
-    ['Bez chyby', 'Niektorý test na 100 %', Object.values(p.tests).some((t) => t.best >= 1)],
-    ['Animátor', 'Prvé hotové cvičenie', EXERCISES.some((e) => exerciseDone(p, e))],
-    ['Režisér', 'Všetky cvičenia úrovne 1', L1(EXERCISES).filter((e) => !e.locked).every((e) => exerciseDone(p, e))],
-    ['Séria 3', '3 dni po sebe', st >= 3],
-    ['Séria 7', 'Týždeň v kuse', st >= 7],
-    ['Výzvar', '5 splnených výziev', ch >= 5],
-    ['Zvedavec', 'Opýtaj sa mentora', p.chat.some((m) => m.role === 'user')]
+    [T('First step', 'Prvý krok'), T('Finish a lesson', 'Dokonči lekciu'), all('lessons').some((l) => lessonDone(p, l))],
+    [T('Fast fingers', 'Rýchle prsty'), T('20 known shortcuts', '20 známych skratiek'), known >= 20],
+    [T('Tester', 'Testovač'), T('Pass a test', 'Prejdi test'), all('tests').some((x) => testPassed(p, x))],
+    [T('Flawless', 'Bez chyby'), T('A test at 100 %', 'Test na 100 %'), Object.values(p.tests).some((x) => x.best >= 1)],
+    [T('Maker', 'Tvorca'), T('Finish an exercise', 'Dokonči cvičenie'), all('exercises').some((e) => exerciseDone(p, e))],
+    [T('All-rounder', 'Všestranný'), T('A lesson in every program', 'Lekcia v každom programe'), APPS.every((a) => content(a.id).lessons.some((l) => lessonDone(p, l)))],
+    [T('Streak 7', 'Séria 7'), T('7 days in a row', '7 dní po sebe'), st >= 7],
+    [T('Challenger', 'Výzvar'), T('5 challenges', '5 výziev'), ch >= 5]
   ];
 }
 
 export default function Challenges() {
   const { p, change } = useProgress();
-  const t = today();
-  const c = challengeOf(t);
-  const done = !!p.challenges[t];
+  const [app] = useApp();
+  const d0 = today();
+  const c = challengeOf(app, d0);
+  const done = !!p.challenges[d0];
   const st = streak(p.days);
   const week = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
-  const toggle = () => change((d) => { d.challenges[t] = !d.challenges[t]; });
   const b = badges(p);
-  const link = c.test ? '#test-' + c.test : c.lesson ? '#lekcia-' + c.lesson : null;
+  const got = b.filter((x) => x[2]).length;
+  const link = c.test ? '#test-' + c.test : c.lesson ? '#lesson-' + c.lesson : null;
+  const dn = (d) => d.toLocaleDateString(getLang() === 'sk' ? 'sk-SK' : 'en-GB', { weekday: 'short' });
   return (
     <div className="page">
-      <div className="phi end">
-        <h1 className="h-xl"><Rise text="Výzvy" /></h1>
-        <p className="lead bi" style={{ animationDelay: '550ms' }}>Každý deň jedna malá úloha na 5 až 15 minút. Nech sa nenudíš, aj keď máš všetko hotové.</p>
-      </div>
-      <section className="phi bi" style={{ animationDelay: '650ms' }}>
-        <div className="glass tiltcard" style={{ padding: 34, display: 'flex', flexDirection: 'column', gap: 21, minHeight: 340, background: done ? 'rgba(163,230,53,.06)' : undefined }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}><span className="m vi">Dnešná výzva · {c.mins} min</span><span className="m mute">{t.split('-').reverse().join('. ')}</span></div>
-          <div className="h-l">{c.t}</div>
-          <p className="lead" style={{ maxWidth: 610 }}>{c.d}</p>
+      <PageHead title={t('challenges')} />
+      <section className="split bi" style={{ animationDelay: '350ms' }}>
+        <div className="card tiltcard" style={{ padding: 34, display: 'flex', flexDirection: 'column', gap: 21, minHeight: 300, background: done ? 'rgba(163,230,53,.06)' : undefined }}>
+          <span className="m vi">{t('today')} · {c.mins} min</span>
+          <div className="h-l">{L(c.t)}</div>
+          <p className="sub">{L(c.d)}</p>
           <div style={{ display: 'flex', gap: 13, flexWrap: 'wrap', marginTop: 'auto' }}>
-            <button className={'btn ' + (done ? 'ghost' : 'vi')} onClick={toggle}>{done ? '✓ Splnené (zrušiť)' : 'Mám hotovo'}</button>
-            {link && <a className="btn ghost" href={link}>{c.test ? 'Otvoriť test' : 'Pripomenúť lekciu'} <Arrow /></a>}
+            <button className={'btn ' + (done ? 'ghost' : 'vi')} onClick={() => change((d) => { d.challenges[d0] = !d.challenges[d0]; })}>{done ? '✓ ' + t('undoDone') : t('imDone')}</button>
+            {link && <a className="btn ghost" href={link}>{t('open')} <Arrow /></a>}
           </div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 21 }}>
-          <div className="glass" style={{ padding: 21 }}>
-            <div className="m mute">Séria</div>
-            <div className="h-xl" style={{ fontSize: 89, lineHeight: 1 }}>{st}<span className="h-s mute"> {st === 1 ? 'deň' : st >= 2 && st <= 4 ? 'dni' : 'dní'}</span></div>
-          </div>
+          <div className="stat"><b style={{ fontSize: 72 }}><Roll value={st} /></b><span>{t('streak')} · {word(st, 'day')}</span></div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 5 }}>
             {week.map((d) => { const s = dayStr(d); const act = p.days.includes(s); const ch = p.challenges[s];
-              return <div key={s} className="glass" style={{ padding: '13px 0', textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 5, alignItems: 'center', outline: s === t ? '1px solid var(--vi)' : 'none' }}>
-                <span className="m mute">{DN[d.getDay()]}</span>
-                <span className="dot" style={{ width: 13, height: 13, borderRadius: '50%', background: ch ? 'var(--lime)' : act ? 'var(--vi)' : 'rgba(255,255,255,.1)' }} />
+              return <div key={s} style={{ padding: '10px 0', textAlign: 'center', borderRadius: 8, background: ch ? 'var(--lime)' : act ? 'rgba(var(--acr),.35)' : 'rgba(255,255,255,.05)', color: ch ? '#0b0b0c' : '#d4d4d8', outline: s === d0 ? '1px solid #fff' : 'none' }}>
+                <span className="m">{dn(d)}</span>
               </div>; })}
           </div>
         </div>
       </section>
-      <section className="phi rev bi" style={{ animationDelay: '750ms' }}>
-        <div><div className="h-m">Odznaky</div><div className="m mute" style={{ marginTop: 5 }}>{b.filter((x) => x[2]).length}/{b.length} získaných</div></div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(178px, 1fr))', gap: 13 }}>
+      <section className="bi" style={{ animationDelay: '450ms' }}>
+        <div className="label">{t('badges')} · <Roll value={got} />/{b.length}</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 13 }}>
           {b.map(([n, d, ok]) => (
-            <div key={n} className="glass tiltcard" style={{ padding: 21, display: 'flex', flexDirection: 'column', gap: 8, opacity: ok ? 1 : 0.5 }}>
-              <span className={'chk' + (ok ? ' on' : '')}>{ok ? <Check /> : <Lock />}</span>
-              <span className="h-s" style={{ fontSize: 18 }}>{n}</span><span className="m mute">{d}</span>
+            <div key={n.en} className="card" style={{ display: 'flex', gap: 13, alignItems: 'center', opacity: ok ? 1 : 0.45 }}>
+              <span className={'chk' + (ok ? ' on' : '')}>{ok && <Check />}</span>
+              <span><span style={{ display: 'block', fontWeight: 600 }}>{L(n)}</span><span className="m mute">{L(d)}</span></span>
             </div>
           ))}
         </div>
-      </section>
-      <section className="phi rev bi" style={{ animationDelay: '850ms' }}>
-        <div><div className="h-m">Všetky výzvy</div></div>
-        <div>{CHALLENGES.map((x) => <div key={x.t} style={{ display: 'flex', gap: 21, padding: '13px 0', borderBottom: '1px solid rgba(255,255,255,.06)' }}><span style={{ flex: 1 }}>{x.t}<span className="m mute" style={{ display: 'block' }}>{x.d}</span></span><span className="m mute">{x.mins} min</span></div>)}</div>
       </section>
     </div>
   );

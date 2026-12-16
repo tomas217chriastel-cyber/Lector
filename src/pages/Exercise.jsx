@@ -1,42 +1,46 @@
-import { useState } from 'react';
-import { exerciseById } from '../data/exercises.js';
-import { lessonById } from '../data/lessons.js';
-import { useProgress } from '../lib/store.jsx';
+import { useEffect, useState } from 'react';
+import { findExercise, findLesson, appName } from '../data/index.js';
+import { useProgress, useApp } from '../lib/store.jsx';
 import { askClaudeJSON, claudeErrorText } from '../lib/platform.js';
 import { fmtT } from '../lib/frames.js';
+import { t, L, getLang } from '../lib/i18n.jsx';
 import FrameStrip from '../components/FrameStrip.jsx';
 import { Rise, Arrow, Spark, Check, pad } from '../components/ui.jsx';
 
-const VERDICT = { done: ['Splnené', 'lime'], almost: ['Skoro hotové', 'amber'], redo: ['Ešte raz', 'coral'] };
+const VERDICT = { done: ['vDone', 'lime'], almost: ['vAlmost', 'amber'], redo: ['vRedo', 'coral'] };
 
-function prompt(e, video, checks) {
-  return `Si priateľský mentor After Effects a Premiere Pro pre úplného začiatočníka. Odpovedaj po slovensky, stručne, povzbudivo, ale úprimne. Žiadne známky.
+function prompt(app, e, video, checks) {
+  const sk = getLang() === 'sk';
+  const what = video.image ? `One screenshot, ${video.width}×${video.height}.` : `Video: ${video.duration.toFixed(1)} s, ${video.width}×${video.height}. ${video.frames.length} frames at: ${video.frames.map((f, i) => i + ': ' + f.t.toFixed(1) + ' s').join(', ')}.`;
+  return `You are a friendly ${appName(app)} mentor for a complete beginner. Short, encouraging, honest. No grades. Write in ${sk ? 'Slovak' : 'English'}.
 
-Zadanie cvičenia „${e.title}“: ${e.brief}
-Techniky: ${e.techniques.join(', ')}.
-Kontrolný zoznam: ${e.checklist.map((c, i) => (checks[i] ? '[x] ' : '[ ] ') + c).join('; ')}.
-Video: ${video.duration.toFixed(1)} s, ${video.width}×${video.height}. Posielam ${video.frames.length} snímok v časoch: ${video.frames.map((f, i) => i + ': ' + f.t.toFixed(1) + ' s').join(', ')}.
+Exercise "${e.title.en}": ${e.brief.en}
+Techniques: ${e.techniques.map((x) => (x.en || x)).join(', ')}.
+Checklist: ${e.checklist.map((c, i) => (checks[i] ? '[x] ' : '[ ] ') + c.en).join('; ')}.
+${what}
 
-Pozri sa na snímky a zhodnoť, či zadanie spĺňa. Vráť iba JSON:
-{"good":["čo sa podarilo", ...max 3],
- "fix":[{"frame":číslo snímky 0-${video.frames.length - 1} alebo null,"text":"čo opraviť a prečo"}, ...max 4],
- "how":["konkrétny krok v AE/Premiere aj so skratkou", ...max 4],
+Judge whether it meets the brief. Return only JSON:
+{"good":["what works", ...max 3],
+ "fix":[{"frame":frame number 0-${video.frames.length - 1} or null,"text":"what to fix and why"}, ...max 4],
+ "how":["concrete step in ${appName(app)} with the shortcut", ...max 4],
  "verdict":"done"|"almost"|"redo"}
-Pohyb zo statických snímok len odhaduj a povedz to.`;
+${video.image ? '' : 'You only see still frames, so say motion is estimated.'}`;
 }
 
 export default function Exercise({ id }) {
-  const e = exerciseById(id);
+  const { item: e, app } = findExercise(id);
   const { p, change } = useProgress();
+  const [cur, setApp] = useApp();
   const [video, setVideo] = useState(null);
   const [sel, setSel] = useState(0);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  if (!e || e.locked) return <div className="page"><h1 className="h-l">Toto cvičenie ešte nie je pripravené.</h1><a className="btn" href="#cvicenia">Späť na cvičenia <Arrow /></a></div>;
+  useEffect(() => { if (app && app !== cur) setApp(app); }, [app]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!e) return <div className="page"><h1 className="h-l">{t('notFound')}</h1><a className="btn" href="#exercises">{t('exercises')} <Arrow /></a></div>;
   const st = p.exercises[id] || {};
   const checks = st.checks || [];
   const fb = st.feedback;
-  const lesson = lessonById(e.lesson);
+  const lesson = findLesson(e.lesson).item;
   const flagged = fb && video ? fb.fix.map((f) => f.frame).filter((n) => Number.isInteger(n)) : [];
 
   const toggle = (i) => change((d) => {
@@ -46,7 +50,7 @@ export default function Exercise({ id }) {
   const send = async () => {
     setBusy(true); setErr('');
     try {
-      const r = await askClaudeJSON(prompt(e, video, checks), { images: video.frames.map((f) => f.blob) });
+      const r = await askClaudeJSON(prompt(app, e, video, checks), { images: video.frames.map((f) => f.blob) });
       const clean = {
         good: (r.good || []).map(String).slice(0, 3),
         fix: (r.fix || []).slice(0, 4).map((f) => ({ frame: Number.isInteger(f.frame) && f.frame >= 0 && f.frame < video.frames.length ? f.frame : null, text: String(f.text || '') })),
@@ -66,55 +70,45 @@ export default function Exercise({ id }) {
 
   return (
     <div className="page">
-      <div className="phi end">
-        <div>
-          <a href="#cvicenia" className="m mute">← Cvičenia · Úroveň {e.level}</a>
-          <h1 className="h-xl" style={{ marginTop: 13 }}><Rise text={e.title} /></h1>
-        </div>
-        <div className="bi" style={{ animationDelay: '500ms', display: 'flex', flexDirection: 'column', gap: 13 }}>
-          <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>{e.techniques.map((t) => <span key={t} className="tag">{t}</span>)}</div>
-          <span className="m mute">{e.mins} min · {st.status === 'done' ? <span className="lime">✓ hotové</span> : 'rozpracované'}</span>
-        </div>
-      </div>
+      <header className="phead">
+        <a href="#exercises" className="m mute" style={{ textDecoration: 'none' }}>← {t('exercises')} · {e.mins} min</a>
+        <h1 className="h-xl"><Rise text={L(e.title)} /></h1>
+        <p className="sub bi" style={{ animationDelay: '300ms' }}>{L(e.brief)}</p>
+      </header>
 
-      <section className="phi bi" style={{ animationDelay: '600ms' }}>
-        <div className="glass" style={{ padding: 34, display: 'flex', flexDirection: 'column', gap: 21 }}>
-          <div className="m vi">Zadanie</div>
-          <p className="h-s" style={{ fontWeight: 400, lineHeight: 1.45 }}>{e.brief}</p>
-          <div className="m mute" style={{ marginTop: 8 }}>Tipy</div>
-          <ol style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingLeft: 21 }}>{e.hints.map((h, i) => <li key={i} className="mute">{h}</li>)}</ol>
-          {lesson && <a href={'#lekcia-' + lesson.id} className="btn ghost sm" style={{ alignSelf: 'flex-start' }}>Lekcia: {lesson.title} <Arrow /></a>}
-        </div>
-        <div className="glass" style={{ padding: 34, display: 'flex', flexDirection: 'column', gap: 13 }}>
-          <div className="m vi">Kontrola pred odoslaním</div>
-          {e.checklist.map((c, i) => (
-            <button key={i} className="crow" aria-pressed={!!checks[i]} onClick={() => toggle(i)}>
-              <span className={'chk' + (checks[i] ? ' on' : '')}>{checks[i] && <Check />}</span><span>{c}</span>
-            </button>
-          ))}
-          <div className="m mute" style={{ marginTop: 'auto' }}>{checks.filter(Boolean).length}/{e.checklist.length} odškrtnuté</div>
-        </div>
-      </section>
-
-      <section className="phi bi" style={{ animationDelay: '700ms' }}>
-        <FrameStrip video={video} onVideo={setVideo} flagged={flagged} sel={sel} onSel={setSel} />
+      <section className="split even bi" style={{ animationDelay: '400ms' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 21 }}>
-          <div className="h-m">Spätná väzba</div>
+          <div>
+            <div className="label">{t('tips')}</div>
+            <ul className="tips" style={{ marginTop: 0 }}>{e.hints.map((h, i) => <li key={i}>{L(h)}</li>)}</ul>
+          </div>
+          <div>
+            <div className="label">{t('checklist')} · {checks.filter(Boolean).length}/{e.checklist.length}</div>
+            {e.checklist.map((c, i) => (
+              <button key={i} className="crow" aria-pressed={!!checks[i]} onClick={() => toggle(i)} style={{ width: '100%' }}>
+                <span className={'chk' + (checks[i] ? ' on' : '')}>{checks[i] && <Check />}</span><span>{L(c)}</span>
+              </button>
+            ))}
+          </div>
+          {lesson && <a href={'#lesson-' + lesson.id} className="btn ghost sm" style={{ alignSelf: 'flex-start' }}>{t('repeatLesson')}: {L(lesson.title)} <Arrow /></a>}
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 21 }}>
+          <FrameStrip video={video} onVideo={setVideo} flagged={flagged} sel={sel} onSel={setSel} kind={e.upload || 'video'} />
           <button className="btn vi" disabled={!video || busy} onClick={send}>
-            {busy ? <><span className="loader" /> Claude pozerá snímky…</> : <><Spark /> Pošli Claudovi</>}
+            {busy ? <><span className="loader" /> {t('looking')}</> : <><Spark /> {t('sendClaude')}</>}
           </button>
           {err && <span className="coral" role="alert">{err}</span>}
           {fb && (
-            <div className="glass msg" style={{ padding: 21, display: 'flex', flexDirection: 'column', gap: 13 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span className="m mute">Mentor Claude</span><span className={'m ' + VERDICT[fb.verdict][1]}>{VERDICT[fb.verdict][0]}</span></div>
-              {fb.good.length > 0 && <><div className="m lime">Podarilo sa</div><ul className="fbl">{fb.good.map((g, i) => <li key={i}>{g}</li>)}</ul></>}
-              {fb.fix.length > 0 && <><div className="m coral">Oprav</div><ul className="fbl">{fb.fix.map((f, i) => (
-                <li key={i}>{f.frame !== null && video ? <button className="tag" onClick={() => setSel(f.frame)}>{pad(f.frame + 1)} · {fmtT(video.frames[f.frame].t)}</button> : null} {f.text}</li>
+            <div className="card msg" style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}><span className="m mute">{t('feedback')}</span><span className={'m ' + VERDICT[fb.verdict][1]}>{t(VERDICT[fb.verdict][0])}</span></div>
+              {fb.good.length > 0 && <><div className="m lime">{t('good')}</div><ul className="fbl">{fb.good.map((g, i) => <li key={i}>{g}</li>)}</ul></>}
+              {fb.fix.length > 0 && <><div className="m coral">{t('fix')}</div><ul className="fbl">{fb.fix.map((f, i) => (
+                <li key={i}>{f.frame !== null && video && video.frames.length > 1 ? <button className="tag" onClick={() => setSel(f.frame)}>{pad(f.frame + 1)} · {fmtT(video.frames[f.frame].t)}</button> : null} {f.text}</li>
               ))}</ul></>}
-              {fb.how.length > 0 && <><div className="m vi">Ako na to</div><ol className="fbl">{fb.how.map((h, i) => <li key={i}>{h}</li>)}</ol></>}
+              {fb.how.length > 0 && <><div className="m vi">{t('how')}</div><ol className="fbl">{fb.how.map((h, i) => <li key={i}>{h}</li>)}</ol></>}
             </div>
           )}
-          <button className="btn ghost" onClick={markDone}>{st.status === 'done' ? '✓ Hotové (zrušiť)' : 'Označiť ako hotové'}</button>
+          <button className="btn ghost" onClick={markDone}>{st.status === 'done' ? '✓ ' + t('unmark') : t('markDone')}</button>
         </div>
       </section>
     </div>

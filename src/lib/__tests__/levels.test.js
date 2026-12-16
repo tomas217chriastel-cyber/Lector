@@ -1,28 +1,54 @@
 import { describe, it, expect } from 'vitest';
-import { levelStats, lessonDone, testPassed, PASS } from '../levels.js';
-import { LESSONS } from '../../data/lessons.js';
-import { TESTS } from '../../data/tests.js';
+import { appStats, lessonDone, testPassed, PASS } from '../levels.js';
+import { content, findLesson, APPS } from '../../data/index.js';
 
 const empty = () => ({ lessons: {}, known: {}, tests: {}, exercises: {}, days: [], challenges: {}, chat: [] });
 
 describe('levels', () => {
-  it('starts at zero', () => {
-    expect(levelStats(empty(), 1).pct).toBe(0);
-  });
-  it('reaches 100 % when level 1 is done', () => {
-    const p = empty();
-    LESSONS.filter((l) => l.level === 1 && !l.locked).forEach((l) => { p.lessons[l.id] = { done: true }; });
-    TESTS.filter((t) => t.level === 1).forEach((t) => { p.tests[t.id] = { best: 1 }; });
-    p.exercises = { 'e-lopta': { status: 'done' }, 'e-logo': { status: 'done' }, 'e-pisaci': { status: 'done' }, 'e-strih': { status: 'done' } };
-    for (let i = 1; i <= 40; i++) p.known['k1-' + i] = true;
-    expect(levelStats(p, 1).pct).toBeCloseTo(1);
+  it('starts at zero', () => { expect(appStats(empty(), 'ae').pct).toBe(0); });
+  it('reaches 100 % when a program is done', () => {
+    for (const { id } of APPS) {
+      const p = empty(), c = content(id);
+      c.lessons.forEach((l) => { p.lessons[l.id] = { done: true }; });
+      c.tests.forEach((t) => { p.tests[t.id] = { best: 1 }; });
+      c.exercises.forEach((e) => { p.exercises[e.id] = { status: 'done' }; });
+      c.shortcuts.forEach((s) => { p.known[s.id] = true; });
+      expect(appStats(p, id).pct).toBeCloseTo(1);
+    }
   });
   it('passes a test from 80 %', () => {
-    const t = TESTS[0];
+    const t = content('ae').tests[0];
     expect(testPassed({ tests: { [t.id]: { best: PASS } } }, t)).toBe(true);
     expect(testPassed({ tests: { [t.id]: { best: PASS - 0.01 } } }, t)).toBe(false);
   });
   it('marks a lesson done only when flagged', () => {
-    expect(lessonDone({ lessons: { [LESSONS[0].id]: { steps: [true] } } }, LESSONS[0])).toBe(false);
+    const l = content('ae').lessons[0];
+    expect(lessonDone({ lessons: { [l.id]: { steps: [true] } } }, l)).toBe(false);
+  });
+});
+
+describe('content', () => {
+  it('has unique ids across programs', () => {
+    for (const kind of ['lessons', 'tests', 'exercises', 'shortcuts']) {
+      const ids = APPS.flatMap((a) => content(a.id)[kind].map((x) => x.id));
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+  });
+  it('links lessons to existing tests and exercises', () => {
+    for (const { id } of APPS) {
+      const c = content(id);
+      c.lessons.forEach((l) => {
+        expect(c.tests.some((t) => t.id === l.test)).toBe(true);
+        expect(c.exercises.some((e) => e.id === l.exercise)).toBe(true);
+      });
+    }
+    expect(findLesson('fl-beat').app).toBe('fl');
+  });
+  it('gives every text both languages', () => {
+    const walk = (x) => {
+      if (Array.isArray(x)) return x.forEach(walk);
+      if (x && typeof x === 'object') { if ('en' in x || 'sk' in x) { expect(typeof x.en).toBe('string'); expect(typeof x.sk).toBe('string'); } else Object.values(x).forEach(walk); }
+    };
+    APPS.forEach((a) => walk(content(a.id)));
   });
 });
