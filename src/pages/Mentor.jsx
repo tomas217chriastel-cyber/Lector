@@ -1,3 +1,4 @@
+import { Ascii } from '../components/fx.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { useProgress, useApp } from '../lib/store.jsx';
 import { askClaude, claudeAvailable, claudeErrorText } from '../lib/platform.js';
@@ -71,7 +72,7 @@ export default function Mentor() {
                 {m.content}{m.frames ? <div className="m mute" style={{ marginTop: 5 }}>+ {m.frames} {word(m.frames, 'frame')}</div> : null}
               </div>
             ))}
-            {live !== null && <div className="bubble-ai">{live || <span className="loader" />}</div>}
+            {live !== null && <div className="bubble-ai">{live || <Ascii w={24} h={10} size={6} className="ascii-sm" label={t('loading')} />}</div>}
             <div ref={end} />
           </div>
           {err && <div className="coral" role="alert" style={{ padding: '8px 0' }}>{err}</div>}

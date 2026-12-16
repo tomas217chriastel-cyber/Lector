@@ -68,36 +68,60 @@ export function Roll({ value, className, style }) {
   );
 }
 
-// Ordered (Bayer) dither field in the accent colour, slowly drifting.
-// Dither band. Modes give each page its own pattern; the pointer pushes a bright spot into it.
-const MODES = ['waves', 'rings', 'plasma', 'rain', 'grid'];
-const FIELD = {
-  waves: (x, y, s) => 0.5 + 0.5 * Math.sin(x * 0.09 + s) * Math.cos(y * 0.13 - s * 0.8) + 0.25 * Math.sin((x + y) * 0.05 - s * 1.3),
-  rings: (x, y, s, w, h) => 0.55 + 0.45 * Math.sin(Math.hypot(x - w * 0.8, y - h * 0.45) * 0.22 - s * 2.2),
-  plasma: (x, y, s) => 0.5 + 0.17 * (Math.sin(x * 0.07 + s) + Math.sin(y * 0.09 - s * 1.2) + Math.sin((x + y) * 0.05 + s * 0.7)),
-  rain: (x, y, s) => { const k = Math.sin(x * 12.9898) * 43758.5453; const r = k - Math.floor(k); return 0.35 + 0.65 * ((y * 0.04 + s * (0.6 + r) * 1.6 + r * 9) % 1); },
-  grid: (x, y, s) => 0.5 + 0.5 * Math.max(Math.cos(x * 0.35) * Math.cos(y * 0.35 + s), Math.sin(s * 0.7 + x * 0.02)),
-};
-export function Dither({ className, cell = 4, from = 'right', mode = 'waves' }) {
+// Dither band behind page titles. Two looks:
+//  swirl (D4): a slow spiral, error-diffused (Floyd–Steinberg) so the grain is soft;
+//  pool (D3): a water surface; the pointer drops ripples into it (used behind tests).
+export function Dither({ className, cell = 4, from = 'right', mode = 'swirl' }) {
   const ref = useRef(null);
   useEffect(() => {
     const c = ref.current; if (!c) return undefined;
     const g = c.getContext('2d'); if (!g) return undefined;
-    const field = FIELD[mode] || FIELD.waves;
-    let raf, img, w = 0, h = 0, vis = true, col = [167, 139, 250], tick = 0, px = -1e3, py = -1e3, pw = 0;
+    let raf, img, w = 0, h = 0, vis = true, col = [167, 139, 250], tick = 0, px = -1e3, py = -1e3, pw = 0, moved = false;
+    let v, e, a, b;
     const readCol = () => { col = accent(); };
-    const size = () => { const r = c.getBoundingClientRect(); w = Math.max(1, Math.ceil(r.width / cell)); h = Math.max(1, Math.ceil(r.height / cell)); c.width = w; c.height = h; img = g.createImageData(w, h); };
-    const move = (e) => { const r = c.getBoundingClientRect(); px = (e.clientX - r.left) / cell; py = (e.clientY - r.top) / cell; pw = 1; };
-    const draw = (tm) => {
-      const d = img.data, s = tm / 4000;
-      pw *= 0.96;
+    const size = () => {
+      const r = c.getBoundingClientRect(); w = Math.max(2, Math.ceil(r.width / cell)); h = Math.max(2, Math.ceil(r.height / cell));
+      c.width = w; c.height = h; img = g.createImageData(w, h);
+      v = new Float32Array(w * h); e = new Float32Array(w * h); a = new Float32Array(w * h); b = new Float32Array(w * h);
+    };
+    const move = (ev) => { const r = c.getBoundingClientRect(); px = (ev.clientX - r.left) / cell; py = (ev.clientY - r.top) / cell; pw = 1; moved = true; };
+    const fade = (x) => { const f = from === 'right' ? x / w : 1 - x / w; return Math.pow(f, 1.4); };
+    const field = (s) => {
+      if (mode === 'pool') {
+        const drop = (x, y, k) => { x = Math.floor(x); y = Math.floor(y); if (x > 1 && y > 1 && x < w - 2 && y < h - 2) a[y * w + x] += k; };
+        if (moved) { drop(px, py, 7); moved = false; }
+        if (Math.random() < 0.06) drop(Math.random() * w, Math.random() * h, 18);
+        for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+          const i = y * w + x;
+          b[i] = ((a[i - 1] + a[i + 1] + a[i - w] + a[i + w]) / 2 - b[i]) * 0.965;
+          v[i] = Math.min(1, Math.max(0, 0.3 + (b[i - 1] - b[i + 1] + b[i - w] - b[i + w]) * 0.9)) * fade(x) * 1.3;
+        }
+        const t = a; a = b; b = t;
+        return;
+      }
+      const cx = w * 0.7, cy = h * 0.45, sc = 1 / Math.max(w, h);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        const fx = from === 'right' ? x / w : 1 - x / w;
-        let v = Math.pow(fx, 1.6) * (0.55 + 0.45 * field(x, y, s, w, h));
-        if (pw > 0.02) { const dd = Math.hypot(x - px, y - py); if (dd < 26) v += (1 - dd / 26) * 0.8 * pw; }
-        const on = v > bayer(x, y);
-        const i = (y * w + x) * 4;
-        d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = on ? 150 + 105 * Math.min(1, v) : 0;
+        const nx = (x - cx) * sc, ny = (y - cy) * sc;
+        let val = (0.5 + 0.5 * Math.sin(Math.hypot(nx, ny) * 18 - s * 1.6 + Math.atan2(ny, nx) * 2)) * fade(x);
+        if (pw > 0.02) { const dd = Math.hypot(x - px, y - py); if (dd < 26) val += (1 - dd / 26) * 0.7 * pw; }
+        v[y * w + x] = val;
+      }
+    };
+    const draw = (tm) => {
+      const d = img.data, s = tm / 1000;
+      pw *= 0.96;
+      field(s);
+      const fs = mode === 'swirl';
+      if (fs) e.set(v);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+        const i = y * w + x; let on;
+        if (fs) {
+          const o = e[i]; on = o > 0.5; const er = o - (on ? 1 : 0);
+          if (x + 1 < w) e[i + 1] += er * 7 / 16;
+          if (y + 1 < h) { if (x) e[i + w - 1] += er * 3 / 16; e[i + w] += er * 5 / 16; if (x + 1 < w) e[i + w + 1] += er / 16; }
+        } else on = v[i] > bayer(x, y);
+        const o4 = i * 4;
+        d[o4] = col[0]; d[o4 + 1] = col[1]; d[o4 + 2] = col[2]; d[o4 + 3] = on ? 150 + 105 * Math.min(1, v[i]) : 0;
       }
       g.putImageData(img, 0, 0);
     };
@@ -111,21 +135,20 @@ export function Dither({ className, cell = 4, from = 'right', mode = 'waves' }) 
     };
     size(); readCol();
     const ro = new ResizeObserver(size); ro.observe(c);
-    const io = new IntersectionObserver(([e]) => { vis = e.isIntersecting; }); io.observe(c);
+    const io = new IntersectionObserver(([en]) => { vis = en.isIntersecting; }); io.observe(c);
     window.addEventListener('pointermove', move, { passive: true });
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) draw(0); else raf = requestAnimationFrame(loop);
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) draw(1500); else raf = requestAnimationFrame(loop);
     return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); window.removeEventListener('pointermove', move); };
   }, [cell, from, mode]);
   return <canvas ref={ref} className={'dither' + (className ? ' ' + className : '')} aria-hidden="true" />;
 }
-const modeOf = (str) => { let n = 0; for (const ch of String(str)) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return MODES[n % MODES.length]; };
 
 // Page title with a dither band behind it.
-export function PageHead({ title, sub, app, children }) {
+export function PageHead({ title, sub, app, mode, children }) {
   const [cur] = useApp();
   return (
     <header className="phead">
-      <Dither className="phead-d" mode={modeOf(title)} />
+      <Dither className="phead-d" mode={mode || 'swirl'} />
       <div className="phead-t">
         {app && <a href="#programs" className="kicker bi"><span className="kb">{APPS.find((a) => a.id === cur).short}</span>{appName(cur)}<span className="mute">· {t('switchApp')}</span></a>}
         <h1 className="h-xl"><Rise text={title} /></h1>

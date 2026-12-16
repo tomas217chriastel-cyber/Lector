@@ -94,7 +94,19 @@ export function Nav({ page }) {
 export function Effects({ routeKey }) {
   const ring = useRef(null), dot = useRef(null);
   useEffect(() => startDitherFx(), []);
-  useEffect(() => { fire('dissolve', { dur: 650 }); }, [routeKey]);
+  // Liquid glass: the highlight on the nav and menus follows the pointer.
+  useEffect(() => {
+    const move = (e) => {
+      const g = e.target.closest && e.target.closest('.nav, .glass');
+      if (!g) return;
+      const r = g.getBoundingClientRect();
+      g.style.setProperty('--gx', (e.clientX - r.left + g.scrollLeft) + 'px');
+      g.style.setProperty('--gy', (e.clientY - r.top) + 'px');
+    };
+    document.addEventListener('pointermove', move, { passive: true });
+    return () => document.removeEventListener('pointermove', move);
+  }, []);
+  useEffect(() => { fire('dissolve', { dur: 560 }); }, [routeKey]);
   useEffect(() => {
     if (!window.matchMedia('(pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     document.documentElement.classList.add('has-cursor');

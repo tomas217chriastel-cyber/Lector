@@ -40,7 +40,7 @@ Return JSON: {"questions":[{"q":"question","opts":["A","B","C","D"],"a":index_0_
 
   return (
     <div className="page">
-      <PageHead title={t('tests')} app={true} />
+      <PageHead title={t('tests')} app={true} mode="pool" />
       <div className="split bi" style={{ animationDelay: '350ms' }}>
         <section style={{ borderTop: '1px solid var(--line)' }}>
           {c.tests.map((x) => {

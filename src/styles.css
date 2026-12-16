@@ -208,10 +208,7 @@ html[data-fx=off] .hspin, html[data-fx=off] .hpulse, html[data-fx=off] .hball, h
 /* dithered accent rises into cards and tiles on hover */
 .tiltcard, .hover-row.card { position: relative; }
 .tiltcard, .htile, .hover-row.card { isolation: isolate; overflow: hidden; }
-.tiltcard::before, .htile::before, .hover-row.card::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 110px; z-index: -1; pointer-events: none;
-  background: rgba(var(--acr),.3); -webkit-mask: var(--d-fade) repeat-x bottom; mask: var(--d-fade) repeat-x bottom; transform: translateY(100%); transition: transform 420ms steps(8); }
-.tiltcard:hover::before, .htile:hover::before, .hover-row.card:hover::before { transform: none; }
-html[data-fx=off] .tiltcard::before, html[data-fx=off] .htile::before, html[data-fx=off] .btn::after, html[data-fx=off] .icon-btn::after { display: none; }
+html[data-fx=off] .ht, html[data-fx=off] .btn::after, html[data-fx=off] .icon-btn::after { display: none; }
 
 /* ---------- program accent (html and carousel cards) ---------- */
 [data-app=ae] { --vi: #a78bfa; --vi2: #7c3aed; --acr: 167,139,250; }
@@ -352,3 +349,35 @@ html[data-fx=off] .dither { display: none; }
 .tb button[aria-pressed=true] { border-color: var(--vi); background: rgba(var(--acr),.18); color: #fff; }
 .tb svg { width: 18px; height: 18px; }
 
+
+/* D6 halftone card hover (canvas added by ditherfx) */
+.ht { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+
+/* S11 neon trace: a spark runs around main buttons and the active nav pill */
+@property --ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.btn:not(.ghost)::before, .nav .ind::before { content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 2px; z-index: 1; pointer-events: none;
+  background: conic-gradient(from var(--ang), transparent 0 68%, var(--trace, var(--vi)) 84%, #fff 90%, transparent 96%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: trace 2.6s linear infinite; }
+.btn.vi { --trace: rgba(255,255,255,.95); }
+.btn:not(.ghost):hover::before { animation-duration: .9s; }
+.btn:disabled::before { display: none; }
+@keyframes trace { to { --ang: 360deg; } }
+html[data-fx=off] .btn::before, html[data-fx=off] .nav .ind::before { display: none; }
+html[data-fx=lite] .btn::before { animation: none; --ang: 200deg; }
+
+/* S4 liquid glass: nav bar and menus */
+.nav, .glass { background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(18px) saturate(1.7); -webkit-backdrop-filter: blur(18px) saturate(1.7);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 -10px 24px rgba(255,255,255,.04), 0 18px 44px rgba(0,0,0,.45); }
+.nav.in-app { border-color: rgba(var(--acr), .4); }
+.more-pop.glass { background: rgba(30,30,36,.72); }
+.nav::after, .glass::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 2;
+  background: radial-gradient(140px 70px at var(--gx, 30%) var(--gy, 0%), rgba(255,255,255,.16), transparent 70%); }
+
+/* S1 ASCII render, D5 dither text, A3 waveform */
+.ascii { margin: 0; font-family: var(--mono); font-weight: 700; color: var(--vi); white-space: pre; letter-spacing: 1px; user-select: none; }
+.ascii-sm { display: inline-block; vertical-align: middle; opacity: .9; }
+.nf { display: flex; flex-direction: column; align-items: flex-start; gap: 21px; padding-top: 34px; }
+.nf .ascii { max-width: 100%; overflow: hidden; }
+.dtext { display: block; width: 100%; image-rendering: pixelated; font-family: inherit; }
+.wave { display: block; width: 100%; height: 72px; border-radius: 10px; background: rgba(255,255,255,.025); border: 1px solid var(--line); }

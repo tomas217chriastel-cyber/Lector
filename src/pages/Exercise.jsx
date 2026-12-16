@@ -1,3 +1,4 @@
+import { NotFound } from '../components/fx.jsx';
 import { useEffect, useState } from 'react';
 import { findExercise, findLesson, appName } from '../data/index.js';
 import { useProgress, useApp } from '../lib/store.jsx';
@@ -36,7 +37,7 @@ export default function Exercise({ id }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   useEffect(() => { if (app && app !== cur) setApp(app); }, [app]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!e) return <div className="page"><h1 className="h-l">{t('notFound')}</h1><a className="btn" href="#exercises">{t('exercises')} <Arrow /></a></div>;
+  if (!e) return <NotFound href="#exercises" label={t('exercises')} />;
   const st = p.exercises[id] || {};
   const checks = st.checks || [];
   const fb = st.feedback;
