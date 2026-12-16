@@ -351,3 +351,13 @@ html[data-fx=off] .dither { display: none; }
 .tb button { width: 40px; height: 36px; border: 1px solid transparent; border-radius: 5px; background: rgba(255,255,255,.04); color: #d4d4d8; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font: 600 11px var(--mono); }
 .tb button[aria-pressed=true] { border-color: var(--vi); background: rgba(var(--acr),.18); color: #fff; }
 .tb svg { width: 18px; height: 18px; }
+
+/* dither lab */
+.lab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 13px; margin-top: 34px; }
+.lab-card { margin: 0; border: 1px solid var(--line); border-radius: 13px; overflow: hidden; background: #0e0e10; display: flex; flex-direction: column; }
+.lab-cv { display: block; width: 100%; aspect-ratio: 4/3; image-rendering: pixelated; background: #0b0b0c; cursor: crosshair; touch-action: none; }
+.lab-card figcaption { display: flex; justify-content: space-between; align-items: flex-end; gap: 13px; padding: 13px 16px 16px; border-top: 1px solid var(--line); }
+.lab-card figcaption b { display: block; font-weight: 600; margin-bottom: 3px; }
+.lab-card figcaption span { color: #a1a1aa; font-size: 13px; line-height: 1.4; }
+.lab-mode { flex: none; width: 150px; }
+html[data-fx=off] .lab-cv { display: block; }

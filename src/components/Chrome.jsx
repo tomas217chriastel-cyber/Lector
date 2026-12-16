@@ -51,7 +51,7 @@ function MoreMenu() {
       </button>
       {open && (
         <div className="more-pop glass">
-          <a href="#library">{t('library')}</a><a href="#challenges">{t('challenges')}</a><a href="#settings">{t('settings')}</a>
+          <a href="#library">{t('library')}</a><a href="#challenges">{t('challenges')}</a><a href="#lab">{t('lab')}</a><a href="#settings">{t('settings')}</a>
           {install && <button className="more-install" onClick={() => { setOpen(false); install(); }}>{t('installApp')}</button>}
           <div className="seg2" role="group" aria-label={t('language')}>
             <button aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button>
@@ -69,7 +69,7 @@ export function Nav({ page }) {
   const [hov, setHov] = useState(null);
   const [app] = useApp();
   const inApp = APP_PAGES.includes(page);
-  const items = inApp ? APP_NAV : [['home', 'home', ['home', 'library', 'challenges', 'settings']], ['programs', 'programs', ['programs']]];
+  const items = inApp ? APP_NAV : [['home', 'home', ['home', 'library', 'challenges', 'settings', 'lab']], ['programs', 'programs', ['programs']]];
   const active = items.findIndex((n) => n[2].includes(page));
   const target = hov == null ? active : hov;
   const lang = getLang();
