@@ -1,6 +1,6 @@
 name: Desktop app
 
-# Builds Windows, macOS and Linux installers and publishes them as a GitHub Release.
+# Builds installers (Windows for now) and publishes them as a GitHub Release.
 # Installed apps find the release and update themselves (electron-updater).
 on:
   push:
@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: [windows-latest] # add macos-latest, ubuntu-latest for the other systems
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
