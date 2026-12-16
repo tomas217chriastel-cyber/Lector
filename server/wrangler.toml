@@ -1,0 +1,8 @@
+name = "ucebna-claude"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Comma-separated list of sites allowed to call the Worker (your GitHub Pages address and local dev).
+ALLOWED_ORIGINS = "http://localhost:5173"
