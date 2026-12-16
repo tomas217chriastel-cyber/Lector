@@ -74,7 +74,7 @@ const STR = {
   sure: ['Really? This cannot be undone.', 'Naozaj? Nedá sa to vrátiť.'], yes: ['Yes, reset', 'Áno, vymazať'], cancel: ['Cancel', 'Zrušiť'], resetDone: ['Progress cleared.', 'Postup je vymazaný.'],
   savedAccount: ['Saved to your account', 'Ukladá sa do účtu'], savedBrowser: ['Saved in this browser', 'Ukladá sa v prehliadači'],
   pageBroke: ['This page broke.', 'Táto stránka sa pokazila.'], backHome: ['Back home', 'Späť domov'],
-  grid: ['Grid', 'Mriežka'], list: ['List', 'Zoznam'], cut: ['Click to cut', 'Klikni pre strih'], undo: ['Undo', 'Vrátiť'], play: ['Play', 'Prehrať'], stop: ['Stop', 'Stop'],
+  grid: ['Grid', 'Mriežka'], list: ['List', 'Zoznam'], cut: ['Click to cut', 'Klikni pre strih'], undo: ['Undo', 'Vrátiť'], play: ['Play', 'Prehrať'], stop: ['Stop', 'Stop'], genre: ['Genre', 'Žáner'], velocity: ['Velocity', 'Velocity'], restore: ['Restore', 'Obnoviť'],
   errGeneric: ['Something went wrong.', 'Niečo sa nepodarilo.'], errGrant: ['Claude needs permission. Allow it in the dialog and try again.', 'Claude nemá povolenie. Povoľ ho v okne a skús znova.'],
   errBusy: ['Claude is busy. Try again in a moment.', 'Claude má veľa práce. Skús o chvíľu.'], errNA: ['Claude is not available here.', 'Claude tu nie je dostupný.'], errNoQ: ['Claude returned no questions. Try again.', 'Claude nevrátil otázky. Skús znova.'],
   errVideo: ['Cannot read the video. Try .mp4 (H.264).', 'Video sa nedá prečítať. Skús .mp4 (H.264).'], errImage: ['Cannot read the image.', 'Obrázok sa nedá prečítať.']

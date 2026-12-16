@@ -1,3 +1,4 @@
+import GenreDemo from './GenreBeats.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { t, L, getLang } from '../lib/i18n.jsx';
 
@@ -246,4 +247,19 @@ export function PianoDemo() {
   );
 }
 
-export const DEMOS = { ease: EaseDemo, graph: GraphDemo, layers: LayersDemo, interface: InterfaceDemo, text: TextDemo, premiere: PremiereDemo, jkl: JklDemo, steps: StepsDemo, piano: PianoDemo };
+// FL Studio toolbar: click an icon to see what it does.
+export function ToolbarDemo({ lesson }) {
+  const tools = lesson.tools;
+  const [on, setOn] = useState(0);
+  const [g, n, k, d] = tools[on];
+  return (
+    <div className="demo-col">
+      <div className="tb" role="toolbar" aria-label="FL Studio toolbar">
+        {tools.map(([gl, name], i) => <button key={name} aria-label={name} aria-pressed={on === i} onClick={() => setOn(i)} onMouseEnter={() => setOn(i)} onFocus={() => setOn(i)}>{gl}</button>)}
+      </div>
+      <p style={{ color: '#d4d4d8', minHeight: 72, margin: 0 }}><b className="m" style={{ color: 'var(--vi)' }}>{g}</b> <b>{n}</b>{k && <span className="m mute"> · {k}</span>}<br />{L(d)}</p>
+    </div>
+  );
+}
+
+export const DEMOS = { toolbar: ToolbarDemo, genre: GenreDemo, ease: EaseDemo, graph: GraphDemo, layers: LayersDemo, interface: InterfaceDemo, text: TextDemo, premiere: PremiereDemo, jkl: JklDemo, steps: StepsDemo, piano: PianoDemo };

@@ -118,6 +118,186 @@ export const lessons = [
       { t: 'Mixing basics: EQ', id: 'JcliJDrXCKc', by: 'Buvesa Music' }
     ],
     test: 'fl-t-mix', exercise: 'fl-e-song'
+  },
+  {
+    id: 'fl-cloud', genre: 'cloud', title: T('Cloud rap and pluggnb', 'Cloud rap a pluggnb'), mins: 18, demo: 'genre',
+    intro: T('Soft, dreamy and half-time. The 808 sings the bass line and the keys float on top.', 'Jemné, snové a v polovičnom čase. 808 spieva basovú linku a klávesy plávajú navrchu.'),
+    steps: [
+      { t: T('Set the tempo to 140–160 and think in half time: snare only on beat 3.', 'Nastav tempo 140–160 a mysli v polovičnom čase: snare iba na tretej dobe.') },
+      { t: T('Load an 808 and draw a 2-note bass line in the Piano roll.', 'Nahraj 808 a v Piano rolle nakresli basovú linku z dvoch tónov.'), k: 'F7' },
+      { t: T('Make one 808 glide: overlap two notes and turn on Slide.', 'Sprav jednu kĺzavú 808: prekry dve noty a zapni Slide.') },
+      { t: T('Hats on 8ths, quiet off-beats, a soft roll at the end of the bar.', 'Hi-haty na osminy, tiché medzidoby, jemná rolka na konci taktu.') },
+      { t: T('Plucks or bell keys from a minor 7 chord, with reverb on a send.', 'Plucky alebo zvonkové klávesy z mol septakordu, reverb cez send.') }
+    ],
+    tips: [T('Keep the drums quiet. Space is the sound.', 'Bicie drž potichu. Priestor je ten zvuk.'), T('Pitch the 808 into the key of the melody.', '808 nalaď do tóniny melódie.')],
+    videos: [
+      { t: 'Dreamiest pluggnb beats', id: 'lfUWHrFzBbk', by: 'Dillon XO' },
+      { t: 'Cloud rap beat (stock plugins)', id: 'o49eo2_ACts', by: 'Slime Green Beats' },
+      { t: 'Pluggnb type beats in FL Studio', id: 'fnCGz89dS2s', by: 'feezo' }
+    ],
+    test: 'fl-t-zanre', exercise: 'fl-e-zaner'
+  },
+  {
+    id: 'fl-rage', genre: 'rage', title: T('Rage and digicore', 'Rage a digicore'), mins: 18, demo: 'genre',
+    intro: T('Loud, bright and distorted, with a lead that sounds like a boss fight.', 'Hlasné, jasné a skreslené, s leadom ako zo súboja s bossom.'),
+    steps: [
+      { t: T('Tempo 150–170. Snare on beat 3, clap layered with it.', 'Tempo 150–170. Snare na tretej dobe, clap navrstvený s ním.') },
+      { t: T('Distort the 808: Fruity Fast Dist or Distructor on its mixer track.', 'Skresli 808: Fruity Fast Dist alebo Distructor na jej stope mixera.'), k: 'F9' },
+      { t: T('Supersaw lead: stack detuned saws (Sytrus or Serum) and play a short arpeggio.', 'Supersaw lead: navrstvi rozladené saw (Sytrus alebo Serum) a zahraj krátke arpeggio.') },
+      { t: T('Hat triplet rolls: set snap to 1/6 step in the Piano roll.', 'Triolové rolky hi-hatov: v Piano rolle nastav snap na 1/6 kroku.') },
+      { t: T('Sidechain the lead to the 808 so the low end punches.', 'Sidechainuj lead na 808, nech basy udierajú.') }
+    ],
+    tips: [T('Distortion makes things louder. Turn the track down after.', 'Skreslenie zvyšuje hlasitosť. Potom stopu stíš.'), T('Video-game sounds: square leads and fast arps.', 'Zvuky z videohier: square leady a rýchle arpeggiá.')],
+    videos: [
+      { t: 'Beats for slayr (stock plugins)', id: 'yPKHRqhXb78', by: 'OhMyGon!' },
+      { t: 'Beats for slayr: melodies and bounce', id: '6D3D4OKpDKw', by: 'Ready' },
+      { t: 'Beats for slayr (BLOODLUXE)', id: 'VP5ZTrp42J4', by: 'Akro' }
+    ],
+    test: 'fl-t-zanre', exercise: 'fl-e-zaner'
+  },
+  {
+    id: 'fl-electroclash', genre: 'electroclash', title: T('Electroclash', 'Electroclash'), mins: 16, demo: 'genre',
+    intro: T('Drum machine, dirty bass and attitude. Four on the floor at about 120–130 BPM.', 'Bicí automat, špinavá basa a postoj. Four on the floor okolo 120–130 BPM.'),
+    steps: [
+      { t: T('Tempo 124. Kick on every beat, clap on 2 and 4.', 'Tempo 124. Kopák na každú dobu, clap na 2 a 4.') },
+      { t: T('Use 808/909-style samples from the FL browser.', 'Použi vzorky v štýle 808/909 z FL browsera.'), k: 'Alt + F8|Opt + F8' },
+      { t: T('Saw bass on every 16th, jumping between octaves.', 'Saw basa na každú šestnástinu, skáče medzi oktávami.') },
+      { t: T('Automate the bass filter cutoff for movement.', 'Automatizuj cutoff filtra basy pre pohyb.') },
+      { t: T('Add grit: distortion on the bass, Vocodex on the vocal.', 'Pridaj špinu: skreslenie na basu, Vocodex na vokál.') }
+    ],
+    tips: [T('Ugly is allowed. Clip a little on purpose, then control it.', 'Škaredé je povolené. Trochu zámerne prebi, potom to skroť.'), T('Keep the arrangement simple and repetitive.', 'Aranžmán drž jednoduchý a opakujúci sa.')],
+    videos: [
+      { t: '7 iconic 909 beats', id: '6y0aoWUrH_o', by: "K's Music Lounge" },
+      { t: '909 bassline in FL Studio', id: 'lSgdqRE2TsU', by: 'FL Studio Tutorials' }
+    ],
+    test: 'fl-t-zanre', exercise: 'fl-e-zaner'
+  },
+  {
+    id: 'fl-chiptune', genre: 'chiptune', title: T('Chiptune', 'Chiptune'), mins: 16, demo: 'genre',
+    intro: T('Music from simple waves: square, triangle and noise, like old game consoles.', 'Hudba z jednoduchých vĺn: square, triangle a šum, ako staré herné konzoly.'),
+    steps: [
+      { t: T('Load a basic synth (3x Osc or Magical 8bit) and choose a square wave.', 'Nahraj jednoduchý synth (3x Osc alebo Magical 8bit) a vyber square vlnu.') },
+      { t: T('Fast arpeggio: one chord, notes on every 16th.', 'Rýchle arpeggio: jeden akord, noty na každú šestnástinu.') },
+      { t: T('Triangle bass jumping by octaves.', 'Triangle basa skáče po oktávach.') },
+      { t: T('Drums from noise: short for hats, longer for the snare.', 'Bicie zo šumu: krátky na hi-hat, dlhší na snare.') },
+      { t: T('Add Fruity Squeeze or a bitcrusher on the master for grit.', 'Pridaj Fruity Squeeze alebo bitcrusher na master pre zrnitosť.') }
+    ],
+    tips: [T('Few voices at once. Limits make the style.', 'Málo hlasov naraz. Obmedzenia tvoria štýl.'), T('Vibrato and pitch slides make leads sing.', 'Vibrato a kĺzanie výšky rozospievajú leady.')],
+    videos: [
+      { t: '8-bit chiptune with a free NES VST', id: '8XyWqoV05dQ', by: 'Complete Producer' },
+      { t: 'Chiptune blip in Sytrus', id: 'nAhdu1Dp5Cs', by: 'Beat School' },
+      { t: 'Easy chiptunes', id: 'ZQrYJeaZIaI', by: 'boggo' }
+    ],
+    test: 'fl-t-zanre', exercise: 'fl-e-zaner'
+  },
+  {
+    id: 'fl-ukug', genre: 'ukug', title: T('UK underground and jerk', 'UK underground a jerk'), mins: 18, demo: 'genre',
+    intro: T('Bouncy jerk drums under dark, distorted melodies. The sound of the current UK scene.', 'Skákavé jerk bicie pod tmavými, skreslenými melódiami. Zvuk súčasnej UK scény.'),
+    steps: [
+      { t: T('Tempo about 145–160. Clap on 2 and 4 plus an extra clap before beat 3.', 'Tempo okolo 145–160. Clap na 2 a 4 a extra clap pred treťou dobou.') },
+      { t: T('Short, punchy 808 that follows the kick.', 'Krátka, údernú 808, ktorá ide s kopákom.') },
+      { t: T('Chop a sample with Slicex and replay the slices in a new order.', 'Rozstrihaj sample v Slicexe a slices zahraj v novom poradí.') },
+      { t: T('Dark bell or pad lead, then distort and layer it.', 'Tmavý bell alebo pad lead, potom ho skresli a navrstvi.') },
+      { t: T('Leave gaps: drop the drums for a bar before the hook.', 'Nechaj medzery: pred hookom na takt vyhoď bicie.') }
+    ],
+    tips: [T('Bounce comes from velocity: accents loud, ghosts quiet.', 'Groove robí velocity: akcenty nahlas, ghosty potichu.'), T('Lo-fi is fine. The vibe beats polish.', 'Lo-fi je v poriadku. Atmosféra je viac ako lesk.')],
+    videos: [
+      { t: 'UK underground beats (fakemink, EsDeeKid…)', id: '2mRAhXibzt8', by: 't0mc0mpt0n' },
+      { t: 'Jerk UK underground beats from scratch', id: 'm9fVTMmb_xk', by: 'SlipperyHaze' }
+    ],
+    test: 'fl-t-zanre', exercise: 'fl-e-zaner'
+  },
+  {
+    id: 'fl-hiphop', genre: 'hiphop', title: T('Hip-hop and boom bap', 'Hip-hop a boom bap'), mins: 16, demo: 'genre',
+    intro: T('Swing, samples and a snare that cracks on 2 and 4. Around 85–95 BPM.', 'Swing, sample a snare, ktorý praská na 2 a 4. Okolo 85–95 BPM.'),
+    steps: [
+      { t: T('Tempo 90. Kick on 1 and a late kick before beat 3.', 'Tempo 90. Kopák na 1 a oneskorený kopák pred treťou dobou.') },
+      { t: T('Turn up Swing in the Channel Rack (about 40–60 %).', 'Zvýš Swing v Channel Racku (asi 40–60 %).'), k: 'F6' },
+      { t: T('Hats with a velocity curve: loud on beats, quiet between.', 'Hi-haty s velocity krivkou: nahlas na dobách, potichu medzi.') },
+      { t: T('Chop a soul or jazz sample, or play warm keys.', 'Rozstrihaj soulový alebo jazzový sample, alebo zahraj teplé klávesy.') },
+      { t: T('Humanize timing a little in the Piano roll.', 'V Piano rolle jemne humanizuj timing.') }
+    ],
+    tips: [T('Ghost snares at low velocity add groove.', 'Ghost snare s nízkou velocity pridajú groove.'), T('Filter the sample\'s low end so the kick has room.', 'Odfiltruj basy zo samplu, nech má kopák miesto.')],
+    videos: [
+      { t: 'Dark boom bap from scratch', id: 'UCA46BuoaZ0', by: 'Jay Cactus TV' },
+      { t: 'Modern boom bap', id: 'coJDsEYi5rw', by: 'Dillon XO' }
+    ],
+    test: 'fl-t-zanre', exercise: 'fl-e-zaner'
+  },
+  {
+    id: 'fl-vokal', title: T('Recording vocals', 'Nahrávanie vokálov'), mins: 15,
+    intro: T('Set up the mic, arm a mixer track and record straight into the Playlist.', 'Nastav mikrofón, priprav stopu mixera a nahrávaj rovno do Playlistu.'),
+    steps: [
+      { t: T('Options › Audio settings: choose your interface or FL Studio ASIO.', 'Options › Audio settings: vyber zvukovku alebo FL Studio ASIO.'), k: 'F10' },
+      { t: T('Set the buffer low (about 256 samples) to reduce latency.', 'Nastav buffer nízko (asi 256 vzoriek), nech je menšie oneskorenie.') },
+      { t: T('In the Mixer pick a free track and select the mic as its input.', 'V Mixeri vyber voľnú stopu a nastav jej vstup na mikrofón.'), k: 'F9' },
+      { t: T('Arm the track with its record button.', 'Priprav stopu tlačidlom nahrávania.') },
+      { t: T('Press Record, choose Audio into the Playlist, then Play.', 'Stlač Record, vyber Audio do Playlistu a potom Play.'), k: 'R' },
+      { t: T('Record several takes and keep the best parts.', 'Nahraj viac pokusov a nechaj najlepšie časti.') }
+    ],
+    tips: [T('Use headphones so the beat doesn\'t leak into the mic.', 'Používaj slúchadlá, nech beat neleze do mikrofónu.'), T('Peaks around -10 dB leave room for mixing.', 'Špičky okolo -10 dB nechajú miesto na mix.')],
+    videos: [
+      { t: 'Record vocals in FL Studio 2026', id: 'oK2zr3kLyF4', by: 'Key WAV' },
+      { t: 'Complete beginner guide 2026', id: 'FF3_-xSeL38', by: 'MixedByLanur' },
+      { t: 'Record vocals with FL Studio 26', id: 'SvuKX4aMyJo', by: 'All One Pro Studio' }
+    ],
+    test: 'fl-t-studio', exercise: 'fl-e-vokal'
+  },
+  {
+    id: 'fl-nastavenia', title: T('Settings worth changing', 'Nastavenia, ktoré sa oplatí zmeniť'), mins: 10,
+    intro: T('A few minutes in the settings saves hours later.', 'Pár minút v nastaveniach ušetrí neskôr hodiny.'),
+    steps: [
+      { t: T('Open the settings window.', 'Otvor okno nastavení.'), k: 'F10' },
+      { t: T('Audio: pick an ASIO driver; low buffer for recording, higher for mixing.', 'Audio: vyber ASIO ovládač; nízky buffer na nahrávanie, vyšší na mix.') },
+      { t: T('File: turn on auto-save backups.', 'File: zapni automatické zálohy.') },
+      { t: T('General: turn on Auto zip empty channels and Auto name channels.', 'General: zapni Auto zip empty channels a Auto name channels.') },
+      { t: T('Tools › Macros › Switch smart disable for all plugins to save CPU.', 'Tools › Macros › Switch smart disable for all plugins pre úsporu CPU.') },
+      { t: T('Save versions as you go.', 'Priebežne ukladaj verzie.'), k: 'Ctrl + N|Cmd + N' }
+    ],
+    tips: [T('Crackles? Raise the buffer first.', 'Praská to? Najprv zvýš buffer.'), T('Set your MIDI keyboard once in MIDI settings.', 'MIDI klávesy nastav raz v MIDI settings.')],
+    videos: [
+      { t: 'Change these settings first', id: '1kC4LyHraSs', by: 'Larry Ohh' },
+      { t: 'General settings explained', id: 'YlnPlVvGB2M', by: 'Scale Audio' },
+      { t: '7 settings for better performance', id: 'Ilg6ibKjvpc', by: 'Techie Dialogue' }
+    ],
+    test: 'fl-t-studio', exercise: 'fl-e-vokal'
+  },
+  {
+    id: 'fl-ikony', title: T('Toolbar icons', 'Ikony v hornej lište'), mins: 8, demo: 'toolbar',
+    intro: T('What every button on the top bar does. Hover an icon in the demo.', 'Čo robí každé tlačidlo v hornej lište. Prejdi myšou po ikonách v demu.'),
+    tools: [
+      ['?', 'Hint bar', '', T('Shows what the control under the mouse does. Read it when unsure.', 'Ukáže, čo robí ovládač pod myšou. Pozri sem, keď si neistý.')],
+      ['PAT', 'Pattern / Song', 'L', T('Play only the current pattern, or the whole Playlist.', 'Prehrá iba aktuálny pattern, alebo celý Playlist.')],
+      ['▶', 'Play / pause', 'Space', T('Starts and pauses playback.', 'Spustí a pozastaví prehrávanie.')],
+      ['■', 'Stop', '', T('Stops and returns to the start.', 'Zastaví a vráti sa na začiatok.')],
+      ['●', 'Record', 'R', T('Opens recording options: audio, notes or automation.', 'Otvorí možnosti nahrávania: audio, noty alebo automatizáciu.')],
+      ['BPM', 'Tempo', '', T('Drag or double-click to set the tempo.', 'Ťahaj alebo dvojklikni a nastav tempo.')],
+      ['#', 'Pattern selector', 'F4', T('Choose or create the pattern you are editing.', 'Vyber alebo vytvor pattern, ktorý upravuješ.')],
+      ['⌗', 'Snap', '', T('Global grid for the Playlist and Piano roll.', 'Globálna mriežka pre Playlist a Piano roll.')],
+      ['♩', 'Metronome', 'Ctrl + M', T('Click track while recording or playing.', 'Klikanie pri nahrávaní alebo prehrávaní.')],
+      ['⏳', 'Wait for input', '', T('Recording starts when you play the first note.', 'Nahrávanie začne, keď zahráš prvý tón.')],
+      ['3·2·1', 'Countdown', '', T('A count-in before recording starts.', 'Odpočítanie pred začiatkom nahrávania.')],
+      ['ST', 'Step edit', '', T('Enter notes one step at a time with a MIDI keyboard.', 'Zadávaj noty po krokoch cez MIDI klávesy.')],
+      ['⌨', 'Typing keyboard to piano', 'Ctrl + T', T('Play notes with your computer keyboard.', 'Hraj noty na klávesnici počítača.')],
+      ['CPU', 'CPU and memory', '', T('If it is high, raise the buffer or freeze tracks.', 'Ak je vysoké, zvýš buffer alebo zmrazuj stopy.')],
+      ['F5', 'Playlist', 'F5', T('The song timeline.', 'Časová os skladby.')],
+      ['F6', 'Channel Rack', 'F6', T('Instruments and the step sequencer.', 'Nástroje a step sequencer.')],
+      ['F7', 'Piano roll', 'F7', T('Melodies, chords and velocities.', 'Melódie, akordy a velocity.')],
+      ['F9', 'Mixer', 'F9', T('Levels, effects and routing.', 'Hlasitosť, efekty a smerovanie.')],
+      ['⌕', 'Browser', 'Alt + F8', T('Samples, presets and plugins.', 'Vzorky, presety a pluginy.')]
+    ],
+    steps: [
+      { t: T('Hover each toolbar button and read the hint bar.', 'Prejdi myšou po tlačidlách a čítaj hint bar.') },
+      { t: T('Switch Pattern / Song mode.', 'Prepni Pattern / Song mód.'), k: 'L' },
+      { t: T('Turn on the metronome.', 'Zapni metronóm.'), k: 'Ctrl + M|Cmd + M' },
+      { t: T('Open the Browser.', 'Otvor Browser.'), k: 'Alt + F8|Opt + F8' }
+    ],
+    tips: [T('Right-click most buttons for extra options.', 'Na väčšinu tlačidiel sa dá kliknúť pravým pre ďalšie možnosti.'), T('You can rearrange the toolbar to fit your workflow.', 'Lištu si môžeš preusporiadať podľa seba.')],
+    videos: [
+      { t: 'Toolbar organization and key buttons', id: 'rVUgK4hJcSQ', by: 'Scale Audio' },
+      { t: 'FL Studio for beginners (2026)', id: 'By3Io7wI8KE', by: 'Brandon Buhr' }
+    ],
+    test: 'fl-t-studio', exercise: 'fl-e-vokal'
   }
 ];
 
@@ -184,6 +364,34 @@ export const tests = [
       { type: 'keys', q: T('Press the shortcut that exports an MP3.', 'Stlač skratku pre export MP3.'), w: 'Ctrl + Shift + R', m: 'Cmd + Shift + R', why: T('Ctrl + R is WAV, add Shift for MP3.', 'Ctrl + R je WAV, so Shift MP3.') },
       { type: 'choice', q: T('How do you send channels to the Mixer?', 'Ako pošleš kanály do Mixera?'), opts: ['Ctrl + L', 'Alt + C', 'F12', 'Ctrl + T'], a: 0, why: T('Ctrl + L routes selected channels to free tracks.', 'Ctrl + L pošle vybrané kanály na voľné stopy.') }
     ]
+  },
+  {
+    id: 'fl-t-zanre', title: T('Genres and drum patterns', 'Žánre a bicie patterny'), lesson: 'fl-cloud',
+    questions: [
+      { type: 'choice', q: T('Where does the snare usually sit in cloud rap at 150 BPM?', 'Kde zvyčajne je snare v cloud rape pri 150 BPM?'), opts: [T('On every beat', 'Na každej dobe'), T('Only on beat 3 (half time)', 'Iba na tretej dobe (polovičný čas)'), T('On every 16th', 'Na každej šestnástine'), T('Nowhere', 'Nikde')], a: 1, why: T('Half time makes a fast tempo feel slow and floaty.', 'Polovičný čas spraví z rýchleho tempa pomalý, plávajúci pocit.') },
+      { type: 'choice', q: T('Which kick pattern is typical for electroclash?', 'Ktorý pattern kopáka je typický pre electroclash?'), opts: [T('Four on the floor', 'Four on the floor'), T('One kick per bar', 'Jeden kopák na takt'), T('Only triplets', 'Iba trioly'), T('No kick', 'Žiadny kopák')], a: 0, why: T('A drum-machine kick on every beat, around 120–130 BPM.', 'Kopák z automatu na každú dobu, okolo 120–130 BPM.') },
+      { type: 'choice', q: T('Which waves make a classic chiptune sound?', 'Ktoré vlny tvoria klasický chiptune zvuk?'), opts: [T('Square, triangle and noise', 'Square, triangle a šum'), T('Recorded strings', 'Nahrané sláčiky'), T('Piano samples', 'Vzorky klavíra'), T('Vinyl crackle', 'Praskanie platne')], a: 0, why: T('Old consoles had only a few simple wave channels.', 'Staré konzoly mali iba pár jednoduchých vlnových kanálov.') },
+      { type: 'choice', q: T('What gives UK underground jerk drums their bounce?', 'Čo dáva jerk bicím v UK undergrounde ich skákavosť?'), opts: [T('Extra claps and strong velocity accents', 'Extra clapy a silné velocity akcenty'), T('Only one hi-hat', 'Iba jeden hi-hat'), T('Very slow tempo', 'Veľmi pomalé tempo'), T('No kick at all', 'Žiadny kopák')], a: 0, why: T('Accents loud, ghosts quiet, and an extra clap pushing into the next beat.', 'Akcenty nahlas, ghosty potichu a extra clap tlačiaci do ďalšej doby.') },
+      { type: 'choice', q: T('What is a velocity curve?', 'Čo je velocity krivka?'), opts: [T('How hard each note hits', 'Ako silno udrie každá nota'), T('The song tempo', 'Tempo skladby'), T('The pan position', 'Pozícia v stereu'), T('The file format', 'Formát súboru')], a: 0, why: T('Changing velocity across steps makes a pattern groove.', 'Meniaca sa velocity medzi krokmi dáva patternu groove.') },
+      { type: 'choice', q: T('Which tempo fits boom bap best?', 'Ktoré tempo najviac sedí k boom bapu?'), opts: ['60', '90', '128', '170'], a: 1, why: T('About 85–95 BPM with swing.', 'Okolo 85–95 BPM so swingom.') },
+      { type: 'choice', q: T('Which plugin is a quick way to distort an 808 in FL?', 'Ktorým pluginom rýchlo skreslíš 808 vo FL?'), opts: ['Fruity Fast Dist', 'Fruity Limiter', 'Edison', 'Fruity Balance'], a: 0, why: T('Fast Dist or Distructor add grit; rage beats lean on it.', 'Fast Dist alebo Distructor pridajú špinu; rage beaty na tom stoja.') },
+      { type: 'choice', q: T('Hi-hat triplet rolls: which snap do you set in the Piano roll?', 'Triolové rolky hi-hatov: aký snap nastavíš v Piano rolle?'), opts: ['1/6 step', '1 bar', '1 beat', 'None'], a: 0, why: T('1/6 step gives triplets inside a 16th grid.', '1/6 kroku dá trioly v mriežke šestnástin.') },
+      { type: 'order', q: T('Order a rage beat.', 'Zoraď rage beat.'), items: [T('Set tempo 160', 'Nastav tempo 160'), T('808 and snare on 3', '808 a snare na 3'), T('Distort the 808', 'Skresli 808'), T('Supersaw lead', 'Supersaw lead'), T('Hat rolls', 'Rolky hi-hatov')], why: T('Groove first, then colour.', 'Najprv groove, potom farba.') }
+    ]
+  },
+  {
+    id: 'fl-t-studio', title: T('Vocals, settings and toolbar', 'Vokály, nastavenia a lišta'), lesson: 'fl-vokal',
+    questions: [
+      { type: 'keys', q: T('Press the key that opens the settings.', 'Stlač kláves, ktorý otvorí nastavenia.'), w: 'F10', m: 'F10', why: T('F10 opens the settings window.', 'F10 otvorí okno nastavení.') },
+      { type: 'choice', q: T('Your recording has delay (latency). What do you change?', 'Nahrávka má oneskorenie (latenciu). Čo zmeníš?'), opts: [T('Lower the buffer size', 'Znížiš buffer'), T('Raise the tempo', 'Zvýšiš tempo'), T('Turn off the Mixer', 'Vypneš Mixer'), T('Export to MP3', 'Exportuješ MP3')], a: 0, why: T('A smaller buffer means less delay but more CPU.', 'Menší buffer znamená menšie oneskorenie, ale viac CPU.') },
+      { type: 'choice', q: T('Where do you choose the microphone input?', 'Kde vyberieš vstup mikrofónu?'), opts: [T('On a Mixer track', 'Na stope Mixera'), T('In the Piano roll', 'V Piano rolle'), T('In the Browser', 'V Browseri'), T('In Song info', 'V Song info')], a: 0, why: T('Each mixer track has an input selector.', 'Každá stopa mixera má výber vstupu.') },
+      { type: 'keys', q: T('Press the key that starts recording.', 'Stlač kláves, ktorý spustí nahrávanie.'), w: 'R', m: 'R', why: T('R toggles recording; then press Play.', 'R zapne nahrávanie; potom stlač Play.') },
+      { type: 'choice', q: T('Why record with headphones?', 'Prečo nahrávať so slúchadlami?'), opts: [T('So the beat doesn\'t leak into the mic', 'Aby beat neliezol do mikrofónu'), T('It is louder', 'Je to hlasnejšie'), T('FL needs it', 'FL to vyžaduje'), T('For the metronome only', 'Iba kvôli metronómu')], a: 0, why: T('Speakers bleed into the vocal take.', 'Reproduktory prenikajú do vokálu.') },
+      { type: 'choice', q: T('What does the hint bar show?', 'Čo ukazuje hint bar?'), opts: [T('What the control under the mouse does', 'Čo robí ovládač pod myšou'), T('CPU load', 'Záťaž CPU'), T('The tempo', 'Tempo'), T('Your files', 'Tvoje súbory')], a: 0, why: T('Read it whenever you are unsure.', 'Pozri sa naň vždy, keď si neistý.') },
+      { type: 'choice', q: T('Wait for input to start recording does what?', 'Čo robí Wait for input to start recording?'), opts: [T('Starts recording on your first note', 'Začne nahrávať pri prvej note'), T('Waits 10 seconds', 'Počká 10 sekúnd'), T('Records silence', 'Nahrá ticho'), T('Exports the song', 'Exportuje skladbu')], a: 0, why: T('No dead air at the start of the take.', 'Žiadne prázdne miesto na začiatku nahrávky.') },
+      { type: 'keys', q: T('Press the shortcut that opens the Browser.', 'Stlač skratku, ktorá otvorí Browser.'), w: 'Alt + F8', m: 'Opt + F8', why: T('Alt + F8 shows or hides the Browser.', 'Alt + F8 ukáže alebo skryje Browser.') },
+      { type: 'choice', q: T('The audio crackles while mixing. First fix?', 'Pri mixovaní zvuk praská. Prvá oprava?'), opts: [T('Raise the buffer', 'Zvýš buffer'), T('Lower the tempo', 'Zníž tempo'), T('Delete the 808', 'Zmaž 808'), T('Turn off snap', 'Vypni snap')], a: 0, why: T('A bigger buffer gives the CPU more time.', 'Väčší buffer dá procesoru viac času.') }
+    ]
   }
 ];
 
@@ -205,10 +413,24 @@ export const exercises = [
     brief: T('Arrange intro, main part and ending (about 32 bars). Upload a screenshot of the Playlist.', 'Poskladaj úvod, hlavnú časť a koniec (asi 32 taktov). Nahraj screenshot Playlistu.'),
     hints: [T('Start with fewer instruments and add more.', 'Začni s menej nástrojmi a pridávaj.'), T('Export the MP3 with Ctrl + Shift + R.', 'MP3 exportuj cez Ctrl + Shift + R.')],
     checklist: [T('Intro, main, ending', 'Úvod, hlavná časť, koniec'), T('About 32 bars', 'Asi 32 taktov'), T('Named patterns', 'Pomenované patterny'), T('Master below 0 dB', 'Master pod 0 dB'), T('Screenshot uploaded', 'Nahraný screenshot')]
+  },
+  {
+    id: 'fl-e-zaner', title: T('Beat in your genre', 'Beat v tvojom žánri'), mins: 30, lesson: 'fl-cloud', upload: 'image', techniques: ['Channel Rack', 'Velocity', '808'],
+    brief: T('Pick cloud rap, rage, electroclash, chiptune or UK underground and make an 8-bar loop. Upload a screenshot of the Channel Rack with the velocity graph open.', 'Vyber cloud rap, rage, electroclash, chiptune alebo UK underground a sprav 8-taktový loop. Nahraj screenshot Channel Racku s otvoreným velocity grafom.'),
+    hints: [T('Start from the pattern in the lesson demo.', 'Začni od patternu v demu lekcie.'), T('Draw a velocity curve on the hi-hats.', 'Nakresli velocity krivku na hi-haty.')],
+    checklist: [T('Right tempo for the genre', 'Správne tempo pre žáner'), T('Velocity curve on hats', 'Velocity krivka na hi-hatoch'), T('808 or bass in key', '808 alebo basa v tónine'), T('One genre "spice"', 'Jedno „korenie“ žánru'), T('Screenshot uploaded', 'Nahraný screenshot')]
+  },
+  {
+    id: 'fl-e-vokal', title: T('Record a verse', 'Nahraj sloku'), mins: 25, lesson: 'fl-vokal', upload: 'image', techniques: ['Audio settings', 'Mixer input', 'Record'],
+    brief: T('Record 8 bars of vocals over a beat. Upload a screenshot of the Playlist with the audio clip.', 'Nahraj 8 taktov vokálu na beat. Nahraj screenshot Playlistu s audio klipom.'),
+    hints: [T('Low buffer while recording.', 'Pri nahrávaní nízky buffer.'), T('Keep peaks around -10 dB.', 'Špičky drž okolo -10 dB.')],
+    checklist: [T('Mic set as mixer input', 'Mikrofón ako vstup mixera'), T('No clipping', 'Bez prebudenia'), T('Audio clip in the Playlist', 'Audio klip v Playliste'), T('Best take kept', 'Ponechaný najlepší pokus'), T('Screenshot uploaded', 'Nahraný screenshot')]
   }
 ];
 
 export const challenges = [
+  { t: T('Genre swap', 'Výmena žánru'), d: T('Turn your cloud rap loop into electroclash in 10 minutes.', 'Prerob cloud rap loop na electroclash za 10 minút.'), mins: 10, lesson: 'fl-electroclash' },
+  { t: T('Velocity only', 'Iba velocity'), d: T('Make a flat hi-hat line groove by changing only velocities.', 'Rozhýb rovnú linku hi-hatov iba zmenou velocity.'), mins: 5, lesson: 'fl-ukug' },
   { t: T('Beat in 5 minutes', 'Beat za 5 minút'), d: T('Kick, clap, hi-hat. Stop the clock at 5.', 'Kopák, clap, hi-hat. Stopni čas na 5.'), mins: 5, lesson: 'fl-beat' },
   { t: T('Three-note melody', 'Melódia z troch tónov'), d: T('Make 4 bars using only three notes.', 'Sprav 4 takty iba z troch tónov.'), mins: 10, lesson: 'fl-melodia' },
   { t: T('Shortcut sprint', 'Šprint skratiek'), d: T('Pass the shortcut quiz without a mistake.', 'Prejdi kvíz skratiek bez chyby.'), mins: 5, test: 'keys-fl' },
