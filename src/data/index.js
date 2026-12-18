@@ -37,8 +37,19 @@ export const findLesson = (id) => find('lessons', id);
 export const findTest = (id) => find('tests', id);
 export const findExercise = (id) => find('exercises', id);
 
+// Items of one kind from one program, or from all three ('all'); each carries its program in _app.
+export const APP_IDS = ['ae', 'pr', 'fl'];
+const merged = {};
+export function pick(app, kind) {
+  const ids = app === 'all' ? APP_IDS : [SETS[app] ? app : 'ae'];
+  const k = ids.join() + kind;
+  if (!merged[k]) merged[k] = ids.flatMap((a) => content(a)[kind].map((x) => ({ ...x, _app: a })));
+  return merged[k];
+}
+export const shortOf = (id) => (APPS.find((a) => a.id === id) || { short: '' }).short;
+
 export function challengeOf(app, dateStr) {
-  const list = content(app).challenges;
+  const list = pick(app, 'challenges');
   const n = dateStr.split('-').reduce((a, b) => a * 31 + Number(b), 7);
   return list[n % list.length];
 }

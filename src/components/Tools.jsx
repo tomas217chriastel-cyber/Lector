@@ -411,19 +411,4 @@ export const TOOLS = [
   { id: 'tc', n: T('Timecode', 'Timecode'), d: T('Frames, timecode and seconds.', 'Snímky, timecode a sekundy.'), apps: ['ae', 'pr'], C: TimecodeTool },
   { id: 'export', n: T('Export size', 'Veľkosť exportu'), d: T('File size from bitrate, or the reverse.', 'Veľkosť súboru z bitrate alebo naopak.'), apps: ['pr', 'ae'], C: ExportTool }
 ];
-export const toolsFor = (app) => [...TOOLS].sort((a, b) => (b.apps.includes(app) ? 1 : 0) - (a.apps.includes(app) ? 1 : 0) || a.apps.indexOf(app) - b.apps.indexOf(app));
 export const toolName = (tool) => L(tool.n);
-
-// Small live picture per tool for its home tile.
-export function ToolArt({ id }) {
-  if (id === 'hot') return <div className="ta ta-hot"><b>?</b><i /><i /><i /><span className="m">{t('hotTag')}</span></div>;
-  if (id === 'tempo') return <div className="ta ta-tempo"><i /><b>128</b><span className="m">BPM</span></div>;
-  if (id === 'key') return <div className="ta ta-key">{NOTES.map((n, i) => <span key={n} style={{ transform: `rotate(${i * 30}deg) translateY(-42px) rotate(${-i * 30}deg)` }} className={[9, 0, 4].includes(i) ? 'in' : ''}>{n}</span>)}<b>Am</b></div>;
-  if (id === 'sampler') return <div className="ta ta-pads">{Array.from({ length: 16 }, (_, i) => <i key={i} style={{ animationDelay: ((i * 7) % 16) * 130 + 'ms' }} />)}</div>;
-  if (id === 'note') return <div className="ta ta-note"><b>A1</b><span className="needle" /><span className="arc" /></div>;
-  if (id === 'loud') return <div className="ta ta-loud">{[0, 1, 2, 3, 4, 5, 6].map((i) => <i key={i} style={{ animationDelay: i * 90 + 'ms' }} />)}<b className="m">-14 LUFS</b></div>;
-  if (id === 'tap') return <div className="ta ta-tap"><i /><i /><b className="m">TAP</b></div>;
-  if (id === 'calc') return <div className="ta ta-calc"><span>♩ = 428.6 ms</span><span>♪ = 214.3 ms</span><span>𝅘𝅥𝅯 = 107.1 ms</span></div>;
-  if (id === 'tc') return <div className="ta ta-tc m"><b>00:00:10:</b><b className="ff" /></div>;
-  return <div className="ta ta-export"><i /><b className="m">245 MB</b></div>;
-}

@@ -90,7 +90,7 @@ export function InterfaceDemo({ lesson }) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0,1fr))', gridTemplateRows: '96px 64px', gap: 5 }}>
         {P.map(([n], i) => (
           <button key={n} onMouseEnter={() => setOn(i)} onFocus={() => setOn(i)} onClick={() => setOn(i)} aria-pressed={on === i}
-            style={{ gridArea: AREAS[i], border: '1px solid ' + (on === i ? 'var(--vi)' : 'rgba(255,255,255,.1)'), borderRadius: 6, background: on === i ? 'rgba(var(--acr),.15)' : 'rgba(255,255,255,.03)', color: '#fff', padding: 8, textAlign: 'left', cursor: 'pointer', transition: 'all 340ms var(--ease)' }}>
+            style={{ gridArea: AREAS[i], border: '1px solid ' + (on === i ? 'var(--vi)' : 'rgba(255,255,255,.1)'), borderRadius: 6, background: on === i ? 'color-mix(in srgb, var(--ac) 15%, transparent)' : 'rgba(255,255,255,.03)', color: '#fff', padding: 8, textAlign: 'left', cursor: 'pointer', transition: 'all 340ms var(--ease)' }}>
             <span className="m">{n}</span>
           </button>
         ))}
@@ -126,7 +126,7 @@ export function PremiereDemo() {
     if (x > 3 && x < 97 && !cuts.some((c) => Math.abs(c - x) < 4)) setCuts([...cuts, x].sort((a, b) => a - b));
   };
   const segs = [0, ...cuts, 100];
-  const colors = ['var(--vi2)', 'var(--vi)', '#a1a1aa', 'rgba(var(--acr),.55)', '#e4e4e7', '#52525b'];
+  const colors = ['var(--vi2)', 'var(--vi)', '#a1a1aa', 'color-mix(in srgb, var(--ac) 55%, transparent)', '#e4e4e7', '#52525b'];
   return (
     <div className="demo-col">
       <div ref={ref} onClick={add} role="button" tabIndex={0} aria-label={t('cut')} onKeyDown={(e) => { if (e.key === 'Enter') setCuts([...cuts, 50].sort((a, b) => a - b)); }}

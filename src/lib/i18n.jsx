@@ -43,7 +43,16 @@ export function word(n, noun, lang = cur) {
 export const count = (n, noun) => n + ' ' + word(n, noun);
 
 const STR = {
-  home: ['Dashboard', 'Dashboard'], switchApp: ['switch', 'zmeniť'], programs: ['Programs', 'Programy'], ask2: ['Ask', 'Otázky'], lessons: ['Lessons', 'Lekcie'], shortcuts: ['Shortcuts', 'Skratky'], tests: ['Tests', 'Testy'],
+  portfolio: ['Portfolio', 'Portfólio'], learn: ['Learn', 'Učenie'], practise: ['Practise', 'Precvičovanie'], tools: ['Tools', 'Nástroje'],
+  sections: ['Sections', 'Sekcie'], allPrograms: ['All programs', 'Všetky programy'], menu: ['Menu', 'Menu'],
+  pfSearch: ['Search your work', 'Hľadaj vo svojej práci'], pfHint: ['Name, #tag, BPM, key, video, audio…', 'Názov, #tag, BPM, tónina, video, audio…'],
+  pfEmptyT: ['Your portfolio starts here', 'Tu začína tvoje portfólio'], pfEmptyD: ['Drop renders, beats and images. Each one becomes a piece on the wall you can drag around.', 'Pusti sem rendre, beaty a obrázky. Každý sa stane kúskom steny, ktorú môžeš ťahať.'],
+  pfAdd: ['Add work', 'Pridať prácu'], pfMatch: ['matches', 'zhody'], pfNone: ['Nothing matches.', 'Nič sa nenašlo.'], pfDrag: ['Drag or hold the middle mouse button to move', 'Ťahaj alebo drž stredné tlačidlo myši'],
+  pfExport: ['Export portfolio page', 'Exportovať stránku portfólia'], pfPin: ['Pin to centre', 'Pripnúť do stredu'], pfUnpin: ['Unpin', 'Odopnúť'],
+  pfOpen: ['Open in library', 'Otvoriť v knižnici'], prev: ['Previous', 'Predošlá'], volume: ['Volume', 'Hlasitosť'],
+  nowPlaying: ['Now playing', 'Práve hrá'], hot: ['Hot right now', 'Práve frčí'], toolsSub: ['Small helpers for tempo, keys, loudness and time.', 'Malí pomocníci na tempo, tóniny, hlasitosť a čas.'],
+  learnSub: ['Lessons, shortcuts and a mentor for all three programs.', 'Lekcie, skratky a mentor pre všetky tri programy.'], practiseSub: ['Tests, exercises, daily challenges and a quiz.', 'Testy, cvičenia, denné výzvy a kvíz.'],
+  home: ['Portfolio', 'Portfólio'], switchApp: ['switch', 'zmeniť'], programs: ['Programs', 'Programy'], ask2: ['Ask', 'Otázky'], lessons: ['Lessons', 'Lekcie'], shortcuts: ['Shortcuts', 'Skratky'], tests: ['Tests', 'Testy'],
   exercises: ['Exercises', 'Cvičenia'], mentor: ['Mentor', 'Mentor'], library: ['Library', 'Knižnica'], challenges: ['Challenges', 'Výzvy'], settings: ['Settings', 'Nastavenia'],
   ask: ['Ask Claude', 'Opýtaj sa Clauda'], more: ['More', 'Viac'], language: ['Language', 'Jazyk'],
   start: ['Start', 'Začať'], continue: ['Continue', 'Pokračovať'], done: ['Done', 'Hotovo'], new: ['New', 'Nové'], next: ['Next', 'Ďalej'], back: ['Back', 'Späť'],

@@ -2,7 +2,8 @@ import { content, challengeOf, APPS } from '../data/index.js';
 import { useProgress, useApp, today, streak } from '../lib/store.jsx';
 import { lessonDone, testPassed, exerciseDone } from '../lib/levels.js';
 import { t, L, word, getLang } from '../lib/i18n.jsx';
-import { PageHead, Arrow, Check, Roll } from '../components/ui.jsx';
+import { PageHead, Arrow, Check, Roll, AppTag } from '../components/ui.jsx';
+import { practiseTabs } from '../lib/sections.js';
 
 function dayStr(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 
@@ -24,7 +25,7 @@ function badges(p) {
   ];
 }
 
-export default function Challenges() {
+export default function Challenges({ page }) {
   const { p, change } = useProgress();
   const [app] = useApp();
   const d0 = today();
@@ -38,10 +39,10 @@ export default function Challenges() {
   const dn = (d) => d.toLocaleDateString(getLang() === 'sk' ? 'sk-SK' : 'en-GB', { weekday: 'short' });
   return (
     <div className="page">
-      <PageHead title={t('challenges')} />
-      <section className="split bi" style={{ animationDelay: '350ms' }}>
-        <div className="card tiltcard" style={{ padding: 34, display: 'flex', flexDirection: 'column', gap: 21, minHeight: 300, background: done ? 'rgba(163,230,53,.06)' : undefined }}>
-          <span className="m vi">{t('today')} · {c.mins} min</span>
+      <PageHead title={t('practise')} sub={t('practiseSub')} tabs={practiseTabs(page)} picker />
+      <section className="fib bi" style={{ animationDelay: '360ms' }}>
+        <div className="card today" style={{ padding: 34, display: 'flex', flexDirection: 'column', gap: 21, minHeight: 300 }}>
+          <span className="m vi">{app === 'all' && <AppTag app={c._app} />} {t('today')} · {c.mins} min</span>
           <div className="h-l">{L(c.t)}</div>
           <p className="sub">{L(c.d)}</p>
           <div style={{ display: 'flex', gap: 13, flexWrap: 'wrap', marginTop: 'auto' }}>
@@ -53,17 +54,17 @@ export default function Challenges() {
           <div className="stat"><b style={{ fontSize: 72 }}><Roll value={st} /></b><span>{t('streak')} · {word(st, 'day')}</span></div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 5 }}>
             {week.map((d) => { const s = dayStr(d); const act = p.days.includes(s); const ch = p.challenges[s];
-              return <div key={s} style={{ padding: '10px 0', textAlign: 'center', borderRadius: 8, background: ch ? 'var(--lime)' : act ? 'rgba(var(--acr),.35)' : 'rgba(255,255,255,.05)', color: ch ? '#0b0b0c' : '#d4d4d8', outline: s === d0 ? '1px solid #fff' : 'none' }}>
+              return <div key={s} style={{ padding: '10px 0', textAlign: 'center', borderRadius: 8, background: ch ? 'var(--lime)' : act ? 'color-mix(in srgb, var(--ac) 35%, transparent)' : 'rgba(255,255,255,.05)', color: ch ? '#0b0b0c' : '#d4d4d8', outline: s === d0 ? '1px solid #fff' : 'none' }}>
                 <span className="m">{dn(d)}</span>
               </div>; })}
           </div>
         </div>
       </section>
-      <section className="bi" style={{ animationDelay: '450ms' }}>
+      <section className="bi" style={{ animationDelay: '460ms' }}>
         <div className="label">{t('badges')} · <Roll value={got} />/{b.length}</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 13 }}>
-          {b.map(([n, d, ok]) => (
-            <div key={n.en} className="card" style={{ display: 'flex', gap: 13, alignItems: 'center', opacity: ok ? 1 : 0.45 }}>
+        <div className="cards sm stag">
+          {b.map(([n, d, ok], i) => (
+            <div key={n.en} className="card" style={{ display: 'flex', gap: 13, alignItems: 'center', opacity: ok ? 1 : 0.45, '--i': i }}>
               <span className={'chk' + (ok ? ' on' : '')}>{ok && <Check />}</span>
               <span><span style={{ display: 'block', fontWeight: 600 }}>{L(n)}</span><span className="m mute">{L(d)}</span></span>
             </div>
