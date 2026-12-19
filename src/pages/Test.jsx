@@ -27,7 +27,7 @@ export default function Test({ id }) {
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState([]); // { ok, given }
   if (!t && status === 'loading') return <div className="page"><h1 className="h-l">{tr('loading')}</h1></div>;
-  if (!t) return <NotFound href="#tests" label={tr('tests')} />;
+  if (!t) return <NotFound href="#practise" label={tr('practise')} />;
   const Q = t.questions, done = i >= Q.length;
   const score = answers.filter((a) => a && a.ok).length;
   const cur = Q[i];
@@ -52,7 +52,7 @@ export default function Test({ id }) {
       {!done ? (
         <div key={i + '-' + run} className="bi" style={{ display: 'flex', flexDirection: 'column', gap: 44, animationDuration: '600ms' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
-            <span className="m mute"><a href="#tests" className="back-link">← {L(t.title)}</a> · {pad(i + 1)}/{pad(Q.length)} · {cur.type === 'keys' ? tr('pressKeys') : cur.type === 'order' ? tr('putInOrder') : tr('pickAnswer')}</span>
+            <span className="m mute"><a href="#practise" className="back-link">← {L(t.title)}</a> · {pad(i + 1)}/{pad(Q.length)} · {cur.type === 'keys' ? tr('pressKeys') : cur.type === 'order' ? tr('putInOrder') : tr('pickAnswer')}</span>
             <h1 className="h-l">{L(cur.q)}</h1>
           </div>
           {cur.type === 'choice' && <Choice q={cur} answered={answers[i]} onAnswer={answer} />}
@@ -165,7 +165,7 @@ function Result({ t, score, total, answers, restart }) {
       <div style={{ display: 'flex', gap: 13, flexWrap: 'wrap' }}>
         <button className="btn" onClick={restart}>{tr('retry')} <Arrow /></button>
         {t.lesson && <a className="btn ghost" href={'#lesson-' + t.lesson}>{tr('repeatLesson')}</a>}
-        <a className="btn ghost" href="#tests">{tr('moreTests')}</a>
+        <a className="btn ghost" href="#practise">{tr('moreTests')}</a>
       </div>
     </div>
   );

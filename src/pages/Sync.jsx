@@ -3,12 +3,12 @@ import QRCode from 'qrcode';
 import { t } from '../lib/i18n.jsx';
 import { useProgress } from '../lib/store.jsx';
 import { packProgress, unpackProgress, syncLink, mergeProgress, makeBackup, readBackup } from '../lib/sync.js';
-import { PageHead, Upload } from '../components/ui.jsx';
+import { Upload } from '../components/ui.jsx';
 
 const QR_MAX = 2200; // a link longer than this makes a QR code too dense to scan
 
 // Move progress between PC and phone without an account.
-export default function Sync({ id }) {
+export function SyncPanel({ id }) {
   const { p, change, status } = useProgress();
   const [link, setLink] = useState('');
   const [qr, setQr] = useState('');
@@ -26,7 +26,7 @@ export default function Sync({ id }) {
       const l = syncLink(code);
       if (!alive) return;
       setLink(l);
-      setQr(l.length <= QR_MAX ? await QRCode.toString(l, { type: 'svg', margin: 1, errorCorrectionLevel: 'L', color: { dark: '#0b0b0c', light: '#f4f4f5' } }) : '');
+      setQr(l.length <= QR_MAX ? await QRCode.toString(l, { type: 'svg', margin: 1, errorCorrectionLevel: 'L', color: { dark: '#0b0b0c', light: '#ffffff' } }) : '');
     });
     return () => { alive = false; };
   }, [p, status]);
@@ -44,7 +44,7 @@ export default function Sync({ id }) {
       Object.keys(d).forEach((k) => delete d[k]); Object.assign(d, next);
     });
     setIncoming(null); setMsg(mode === 'replace' ? t('syncReplaced') : t('syncMerged'));
-    history.replaceState(null, '', '#sync');
+    history.replaceState(null, '', '#settings');
   };
   const tryPaste = async () => {
     try { setIncoming(await unpackProgress(paste)); setMsg(''); } catch { setMsg(t('syncBad')); }
@@ -73,8 +73,7 @@ export default function Sync({ id }) {
 
   const n = (o) => Object.keys(o || {}).length;
   return (
-    <div className="page">
-      <PageHead title={t('syncTitle')} sub={t('syncSub')} />
+    <div className="sync-panel">
       {msg && <p className="sync-msg bi" role="status">{msg}</p>}
       {incoming && (
         <section className="card sync-in bi" role="dialog" aria-label={t('syncFound')}>
@@ -83,7 +82,7 @@ export default function Sync({ id }) {
           <div className="trow">
             <button className="btn sm vi" onClick={() => apply('merge')}>{t('syncMerge')}</button>
             <button className="btn sm ghost" onClick={() => apply('replace')}>{t('syncReplace')}</button>
-            <button className="btn sm ghost" onClick={() => { setIncoming(null); history.replaceState(null, '', '#sync'); }}>{t('cancel')}</button>
+            <button className="btn sm ghost" onClick={() => { setIncoming(null); history.replaceState(null, '', '#settings'); }}>{t('cancel')}</button>
           </div>
           <small className="mute">{t('syncMergeInfo')}</small>
         </section>
@@ -103,7 +102,7 @@ export default function Sync({ id }) {
           <div className="label">2 · {t('syncGet')}</div>
           <p className="mute">{t('syncGetInfo')}</p>
           <form className="ktype" onSubmit={(e) => { e.preventDefault(); tryPaste(); }}>
-            <input className="input m" value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={t('syncPaste')} aria-label={t('syncPaste')} autoCapitalize="off" autoCorrect="off" spellCheck="false" />
+            <input className="input" value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={t('syncPaste')} aria-label={t('syncPaste')} autoCapitalize="off" autoCorrect="off" spellCheck="false" />
             <button className="btn sm vi" disabled={!paste.trim()}>{t('syncLoad')}</button>
           </form>
         </section>

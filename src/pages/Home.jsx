@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFiles, addFile, updateFile, bpmLabel, fmtSize } from '../lib/files.js';
 import { usePlayer } from '../lib/player.jsx';
-import { exportPortfolio } from '../lib/exportPortfolio.js';
+import PortfolioEditor from '../components/PortfolioEditor.jsx';
 import { t } from '../lib/i18n.jsx';
 import { Waveform } from '../components/fx.jsx';
 import Icon from '../components/Icon.jsx';
@@ -46,6 +46,7 @@ export default function Home() {
   const [view, setView] = useState(null);
   const [busy, setBusy] = useState(0);
   const [drop, setDrop] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [size, setSize] = useState(() => [window.innerWidth, window.innerHeight]);
   const stage = useRef(null);
   const nav = useRef({});
@@ -186,7 +187,7 @@ export default function Home() {
           <label className="btn icon" title={t('pfAdd')} aria-label={t('pfAdd')}>
             {busy ? <span className="loader" /> : <Icon name="plus" size={19} />}{picker}
           </label>
-          {hasItems && <button className="btn icon" title={t('pfExport')} aria-label={t('pfExport')} onClick={() => exportPortfolio(items)}><Icon name="share" size={18} /></button>}
+          {hasItems && <button className="btn icon" title={t('pfExport')} aria-label={t('pfExport')} onClick={() => setEditing(true)}><Icon name="edit" size={18} /></button>}
         </div>
       </div>
 
@@ -211,6 +212,7 @@ export default function Home() {
       {hasItems && <div className="pf-fade" aria-hidden="true" />}
       {drop && <div className="pf-drop" aria-hidden="true"><Icon name="upload" size={34} /><b>{t('pfAdd')}</b></div>}
       {viewing && <Viewer f={viewing} list={visual} onClose={() => setView(null)} onGo={setView} />}
+      {editing && <PortfolioEditor files={items} onClose={() => setEditing(false)} />}
     </div>
   );
 }

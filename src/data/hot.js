@@ -1,5 +1,6 @@
 // "Hot right now": questions about what's new and trending around the three apps.
 // Written in December 2026; trends move fast, so each one says what it's about.
+import { MORE_HOT } from './hot-more.js';
 const T = (en, sk) => ({ en, sk });
 
 export const HOT_ASOF = '2026-12';
@@ -130,3 +131,4 @@ export const HOT = [
     why: T('H.264 plays everywhere and uploads fast. Keep a ProRes master for yourself; check size with the Export size tool.', 'H.264 hrá všade a rýchlo sa nahráva. Pre seba si nechaj ProRes master; veľkosť over nástrojom Veľkosť exportu.')
   }
 ];
+HOT.push(...MORE_HOT);

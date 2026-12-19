@@ -1,5 +1,5 @@
 import { NotFound } from '../components/fx.jsx';
-import { content, findLesson, ytUrl } from '../data/index.js';
+import { content, findLesson, ytUrl, keysOf } from '../data/index.js';
 import { useProgress, useOS } from '../lib/store.jsx';
 import { DEMOS } from '../components/Demos.jsx';
 import { t, L, word } from '../lib/i18n.jsx';
@@ -10,7 +10,7 @@ export default function Lesson({ id }) {
   const [os] = useOS();
   const { item: l, app } = findLesson(id);
   useAccent(app);
-  if (!l) return <NotFound href="#lessons" label={t('lessons')} />;
+  if (!l) return <NotFound href="#learn" label={t('lessons')} />;
   const c = content(app);
   const st = p.lessons[l.id] || { steps: [], done: false };
   const steps = l.steps.map((_, i) => !!(st.steps && st.steps[i]));
@@ -19,6 +19,13 @@ export default function Lesson({ id }) {
   const idx = c.lessons.findIndex((x) => x.id === l.id);
   const nextL = c.lessons[idx + 1];
   const test = c.tests.find((x) => x.id === l.test), ex = c.exercises.find((x) => x.id === l.exercise);
+  // shortcuts used in this lesson, named from the program's shortcut list where possible
+  const pickKeys = (k) => (k.includes('|') ? k.split('|')[os === 'mac' ? 1 : 0] : k);
+  const used = [...new Map(l.steps.filter((s) => s.k).map((s) => {
+    const k = pickKeys(s.k);
+    const sc = c.shortcuts.find((x) => keysOf(x, os) === k);
+    return [k, { k, name: sc ? L(sc.a) : L(s.t) }];
+  })).values()];
 
   const toggle = (i) => change((d) => {
     const prev = d.lessons[l.id] || { steps: [], done: false };
@@ -32,7 +39,7 @@ export default function Lesson({ id }) {
     <div className="page">
       <header className="phead">
         <div className="g1" aria-hidden="true"><i /></div><div className="aurora" aria-hidden="true" />
-        <a href="#lessons" className="m mute back-link">← {t('lessons')} · {pad(idx + 1)}/{pad(c.lessons.length)}</a>
+        <a href="#learn" className="m mute back-link">← {t('lessons')} · {pad(idx + 1)}/{pad(c.lessons.length)}</a>
         <h1 className="h-xl"><Rise text={L(l.title)} /></h1>
         <p className="sub bi" style={{ animationDelay: '300ms' }}>{L(l.intro)}</p>
         <div className="stats bi" style={{ animationDelay: '400ms' }}>
@@ -62,17 +69,24 @@ export default function Lesson({ id }) {
             {test && <a className="btn ghost" href={'#test-' + test.id}>{t('test')} <Arrow /></a>}
             {ex && <a className="btn ghost" href={'#exercise-' + ex.id}>{t('exercise')} <Arrow /></a>}
           </div>
-          <ul className="tips">{l.tips.map((x, i) => <li key={i}>{L(x)}</li>)}</ul>
+          <ul className="tips">{(l.tips || []).map((x, i) => <li key={i}>{L(x)}</li>)}</ul>
         </section>
 
         <aside style={{ display: 'flex', flexDirection: 'column', gap: 34 }}>
           {Demo && <div className="card"><div className="label">{t('tryIt')}</div><Demo lesson={l} /></div>}
+          {used.length > 0 && (
+            <div className="card lesson-keys">
+              <div className="label">{t('lessonKeys')}</div>
+              {used.map((u) => <div key={u.k} className="lk-row"><span className="grow">{u.name}</span><Caps keys={u.k} /></div>)}
+              <a className="m vi" href="#shortcuts">{t('cheatSheet')} →</a>
+            </div>
+          )}
           <div>
             <div className="label">{t('videos')}</div>
-            {l.videos.map((v) => (
-              <a key={v.id} className="row hover-row" href={ytUrl(v)} target="_blank" rel="noopener noreferrer" style={{ minHeight: 60 }}>
-                <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style={{ flex: 'none' }}><rect x="1" y="4" width="22" height="16" rx="5" fill="var(--ac)" /><path d="M10 8.5v7l6-3.5z" fill="#0b0b0c" /></svg>
-                <span className="grow"><span className="slide" style={{ display: 'block', fontWeight: 500 }}>{v.t}</span><span className="m mute">{v.by} ↗</span></span>
+            {(l.videos || []).map((v) => (
+              <a key={v.id || v.q} className="row hover-row" href={ytUrl(v)} target="_blank" rel="noopener noreferrer" style={{ minHeight: 60 }}>
+                <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style={{ flex: 'none' }}><rect x="1" y="4" width="22" height="16" rx="5" fill="var(--ac)" /><path d="M10 8.5v7l6-3.5z" fill="var(--on-ac)" /></svg>
+                <span className="grow"><span className="slide" style={{ display: 'block', fontWeight: 500 }}>{v.t}</span><span className="m mute">{v.by || t('ytSearch')} ↗</span></span>
               </a>
             ))}
           </div>

@@ -66,7 +66,7 @@ export default function Exercise({ id }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   useAccent(app);
-  if (!e) return <NotFound href="#exercises" label={t('exercises')} />;
+  if (!e) return <NotFound href="#practise" label={t('practise')} />;
   const st = p.exercises[id] || {};
   const checks = st.checks || [];
   const fb = st.feedback;
@@ -108,7 +108,7 @@ export default function Exercise({ id }) {
     <div className="page">
       <header className="phead">
         <div className="g1" aria-hidden="true"><i /></div><div className="aurora" aria-hidden="true" />
-        <a href="#exercises" className="m mute back-link">← {t('exercises')} · {e.mins} min</a>
+        <a href="#practise" className="m mute back-link">← {t('exercises')} · {e.mins} min</a>
         <h1 className="h-xl"><Rise text={L(e.title)} /></h1>
         <p className="sub bi" style={{ animationDelay: '300ms' }}>{L(e.brief)}</p>
       </header>

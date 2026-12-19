@@ -1,4 +1,5 @@
 // After Effects content. Text is { en, sk }; keys are Windows|Mac where they differ.
+import * as more from './ae-more.js';
 const T = (en, sk) => ({ en, sk });
 
 const G = {
@@ -238,3 +239,8 @@ export const challenges = [
   { t: T('Shortcut sprint', 'Šprint skratiek'), d: T('Pass the shortcut quiz without a mistake.', 'Prejdi kvíz skratiek bez chyby.'), mins: 5, test: 'keys-ae' },
   { t: T('Beating heart', 'Bijúce srdce'), d: T('A heart pulses twice, rests, three times over.', 'Srdce dvakrát pulzne a oddýchne, trikrát.'), mins: 15, lesson: 'keyframy' }
 ];
+
+// second wave: new lessons and goal tags (see ae-more.js)
+lessons.push(...more.lessons); shortcuts.push(...more.shortcuts); tests.push(...more.tests);
+exercises.push(...more.exercises); challenges.push(...more.challenges);
+for (const x of [...lessons, ...tests, ...exercises]) if (!x.goals && more.TAGS[x.id]) x.goals = more.TAGS[x.id];

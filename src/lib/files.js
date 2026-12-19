@@ -90,7 +90,7 @@ async function thumbOf(blob, kind) {
   return null;
 }
 
-export async function addFile(file, { source = 'library', app = null, name, tags = [] } = {}) {
+export async function addFile(file, { source = 'library', app = null, name, tags = [], board = null } = {}) {
   const nm = name || file.name || 'file';
   const kind = kindOf(nm, file.type);
   const th = await thumbOf(file, kind);
@@ -98,7 +98,7 @@ export async function addFile(file, { source = 'library', app = null, name, tags
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
     name: nm, kind, mime: file.type || '', size: file.size, blob: file, created: Date.now(), source, app,
     thumb: th && th.thumb ? th.thumb : th, duration: th && th.duration ? th.duration : null,
-    bpm: th && th.bpm ? th.bpm : null, key: th && th.key ? th.key : null, tags
+    bpm: th && th.bpm ? th.bpm : null, key: th && th.key ? th.key : null, tags, board
   };
   await tx('readwrite', (s) => s.put(rec));
   notify();
@@ -127,11 +127,11 @@ export async function updateFile(id, patch) {
   Object.assign(r, typeof patch === 'function' ? patch(r) : patch); await tx('readwrite', (s) => s.put(r)); notify();
 }
 // Moodboard pieces that are not files: a sticky note or a colour swatch.
-export async function addPiece(kind, { text = '', color = '#8b5cf6', tags = [] } = {}) {
+export async function addPiece(kind, { text = '', color = '#8b5cf6', tags = [], board = null } = {}) {
   const rec = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
     name: kind === 'color' ? color : (text || 'Note').slice(0, 40), kind, text, color, tags,
-    mime: '', size: 0, blob: null, created: Date.now(), source: 'board', app: null, thumb: null
+    mime: '', size: 0, blob: null, created: Date.now(), source: 'board', app: null, thumb: null, board
   };
   await tx('readwrite', (s) => s.put(rec)); notify();
   return rec;
@@ -144,14 +144,15 @@ export async function renameFile(id, name) {
 }
 
 // Live list for React; object URLs are made per list and freed on change.
-export function useFiles() {
+// Things saved only to a moodboard (board set) stay out of the library unless asked for.
+export function useFiles({ withBoard = false } = {}) {
   const [files, setFiles] = useState(null);
   useEffect(() => {
     let alive = true, urls = [];
     const load = () => listFiles().then((all) => {
       if (!alive) return;
       urls.forEach((u) => URL.revokeObjectURL(u)); urls = [];
-      setFiles(all.map((f) => {
+      setFiles(all.filter((f) => withBoard || !f.board).map((f) => {
         const thumbUrl = f.thumb ? URL.createObjectURL(f.thumb) : null;
         if (thumbUrl) urls.push(thumbUrl);
         return { ...f, thumbUrl };
@@ -159,7 +160,7 @@ export function useFiles() {
     });
     load(); subs.add(load);
     return () => { alive = false; subs.delete(load); urls.forEach((u) => URL.revokeObjectURL(u)); };
-  }, []);
+  }, [withBoard]);
   return files;
 }
 

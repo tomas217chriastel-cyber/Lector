@@ -1,4 +1,5 @@
 // Premiere Pro content. Text is { en, sk }.
+import * as more from './pr-more.js';
 const T = (en, sk) => ({ en, sk });
 
 const G = { file: T('Project', 'Projekt'), tools: T('Tools', 'Nástroje'), play: T('Playback', 'Prehrávanie'), edit: T('Editing', 'Strih') };
@@ -212,3 +213,8 @@ export const challenges = [
   { t: T('Shortcut sprint', 'Šprint skratiek'), d: T('Pass the shortcut quiz without a mistake.', 'Prejdi kvíz skratiek bez chyby.'), mins: 5, test: 'keys-pr' },
   { t: T('Speed ramp', 'Zmena rýchlosti'), d: T('Make one clip 50 % slower with Ctrl + R.', 'Jeden klip spomaľ na 50 % cez Ctrl + R.'), mins: 10, lesson: 'pr-trim' }
 ];
+
+// second wave: new lessons and goal tags (see pr-more.js)
+lessons.push(...more.lessons); shortcuts.push(...more.shortcuts); tests.push(...more.tests);
+exercises.push(...more.exercises); challenges.push(...more.challenges);
+for (const x of [...lessons, ...tests, ...exercises]) if (!x.goals && more.TAGS[x.id]) x.goals = more.TAGS[x.id];

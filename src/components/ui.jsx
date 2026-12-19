@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { capsOf, APPS, appName } from '../data/index.js';
 import { keyName, t, getLang } from '../lib/i18n.jsx';
 import { useApp } from '../lib/store.jsx';
@@ -143,3 +144,6 @@ export function useAccent(app) {
 }
 
 export const pad = (n) => String(n).padStart(2, '0');
+
+// Dialogs and the editor render on <body>, above the nav and header.
+export const Portal = ({ children }) => createPortal(children, document.body);

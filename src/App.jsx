@@ -10,23 +10,21 @@ import Home from './pages/Home.jsx';
 import Lessons from './pages/Lessons.jsx';
 import Lesson from './pages/Lesson.jsx';
 import Shortcuts from './pages/Shortcuts.jsx';
-import Tests from './pages/Tests.jsx';
 import Test from './pages/Test.jsx';
-import Exercises from './pages/Exercises.jsx';
 import Exercise from './pages/Exercise.jsx';
 import Mentor from './pages/Mentor.jsx';
 import Library from './pages/Library.jsx';
-import Sync from './pages/Sync.jsx';
-import Challenges from './pages/Challenges.jsx';
 import Quiz from './pages/Quiz.jsx';
+import Practise from './pages/Practise.jsx';
+import Boards from './pages/Boards.jsx';
 import ToolsPage from './pages/ToolsPage.jsx';
 import Settings from './pages/Settings.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 
 const PAGES = {
-  home: Home, learn: Lessons, lessons: Lessons, lesson: Lesson, shortcuts: Shortcuts, mentor: Mentor,
-  practise: Tests, tests: Tests, test: Test, exercises: Exercises, exercise: Exercise, challenges: Challenges, quiz: Quiz,
-  tools: ToolsPage, library: Library, settings: Settings, sync: Sync, programs: Lessons
+  home: Home, learn: Lessons, lessons: Lessons, programs: Lessons, lesson: Lesson, shortcuts: Shortcuts, mentor: Mentor,
+  practise: Practise, tests: Practise, exercises: Practise, challenges: Practise, test: Test, exercise: Exercise, quiz: Quiz,
+  library: Library, boards: Boards, board: Boards, tools: ToolsPage, settings: Settings, sync: Settings
 };
 
 export default function App() {
