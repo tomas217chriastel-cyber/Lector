@@ -133,8 +133,78 @@ function lsSave(data) {
   try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch { /* storage may be blocked */ }
 }
 
-// Returns { load(): Promise<data|null>, save(data), where: 'account'|'browser' }
+// ---------- Multiflow ----------
+// Opened inside Multiflow (on the PC or its online version), progress is saved through Multiflow,
+// so every device signed in to the same Multiflow account has the same progress.
+const MF_ORIGINS = ['http://localhost:5317', 'http://127.0.0.1:5317', 'https://tomas217chriastel-cyber.github.io'];
+let mfReady = null;
+function multiflow() {
+  if (mfReady) return mfReady;
+  mfReady = new Promise((resolve) => {
+    let inFrame;
+    try { inFrame = window.parent !== window; } catch { inFrame = true; }
+    if (!inFrame) return resolve(null);
+    let origin = null, seq = 0;
+    const pending = new Map(), subs = new Set();
+    const ask = (m) => new Promise((ok, no) => {
+      const id = 'l' + (++seq);
+      pending.set(id, { ok, no });
+      window.parent.postMessage({ ...m, id }, origin);
+      setTimeout(() => { if (pending.delete(id)) no(new Error('Multiflow did not answer')); }, 20000);
+    });
+    const done = setTimeout(() => resolve(null), 1500);
+    window.addEventListener('message', (e) => {
+      if (e.source !== window.parent || !MF_ORIGINS.includes(e.origin) || !e.data || typeof e.data !== 'object') return;
+      const d = e.data;
+      if (d.type === 'mf:session' && d.v === 1) {
+        if (origin) return;
+        origin = e.origin;
+        clearTimeout(done);
+        document.documentElement.classList.add('in-multiflow');
+        resolve(d.data ? { profile: d.profile || {}, ask, onChange: (fn) => subs.add(fn) } : null);
+      } else if (['mf:data:value', 'mf:data:ok', 'mf:data:error'].includes(d.type)) {
+        const p = pending.get(d.id);
+        if (p) { pending.delete(d.id); d.type === 'mf:data:error' ? p.no(new Error(d.error)) : p.ok(d); }
+      } else if (d.type === 'mf:data:changed') subs.forEach((fn) => fn(d.keys || []));
+    });
+    MF_ORIGINS.forEach((o) => { try { window.parent.postMessage({ type: 'mf:hello' }, o); } catch { /* not that origin */ } });
+  });
+  return mfReady;
+}
+const MF_KEY = 'progress';
+const stamp = (x) => (x && +x.savedAt) || 0;
+function mfStore(mf) {
+  let writing = Promise.resolve();
+  const read = async () => {
+    const r = await mf.ask({ type: 'mf:data:get', key: MF_KEY });
+    try { return r.d ? JSON.parse(r.d) : null; } catch { return null; }
+  };
+  return {
+    where: 'multiflow',
+    // the newer copy wins: this browser's or the one saved through Multiflow
+    load: async () => {
+      const here = lsLoad();
+      let there;
+      try { there = await read(); } catch { return here; }
+      if (here && stamp(here) > stamp(there)) { writing = mf.ask({ type: 'mf:data:set', key: MF_KEY, d: JSON.stringify(here) }).catch(() => {}); return here; }
+      if (there) lsSave(there);
+      return there || here;
+    },
+    save: (data) => {
+      const out = { ...data, savedAt: Date.now() };
+      lsSave(out);
+      writing = writing.then(() => mf.ask({ type: 'mf:data:set', key: MF_KEY, d: JSON.stringify(out) })).catch(() => {});
+      return writing;
+    },
+    // another device saved: fn(data)
+    onRemote: (fn) => mf.onChange(async (keys) => { if (keys.includes(MF_KEY)) { const d = await read().catch(() => null); if (d) { lsSave(d); fn(d); } } })
+  };
+}
+
+// Returns { load(): Promise<data|null>, save(data), where: 'multiflow'|'account'|'browser', onRemote? }
 export async function progressStore() {
+  const mf = await multiflow();
+  if (mf) return mfStore(mf);
   const { db, user } = capabilities();
   const [d, u] = await Promise.all([db, user]);
   let id = null;

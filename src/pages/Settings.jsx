@@ -67,7 +67,7 @@ export default function Settings({ id, page }) {
   useEffect(() => { if (page === 'sync' && syncRef.current) syncRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, [page]);
   return (
     <div className="page settings" style={{ maxWidth: 960 }}>
-      <PageHead title={t('settings')} sub={where === 'account' ? t('savedAccount') : t('savedBrowser')} />
+      <PageHead title={t('settings')} sub={where === 'multiflow' ? t('savedMultiflow') : where === 'account' ? t('savedAccount') : t('savedBrowser')} />
       <section className="card set-card bi" style={{ animationDelay: '300ms' }}>
         <div className="label">{t('appearance')}</div>
         <Row title={t('theme')} desc={t('themeInfo')}>
