@@ -1,14 +1,14 @@
 import { NotFound } from '../components/fx.jsx';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { findExercise, findLesson, appName } from '../data/index.js';
-import { useProgress, useApp } from '../lib/store.jsx';
+import { useProgress } from '../lib/store.jsx';
 import { askClaudeJSON, claudeErrorText } from '../lib/platform.js';
 import { fmtT } from '../lib/frames.js';
 import { t, L, getLang } from '../lib/i18n.jsx';
 import FrameStrip from '../components/FrameStrip.jsx';
 import AudioStrip from '../components/AudioStrip.jsx';
 import { addFile } from '../lib/files.js';
-import { Rise, Arrow, Spark, Check, pad } from '../components/ui.jsx';
+import { useAccent, Rise, Arrow, Spark, Check, pad } from '../components/ui.jsx';
 
 const VERDICT = { done: ['vDone', 'lime'], almost: ['vAlmost', 'amber'], redo: ['vRedo', 'coral'] };
 
@@ -58,7 +58,6 @@ ${video.image ? '' : 'You only see still frames, so say motion is estimated.'}`;
 export default function Exercise({ id }) {
   const { item: e, app } = findExercise(id);
   const { p, change } = useProgress();
-  const [cur, setApp] = useApp();
   const [video, setVideoRaw] = useState(null);
   // Every upload is kept in the learner's library.
   const setVideo = (v) => { setVideoRaw(v); if (v && v.file) addFile(v.file, { source: 'exercise', app }).catch(() => {}); };
@@ -66,7 +65,7 @@ export default function Exercise({ id }) {
   const [seek, setSeek] = useState(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  useEffect(() => { if (app && app !== cur) setApp(app); }, [app]); // eslint-disable-line react-hooks/exhaustive-deps
+  useAccent(app);
   if (!e) return <NotFound href="#exercises" label={t('exercises')} />;
   const st = p.exercises[id] || {};
   const checks = st.checks || [];
@@ -108,12 +107,13 @@ export default function Exercise({ id }) {
   return (
     <div className="page">
       <header className="phead">
-        <a href="#exercises" className="m mute" style={{ textDecoration: 'none' }}>← {t('exercises')} · {e.mins} min</a>
+        <div className="g1" aria-hidden="true"><i /></div><div className="aurora" aria-hidden="true" />
+        <a href="#exercises" className="m mute back-link">← {t('exercises')} · {e.mins} min</a>
         <h1 className="h-xl"><Rise text={L(e.title)} /></h1>
         <p className="sub bi" style={{ animationDelay: '300ms' }}>{L(e.brief)}</p>
       </header>
 
-      <section className="split even bi" style={{ animationDelay: '400ms' }}>
+      <section className="fib even bi" style={{ animationDelay: '400ms' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 21 }}>
           <div>
             <div className="label">{t('tips')}</div>

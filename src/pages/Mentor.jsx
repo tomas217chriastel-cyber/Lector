@@ -1,4 +1,3 @@
-import { Ascii } from '../components/fx.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { useProgress, useApp } from '../lib/store.jsx';
 import { askClaude, claudeAvailable, claudeErrorText } from '../lib/platform.js';
@@ -6,14 +5,16 @@ import { appName } from '../data/index.js';
 import { t, getLang, word } from '../lib/i18n.jsx';
 import FrameStrip from '../components/FrameStrip.jsx';
 import { PageHead, Send, Spark } from '../components/ui.jsx';
+import { learnTabs } from '../lib/sections.js';
 
 const STARTERS = {
   ae: [['How do I make smooth motion?', 'Ako spravím plynulý pohyb?'], ['What is the anchor point?', 'Čo je anchor point?'], ['Why does my animation stutter?', 'Prečo mi animácia trhá?']],
   pr: [['How do I cut on the beat?', 'Ako strihať na rytmus?'], ['What is Ripple Delete?', 'Čo je Ripple Delete?'], ['Best export settings?', 'Najlepšie nastavenia exportu?']],
+  all: [['How do I make smooth motion?', 'Ako spravím plynulý pohyb?'], ['How do I cut on the beat?', 'Ako strihať na rytmus?'], ['How do I make my first beat?', 'Ako spravím prvý beat?']],
   fl: [['How do I make my first beat?', 'Ako spravím prvý beat?'], ['What does quantize do?', 'Čo robí kvantizácia?'], ['Why is my mix distorting?', 'Prečo mi mix skresľuje?']]
 };
 
-export default function Mentor() {
+export default function Mentor({ page }) {
   const { p, change } = useProgress();
   const [app] = useApp();
   const [ok, setOk] = useState(null);
@@ -38,7 +39,8 @@ export default function Mentor() {
     const hist = [...p.chat, userMsg].slice(-12).map((m) => ({ role: m.role, content: m.content }));
     while (hist.length && hist[0].role !== 'user') hist.shift();
     const last = hist[hist.length - 1];
-    const system = `You are a friendly mentor for a complete beginner in ${appName(app)}. Answer in ${sk ? 'Slovak' : 'English'}, short and concrete: steps, panel names and shortcuts (Windows and Mac). If I send frames or a screenshot, say what works and what to fix and how. No grades.`;
+    const progName = app === 'all' ? 'After Effects, Premiere Pro and FL Studio' : appName(app);
+    const system = `You are a friendly mentor for a complete beginner in ${progName}. Answer in ${sk ? 'Slovak' : 'English'}, short and concrete: steps, panel names and shortcuts (Windows and Mac). If I send frames or a screenshot, say what works and what to fix and how. No grades.`;
     last.content = system + (withFrames ? `\n\n[${video.frames.length} image(s) attached from ${video.name}${video.image ? '' : ', ' + video.duration.toFixed(1) + ' s, at ' + video.frames.map((f) => f.t.toFixed(1)).join(', ') + ' s'}]` : '') + '\n\nQuestion: ' + q;
     setLive('');
     abort.current = new AbortController();
@@ -52,8 +54,8 @@ export default function Mentor() {
 
   return (
     <div className="page">
-      <PageHead title={t('mentor')} app={true} />
-      <section className="split bi" style={{ animationDelay: '350ms' }}>
+      <PageHead title={t('learn')} sub={t('learnSub')} tabs={learnTabs(page)} picker />
+      <section className="fib bi" style={{ animationDelay: '360ms' }}>
         <div className="card" style={{ display: 'flex', flexDirection: 'column', minHeight: 520 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 13 }}>
             <span className="m mute"><Spark size={14} /> Claude</span>
@@ -72,7 +74,7 @@ export default function Mentor() {
                 {m.content}{m.frames ? <div className="m mute" style={{ marginTop: 5 }}>+ {m.frames} {word(m.frames, 'frame')}</div> : null}
               </div>
             ))}
-            {live !== null && <div className="bubble-ai">{live || <Ascii w={24} h={10} size={6} className="ascii-sm" label={t('loading')} />}</div>}
+            {live !== null && <div className="bubble-ai">{live || <span className="shimmer-line" role="status" aria-label={t('loading')} />}</div>}
             <div ref={end} />
           </div>
           {err && <div className="coral" role="alert" style={{ padding: '8px 0' }}>{err}</div>}

@@ -1,17 +1,15 @@
 import { NotFound } from '../components/fx.jsx';
 import { content, findLesson, ytUrl } from '../data/index.js';
-import { useProgress, useOS, useApp } from '../lib/store.jsx';
+import { useProgress, useOS } from '../lib/store.jsx';
 import { DEMOS } from '../components/Demos.jsx';
 import { t, L, word } from '../lib/i18n.jsx';
-import { Rise, Arrow, Check, Caps, Roll, pad } from '../components/ui.jsx';
-import { useEffect } from 'react';
+import { useAccent, Rise, Arrow, Check, Caps, Roll, pad } from '../components/ui.jsx';
 
 export default function Lesson({ id }) {
   const { p, change } = useProgress();
   const [os] = useOS();
-  const [cur, setApp] = useApp();
   const { item: l, app } = findLesson(id);
-  useEffect(() => { if (app && app !== cur) setApp(app); }, [app]); // eslint-disable-line react-hooks/exhaustive-deps
+  useAccent(app);
   if (!l) return <NotFound href="#lessons" label={t('lessons')} />;
   const c = content(app);
   const st = p.lessons[l.id] || { steps: [], done: false };
@@ -33,26 +31,27 @@ export default function Lesson({ id }) {
   return (
     <div className="page">
       <header className="phead">
-        <a href="#lessons" className="m mute bi" style={{ textDecoration: 'none' }}>← {t('lessons')} · {pad(idx + 1)}/{pad(c.lessons.length)}</a>
+        <div className="g1" aria-hidden="true"><i /></div><div className="aurora" aria-hidden="true" />
+        <a href="#lessons" className="m mute back-link">← {t('lessons')} · {pad(idx + 1)}/{pad(c.lessons.length)}</a>
         <h1 className="h-xl"><Rise text={L(l.title)} /></h1>
         <p className="sub bi" style={{ animationDelay: '300ms' }}>{L(l.intro)}</p>
         <div className="stats bi" style={{ animationDelay: '400ms' }}>
           <div className="stat"><b><Roll value={l.mins} /></b><span>min</span></div>
           <div className="stat"><b><Roll value={l.steps.length} /></b><span>{word(l.steps.length, 'step')}</span></div>
-          <div className="stat"><b style={{ color: st.done ? 'var(--lime)' : 'var(--vi)' }}><Roll value={Math.round((n / l.steps.length) * 100)} />%</b><span>{t('done').toLowerCase()}</span></div>
+          <div className="stat"><b className={st.done ? 'lime' : 'vi'}><Roll value={Math.round((n / l.steps.length) * 100)} />%</b><span>{t('done').toLowerCase()}</span></div>
         </div>
       </header>
 
-      <div className="split bi" style={{ animationDelay: '500ms' }}>
+      <div className="fib bi" style={{ animationDelay: '460ms' }}>
         <section aria-label={word(2, 'step')}>
           <div className="bar"><i style={{ width: (n / l.steps.length) * 100 + '%' }} /></div>
           {l.steps.map((s, i) => {
             const keys = s.k ? (s.k.includes('|') ? s.k.split('|')[os === 'mac' ? 1 : 0] : s.k) : null;
             return (
               <button key={i} className="row hover-row" aria-pressed={steps[i]} onClick={() => toggle(i)}
-                style={{ width: '100%', minHeight: 72, border: 0, borderBottom: '1px solid rgba(255,255,255,.06)', background: 'transparent', textAlign: 'left', cursor: 'pointer', flexWrap: 'wrap', padding: '10px 13px' }}>
+                style={{ minHeight: 72, flexWrap: 'wrap', padding: '10px 13px' }}>
                 <span className={'chk' + (steps[i] ? ' on' : '')}><Check /></span>
-                <span className="grow slide" style={{ fontSize: 17, lineHeight: 1.35, color: steps[i] ? '#71717a' : '#fff' }}>{L(s.t)}</span>
+                <span className={'grow slide' + (steps[i] ? ' mute' : '')} style={{ fontSize: 17, lineHeight: 1.35 }}>{L(s.t)}</span>
                 {keys && <Caps keys={keys} />}
               </button>
             );
@@ -72,7 +71,7 @@ export default function Lesson({ id }) {
             <div className="label">{t('videos')}</div>
             {l.videos.map((v) => (
               <a key={v.id} className="row hover-row" href={ytUrl(v)} target="_blank" rel="noopener noreferrer" style={{ minHeight: 60 }}>
-                <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style={{ flex: 'none' }}><rect x="1" y="4" width="22" height="16" rx="5" fill="var(--vi)" /><path d="M10 8.5v7l6-3.5z" fill="#0b0b0c" /></svg>
+                <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" style={{ flex: 'none' }}><rect x="1" y="4" width="22" height="16" rx="5" fill="var(--ac)" /><path d="M10 8.5v7l6-3.5z" fill="#0b0b0c" /></svg>
                 <span className="grow"><span className="slide" style={{ display: 'block', fontWeight: 500 }}>{v.t}</span><span className="m mute">{v.by} ↗</span></span>
               </a>
             ))}

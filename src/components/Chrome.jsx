@@ -1,38 +1,21 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Logo } from './ui.jsx';
+import Icon from './Icon.jsx';
 import { t, useLang, getLang } from '../lib/i18n.jsx';
-import { useApp } from '../lib/store.jsx';
-import { APPS, appName } from '../data/index.js';
-import { startDitherFx, fire } from '../lib/ditherfx.js';
 import { useInstall } from '../lib/install.js';
+import { SECTIONS, sectionOf } from '../lib/sections.js';
 
-// Two levels: the dashboard nav (Dashboard + the chosen program) and,
-// inside a program, its own sections.
-const APP_PAGES = ['lessons', 'lesson', 'shortcuts', 'tests', 'test', 'exercises', 'exercise', 'mentor'];
-const APP_NAV = [
-  ['programs', 'programs', ['programs'], true],
-  ['lessons', 'lessons', ['lessons', 'lesson']],
-  ['shortcuts', 'shortcuts', ['shortcuts']],
-  ['tests', 'tests', ['tests', 'test']],
-  ['exercises', 'exercises', ['exercises', 'exercise']],
-  ['mentor', 'ask2', ['mentor']]
-];
-
+// Logo on the left, the menu (settings, sync, language) on the right.
 export function Header() {
   return (
-    <>
-      <div className="hdr-fade" aria-hidden="true" />
-      <header className="hdr">
-        <a className="logo" href="#home" aria-label={'Lector, ' + t('home')}><Logo />Lector</a>
-        <span style={{ flex: 1 }} />
-        <MoreMenu />
-      </header>
-    </>
+    <header className="hdr">
+      <a className="logo" href="#home" aria-label={'Lector, ' + t('portfolio')}><Logo /><span>Lector</span></a>
+      <Menu />
+    </header>
   );
 }
 
-// Library, challenges, settings and the language switch live here.
-function MoreMenu() {
+function Menu() {
   const [open, setOpen] = useState(false);
   const [lang, setLang] = useLang();
   const install = useInstall();
@@ -40,19 +23,21 @@ function MoreMenu() {
   useEffect(() => {
     const close = () => setOpen(false);
     const out = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false); };
-    window.addEventListener('hashchange', close); document.addEventListener('pointerdown', out);
-    return () => { window.removeEventListener('hashchange', close); document.removeEventListener('pointerdown', out); };
+    const esc = (e) => { if (e.key === 'Escape') setOpen(false); };
+    window.addEventListener('hashchange', close); document.addEventListener('pointerdown', out); document.addEventListener('keydown', esc);
+    return () => { window.removeEventListener('hashchange', close); document.removeEventListener('pointerdown', out); document.removeEventListener('keydown', esc); };
   }, []);
   return (
-    <div className="more" ref={box}>
-      <button className="icon-btn sm" aria-expanded={open} aria-label={t('more')} onClick={() => setOpen(!open)}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d={open ? 'M6 6l12 12M18 6L6 18' : 'M4 8h16M4 16h16'} /></svg>
+    <div className="menu" ref={box}>
+      <button className="btn icon" aria-expanded={open} aria-label={t('menu')} onClick={() => setOpen(!open)}>
+        <Icon name={open ? 'close' : 'gear'} size={19} />
       </button>
       {open && (
-        <div className="more-pop glass">
-          <a href="#challenges">{t('challenges')}</a><a href="#sync">{t('syncNav')}</a><a href="#settings">{t('settings')}</a>
-          {install && <button className="more-install" onClick={() => { setOpen(false); install(); }}>{t('installApp')}</button>}
-          <div className="seg2" role="group" aria-label={t('language')}>
+        <div className="menu-pop pill-glass" role="menu">
+          <a href="#settings" role="menuitem"><Icon name="gear" size={17} />{t('settings')}</a>
+          <a href="#sync" role="menuitem"><Icon name="sync" size={17} />{t('syncNav')}</a>
+          {install && <button role="menuitem" onClick={() => { setOpen(false); install(); }}><Icon name="down" size={17} />{t('installApp')}</button>}
+          <div className="menu-lang" role="group" aria-label={t('language')}>
             <button aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button>
             <button aria-pressed={lang === 'sk'} onClick={() => setLang('sk')}>SK</button>
           </div>
@@ -62,80 +47,48 @@ function MoreMenu() {
   );
 }
 
+// N1 frosted rail on the left (desktop) / N4 tab bar with labels (phone). Same markup, CSS decides.
 export function Nav({ page }) {
   const wrap = useRef(null);
   const [ind, setInd] = useState(null);
-  const [hov, setHov] = useState(null);
-  const [app] = useApp();
-  const inApp = APP_PAGES.includes(page);
-  const items = inApp ? APP_NAV : [['home', 'home', ['home', 'challenges', 'settings', 'sync']], ['programs', 'programs', ['programs']], ['library', 'library', ['library']]];
-  const active = items.findIndex((n) => n[2].includes(page));
-  const target = hov == null ? active : hov;
+  const active = sectionOf(page);
   const lang = getLang();
   useLayoutEffect(() => {
-    const el = target >= 0 && wrap.current && wrap.current.querySelectorAll('a')[target];
-    setInd(el ? { left: el.offsetLeft, width: el.offsetWidth } : null);
-  }, [target, page, lang, inApp, app]);
+    const place = () => {
+      const el = active >= 0 && wrap.current && wrap.current.querySelectorAll('a')[active];
+      setInd(el ? { left: el.offsetLeft, top: el.offsetTop, width: el.offsetWidth, height: el.offsetHeight } : null);
+    };
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [active, lang]);
   return (
-    <nav className={'nav' + (inApp ? ' in-app' : '')} ref={wrap} aria-label="Menu" onMouseLeave={() => setHov(null)} key={inApp ? 'app' : 'main'}>
-      {ind && <span className="ind" aria-hidden="true" style={{ left: ind.left, width: ind.width }} />}
-      {items.map(([h, label, , back], i) => (
-        <a key={h} href={'#' + h} className={(i === target ? 'on' : '') + (back ? ' back' : '')} aria-current={i === active ? 'page' : undefined} onMouseEnter={() => setHov(i)}>
-          {back && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>}
-          {back ? <><span className="kb">{APPS.find((x) => x.id === app).short}</span><span className="nl">{appName(app)}</span></> : <span className="nl">{t(label)}</span>}
+    <nav className="nv" ref={wrap} aria-label={t('sections')}>
+      <span className="ind" aria-hidden="true" style={ind || { opacity: 0 }} />
+      {SECTIONS.map(([href, icon, label], i) => (
+        <a key={href} href={'#' + href} className={i === active ? 'on' : ''} aria-current={i === active ? 'page' : undefined} data-tip={t(label)}>
+          <Icon name={icon} size={22} /><span className="nl">{t(label)}</span>
         </a>
       ))}
     </nav>
   );
 }
 
-// Dither grain, dither page dissolve, cursor, and the dither engine (bursts, ripples, trail)
-export function Effects({ routeKey }) {
-  const ring = useRef(null), dot = useRef(null);
-  useEffect(() => startDitherFx(), []);
-  // Liquid glass: the highlight on the nav and menus follows the pointer.
+// Spotlight edge (L5): cards light up along their border where the pointer is.
+export function useSpotlight() {
   useEffect(() => {
+    if (!window.matchMedia('(pointer: fine)').matches) return undefined;
+    let last = null;
     const move = (e) => {
-      const g = e.target.closest && e.target.closest('.nav, .glass');
-      if (!g) return;
-      const r = g.getBoundingClientRect();
-      g.style.setProperty('--gx', (e.clientX - r.left + g.scrollLeft) + 'px');
-      g.style.setProperty('--gy', (e.clientY - r.top) + 'px');
+      const el = e.target.closest && e.target.closest('.card, .spot');
+      if (last && last !== el) last.style.removeProperty('--sx');
+      last = el;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--sx', (e.clientX - r.left) + 'px');
+      el.style.setProperty('--sy', (e.clientY - r.top) + 'px');
     };
     document.addEventListener('pointermove', move, { passive: true });
     return () => document.removeEventListener('pointermove', move);
   }, []);
-  useEffect(() => { fire('dissolve', { dur: 560 }); }, [routeKey]);
-  useEffect(() => {
-    if (!window.matchMedia('(pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    document.documentElement.classList.add('has-cursor');
-    const f = { tx: -99, ty: -99, cx: -99, cy: -99, rx: -99, ry: -99 };
-    const move = (e) => {
-      f.tx = e.clientX; f.ty = e.clientY;
-      const t = e.target.closest ? e.target : null;
-      const r = ring.current;
-      if (r && !document.documentElement.dataset.dragging) {
-        const lab = t && t.closest('[data-cursor]');
-        if (lab) { r.dataset.label = '1'; r.querySelector('b').textContent = lab.getAttribute('data-cursor'); }
-        else { delete r.dataset.label; r.dataset.h = t && t.closest('a,button,input,textarea,label,[role=button]') ? '1' : ''; }
-      }
-    };
-    let raf;
-    const loop = () => {
-      raf = requestAnimationFrame(loop);
-      f.cx += (f.tx - f.cx) * 0.4; f.cy += (f.ty - f.cy) * 0.4; f.rx += (f.tx - f.rx) * 0.14; f.ry += (f.ty - f.ry) * 0.14;
-      if (dot.current) dot.current.style.transform = `translate(${f.cx.toFixed(1)}px,${f.cy.toFixed(1)}px)`;
-      if (ring.current) ring.current.style.transform = `translate(${f.rx.toFixed(1)}px,${f.ry.toFixed(1)}px)`;
-    };
-    window.addEventListener('pointermove', move);
-    loop();
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('pointermove', move); document.documentElement.classList.remove('has-cursor'); };
-  }, []);
-  return (
-    <>
-      <div className="grain" aria-hidden="true" />
-      <div className="cur-ring" ref={ring} aria-hidden="true" style={{ transform: 'translate(-99px,-99px)' }}><i /><b /></div>
-      <div className="cur-dot" ref={dot} aria-hidden="true" style={{ transform: 'translate(-99px,-99px)' }}><i /></div>
-    </>
-  );
 }

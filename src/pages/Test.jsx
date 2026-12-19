@@ -1,4 +1,4 @@
-import { NotFound, DitherText } from '../components/fx.jsx';
+import { NotFound } from '../components/fx.jsx';
 import { useState } from 'react';
 import { findTest } from '../data/index.js';
 import { useProgress, useOS } from '../lib/store.jsx';
@@ -6,7 +6,7 @@ import { t as tr, L, word } from '../lib/i18n.jsx';
 import { comboOf, matches, matchesTyped } from '../lib/keys.js';
 import KeyType, { isTouch } from '../components/KeyType.jsx';
 import { PASS } from '../lib/levels.js';
-import { Arrow, Caps, pad } from '../components/ui.jsx';
+import { Arrow, Caps, Roll, useAccent, pad } from '../components/ui.jsx';
 
 function shuffled(arr, seed) {
   const a = arr.map((x, i) => [x, i]);
@@ -19,7 +19,9 @@ function shuffled(arr, seed) {
 
 export default function Test({ id }) {
   const { p, change, status } = useProgress();
-  const t = id === 'claude' ? p.gen : findTest(id).item;
+  const found = id === 'claude' ? { item: p.gen, app: p.gen && p.gen.app } : findTest(id);
+  const t = found.item;
+  useAccent(found.app);
   const [os] = useOS();
   const [run, setRun] = useState(1);
   const [i, setI] = useState(0);
@@ -45,12 +47,12 @@ export default function Test({ id }) {
   return (
     <div className="page" style={{ maxWidth: 960 }}>
       <div className="tprog" aria-label={answeredN + '/' + Q.length}>
-        {Q.map((_, k) => { const a = answers[k]; return <i key={k} style={{ background: a ? (a.ok ? 'var(--lime)' : 'var(--coral)') : k === i ? '#fff' : 'rgba(255,255,255,.12)' }} />; })}
+        {Q.map((_, k) => { const a = answers[k]; return <i key={k} style={{ background: a ? (a.ok ? 'var(--lime)' : 'var(--coral)') : k === i ? 'var(--ac)' : 'rgba(255,255,255,.12)' }} />; })}
       </div>
       {!done ? (
         <div key={i + '-' + run} className="bi" style={{ display: 'flex', flexDirection: 'column', gap: 44, animationDuration: '600ms' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
-            <span className="m mute"><a href="#tests" style={{ textDecoration: 'none' }}>← {L(t.title)}</a> · {pad(i + 1)}/{pad(Q.length)} · {cur.type === 'keys' ? tr('pressKeys') : cur.type === 'order' ? tr('putInOrder') : tr('pickAnswer')}</span>
+            <span className="m mute"><a href="#tests" className="back-link">← {L(t.title)}</a> · {pad(i + 1)}/{pad(Q.length)} · {cur.type === 'keys' ? tr('pressKeys') : cur.type === 'order' ? tr('putInOrder') : tr('pickAnswer')}</span>
             <h1 className="h-l">{L(cur.q)}</h1>
           </div>
           {cur.type === 'choice' && <Choice q={cur} answered={answers[i]} onAnswer={answer} />}
@@ -58,7 +60,7 @@ export default function Test({ id }) {
           {cur.type === 'order' && <Order q={cur} seed={i * 7 + run} answered={answers[i]} onAnswer={answer} />}
           {answered && (
             <div className="pop" style={{ display: 'flex', flexWrap: 'wrap', gap: '21px 34px', alignItems: 'center', justifyContent: 'space-between' }}>
-              <p style={{ flex: '1 1 340px', fontSize: 17, lineHeight: 1.5, color: '#d4d4d8' }}><span className="m vi" style={{ marginRight: 8 }}>{tr('why')}</span>{L(cur.why)}</p>
+              <p className="why"><span className="m vi" style={{ marginRight: 8 }}>{tr('why')}</span>{L(cur.why)}</p>
               <button className="btn" onClick={() => setI(i + 1)} autoFocus>{i === Q.length - 1 ? tr('result') : tr('nextQ')} <Arrow /></button>
             </div>
           )}
@@ -104,7 +106,7 @@ function Keys({ q, os, answered, onAnswer }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 21, alignItems: 'flex-start', width: '100%' }}>
       {!answered && <KeyType os={os} onCombo={onTyped} autoFocus={touch} />}
-      <button className="keypad" autoFocus={!touch} onKeyDown={onKey} aria-label={tr('pressHere')} style={{ minHeight: 120, width: '100%', fontSize: 15, borderColor: answered ? (answered.ok ? 'var(--lime)' : 'var(--coral)') : 'var(--line2)' }}>
+      <button className="keypad" autoFocus={!touch} onKeyDown={onKey} aria-label={tr('pressHere')} style={{ minHeight: 120, width: '100%', fontSize: 15, borderColor: answered ? (answered.ok ? 'var(--lime)' : 'var(--coral)') : undefined }}>
         {answered ? (answered.ok ? <span className="lime">✓ <Caps keys={want} /></span> : <span>{tr('answerIs')} <Caps keys={want} /></span>)
           : last ? <span className="coral">{last} · {tr('tryAgain')}</span> : <span className="mute">{tr('pressHere')}</span>}
       </button>
@@ -148,7 +150,7 @@ function Result({ t, score, total, answers, restart }) {
   return (
     <div className="pop" style={{ display: 'flex', flexDirection: 'column', gap: 34 }}>
       <span className="m mute">{tr('result')} · {L(t.title)}</span>
-      <DitherText parts={[[String(score), '#fff'], ['/' + total, '#3f3f46']]} height="clamp(89px, 15vw, 200px)" cell={3} label={score + ' / ' + total} />
+      <div className="score"><Roll value={score} /><span>/{total}</span></div>
       <p className="sub" style={{ color: '#fff' }}>{pct >= PASS ? tr('great') : pct >= 0.5 ? tr('ok') : tr('low')} <span className={pct >= PASS ? 'lime' : 'mute'}>{pct >= PASS ? '✓ ' + tr('passed') : tr('need80')}</span></p>
       {wrong.length > 0 && (
         <div>
