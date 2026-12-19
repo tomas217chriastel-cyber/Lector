@@ -141,7 +141,7 @@ let mfReady = null;
 function multiflow() {
   if (mfReady) return mfReady;
   mfReady = new Promise((resolve) => {
-    let inFrame = false;
+    let inFrame;
     try { inFrame = window.parent !== window; } catch { inFrame = true; }
     if (!inFrame) return resolve(null);
     let origin = null, seq = 0;
@@ -184,7 +184,7 @@ function mfStore(mf) {
     // the newer copy wins: this browser's or the one saved through Multiflow
     load: async () => {
       const here = lsLoad();
-      let there = null;
+      let there;
       try { there = await read(); } catch { return here; }
       if (here && stamp(here) > stamp(there)) { writing = mf.ask({ type: 'mf:data:set', key: MF_KEY, d: JSON.stringify(here) }).catch(() => {}); return here; }
       if (there) lsSave(there);
