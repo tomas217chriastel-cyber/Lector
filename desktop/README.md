@@ -1,22 +1,38 @@
 # Lector desktop
 
-The same app as the web version, in its own window (Electron).
+Lector in its own window, run the same way as Multiflow: from the project folder on your PC,
+with no browser and no internet needed. A small server inside the app serves the built
+files on `127.0.0.1:5318` (this PC only). Closing the window keeps Lector in the tray.
 
-## How updates work
+## Set it up (Windows, once)
 
-- **Content and features** – the window loads the live web version from GitHub Pages
-  (https://tomas217chriastel-cyber.github.io/Lector/), so every change to the app shows up the next
-  time you open it. Without internet it opens the copy built into the program.
-- **The program itself** – when the desktop part changes, GitHub Actions publishes a new
-  release; the installed app downloads it in the background and installs it when you quit
-  (Windows and Linux; macOS needs a signed build for that, so reinstall there).
+1. Install Node.js 20 or newer from https://nodejs.org.
+2. Get the project folder, for example on the desktop:
+   ```bash
+   git clone https://github.com/tomas217chriastel-cyber/Lector "%USERPROFILE%\Desktop\Lector"
+   ```
+3. Double-click **Setup Lector.cmd** in that folder. It installs what is needed, builds the app,
+   puts a **Lector** shortcut with its icon on the desktop and opens Lector.
 
-## Download
+After that, open Lector from the desktop shortcut or **Lector.vbs**.
 
-Ready-made builds for Windows, macOS and Linux are made by GitHub Actions
-(workflow **Desktop app**). Open the repository's **Actions** tab, pick the latest
-run of *Desktop app* and download the file for your system from **Artifacts**,
-or take it from **Releases** when a version tag (`v1.0.0`) was pushed.
+## Tray menu
+
+- **Open Lector**, **Reload**
+- **Update**: pulls the newest version from GitHub, rebuilds and reloads (from the project folder).
+- **Start with Windows**: starts hidden in the tray when you sign in.
+- **Quit**
+
+## Your data
+
+Progress and files are kept in the app on this PC. The desktop app has its own storage, separate
+from the website. To bring your progress over, open Settings → Sync on the website and choose
+**Download backup**, then load that file in the same place in the desktop app.
+
+## Installer (optional)
+
+GitHub Actions still builds an installer (**Releases**). It serves its own built-in copy the same
+way and updates itself from Releases.
 
 ## Desktop shortcut
 
