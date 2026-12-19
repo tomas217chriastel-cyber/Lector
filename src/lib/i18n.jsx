@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useProgress } from './store.jsx';
 import { MORE } from './i18n-more.js';
+import { PE } from './i18n-pe.js';
 
 // English is the default; Slovak is the second language.
 let cur = 'en';
@@ -230,7 +231,7 @@ const STR = {
   errBusy: ['Claude is busy. Try again in a moment.', 'Claude má veľa práce. Skús o chvíľu.'], errNA: ['Claude is not available here.', 'Claude tu nie je dostupný.'], errNoQ: ['Claude returned no questions. Try again.', 'Claude nevrátil otázky. Skús znova.'],
   errVideo: ['Cannot read the video. Try .mp4 (H.264).', 'Video sa nedá prečítať. Skús .mp4 (H.264).'], errImage: ['Cannot read the image.', 'Obrázok sa nedá prečítať.']
 };
-Object.assign(STR, MORE);
+Object.assign(STR, MORE, PE);
 export function t(key) { const s = STR[key]; return s ? s[cur === 'sk' ? 1 : 0] : key; }
 
 const KEYNAMES = { Space: ['Space', 'Medzerník'], 'Fwd Delete': ['Fwd Delete', 'Fwd Delete'] };
