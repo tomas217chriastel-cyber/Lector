@@ -1,4 +1,5 @@
 // FL Studio content (shortcuts from the Image-Line manual). Text is { en, sk }.
+import * as more from './fl-more.js';
 const T = (en, sk) => ({ en, sk });
 
 const G = { win: T('Windows', 'Okná'), play: T('Transport', 'Prehrávanie'), file: T('File', 'Súbor'), rack: T('Channel Rack', 'Channel Rack'), edit: T('Playlist & Piano roll', 'Playlist a Piano roll') };
@@ -437,3 +438,8 @@ export const challenges = [
   { t: T('Drop!', 'Drop!'), d: T('Remove the kick for 4 bars, then bring it back.', 'Na 4 takty vyhoď kopák a potom ho vráť.'), mins: 15, lesson: 'fl-playlist' },
   { t: T('Quiet mix', 'Tichý mix'), d: T('Balance a beat without touching the master.', 'Vyváž beat bez dotyku mastera.'), mins: 10, lesson: 'fl-mix' }
 ];
+
+// second wave: new lessons and goal tags (see fl-more.js)
+lessons.push(...more.lessons); shortcuts.push(...more.shortcuts); tests.push(...more.tests);
+exercises.push(...more.exercises); challenges.push(...more.challenges);
+for (const x of [...lessons, ...tests, ...exercises]) if (!x.goals && more.TAGS[x.id]) x.goals = more.TAGS[x.id];

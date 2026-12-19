@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { pick, keysOf } from '../data/index.js';
-import { learnTabs } from '../lib/sections.js';
 import { useProgress, useOS, useApp } from '../lib/store.jsx';
 import { comboOf, matches, matchesTyped } from '../lib/keys.js';
 import KeyType from '../components/KeyType.jsx';
@@ -8,7 +7,7 @@ import { review, pickNext, dueCount } from '../lib/srs.js';
 import { t, L, word, keyName } from '../lib/i18n.jsx';
 import { Caps, Arrow, PageHead, Roll, AppTag } from '../components/ui.jsx';
 
-export default function Shortcuts({ page }) {
+export default function Shortcuts() {
   const { p, change } = useProgress();
   const [os, setOS] = useOS();
   const [app] = useApp();
@@ -50,7 +49,7 @@ export default function Shortcuts({ page }) {
 
   return (
     <div className="page">
-      <PageHead title={t('learn')} sub={t('learnSub')} tabs={learnTabs(page)} picker />
+      <PageHead title={t('cheatSheet')} sub={t('cheatSub')} back={['#learn', t('learn')]} picker />
       <div className="fib even bi" style={{ animationDelay: '360ms' }}>
         <section className="card drill" aria-label={L(cur.a)} style={{ minHeight: 500, padding: 34, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 34 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 13, flexWrap: 'wrap', alignItems: 'center' }}>

@@ -54,7 +54,7 @@ export default function Mentor({ page }) {
 
   return (
     <div className="page">
-      <PageHead title={t('learn')} sub={t('learnSub')} tabs={learnTabs(page)} picker />
+      <PageHead title={t('learn')} sub={t('mentorSub')} tabs={learnTabs(page)} picker />
       <section className="fib bi" style={{ animationDelay: '360ms' }}>
         <div className="card" style={{ display: 'flex', flexDirection: 'column', minHeight: 520 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 13 }}>
@@ -62,7 +62,13 @@ export default function Mentor({ page }) {
             {p.chat.length > 0 && <button className="btn ghost sm" onClick={() => change((d) => { d.chat = []; })}>{t('newChat')}</button>}
           </div>
           <div style={{ flex: 1, overflowY: 'auto', maxHeight: 560, display: 'flex', flexDirection: 'column', gap: 13, padding: '8px 0' }}>
-            {ok === false && <div className="bubble-ai">{t('notConnected')}</div>}
+            {ok === false && (
+              <div className="bubble-ai mentor-off">
+                <b>{t('mentorOffT')}</b>
+                <span>{t('mentorOffD')}</span>
+                <a className="btn sm vi" href="#settings">{t('mentorOffB')}</a>
+              </div>
+            )}
             {p.chat.length === 0 && ok !== false && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 13 }}>
                 <div className="bubble-ai">{t('hello')}</div>

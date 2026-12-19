@@ -1,24 +1,21 @@
 import { t } from './i18n.jsx';
 
-// The five main sections and the routes that belong to each.
+// The four main sections and the routes that belong to each.
 export const SECTIONS = [
   ['home', 'portfolio', 'portfolio', ['home']],
-  ['lessons', 'learn', 'learn', ['learn', 'lessons', 'lesson', 'shortcuts', 'mentor']],
-  ['tests', 'practise', 'practise', ['practise', 'tests', 'test', 'exercises', 'exercise', 'challenges', 'quiz']],
-  ['tools', 'tools', 'tools', ['tools']],
-  ['library', 'library', 'library', ['library']]
+  ['learn', 'learn', 'learn', ['learn', 'lessons', 'lesson', 'shortcuts', 'mentor', 'programs']],
+  ['practise', 'practise', 'practise', ['practise', 'tests', 'test', 'exercises', 'exercise', 'challenges', 'quiz']],
+  ['library', 'library', 'library', ['library', 'boards', 'board', 'tools']]
 ];
 export const sectionOf = (page) => SECTIONS.findIndex((s) => s[3].includes(page));
 
-// Tabs inside Learn and Practise: [href, label, active]
+// Tabs inside Learn and Library: [href, label, active]
 export const learnTabs = (page) => [
-  ['#lessons', t('lessons'), page === 'lessons'],
-  ['#shortcuts', t('shortcuts'), page === 'shortcuts'],
+  ['#learn', t('lessons'), page !== 'mentor'],
   ['#mentor', t('mentor'), page === 'mentor']
 ];
-export const practiseTabs = (page) => [
-  ['#tests', t('tests'), page === 'tests'],
-  ['#exercises', t('exercises'), page === 'exercises'],
-  ['#challenges', t('challenges'), page === 'challenges'],
-  ['#quiz', t('quiz'), page === 'quiz']
+export const libraryTabs = (page) => [
+  ['#library', t('files'), page === 'library'],
+  ['#boards', t('moodboards'), page === 'boards' || page === 'board'],
+  ['#tools', t('tools'), page === 'tools']
 ];

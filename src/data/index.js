@@ -24,7 +24,7 @@ function keysTest(app) {
 const cache = {};
 export function content(app) {
   const id = SETS[app] ? app : 'ae';
-  if (!cache[id]) { const s = SETS[id]; cache[id] = { ...s, app: id, tests: [...s.tests, keysTest(id)] }; }
+  if (!cache[id]) { const s = SETS[id]; cache[id] = { ...s, app: id, tests: [...s.tests, keysTest(id)], challenges: s.challenges.map((c, i) => ({ id: id + '-ch' + i, ...c })) }; }
   return cache[id];
 }
 
@@ -54,7 +54,8 @@ export function challengeOf(app, dateStr) {
   return list[n % list.length];
 }
 
-export const ytUrl = (v) => 'https://www.youtube.com/watch?v=' + v.id;
+// a video is either a fixed YouTube id or a search (q) that always finds current tutorials
+export const ytUrl = (v) => (v.id ? 'https://www.youtube.com/watch?v=' + v.id : 'https://www.youtube.com/results?search_query=' + encodeURIComponent(v.q));
 export function keysOf(s, os) { return os === 'mac' ? s.m : s.w; }
 
 // split "Ctrl + Shift + Z / Cmd" into caps and separators

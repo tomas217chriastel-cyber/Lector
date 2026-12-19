@@ -5,7 +5,7 @@ import { t, useLang, getLang } from '../lib/i18n.jsx';
 import { useInstall } from '../lib/install.js';
 import { SECTIONS, sectionOf } from '../lib/sections.js';
 
-// Logo on the left, the menu (settings, sync, language) on the right.
+// Logo on the left, the menu (settings, install, language) on the right.
 export function Header() {
   return (
     <header className="hdr">
@@ -35,7 +35,6 @@ function Menu() {
       {open && (
         <div className="menu-pop pill-glass" role="menu">
           <a href="#settings" role="menuitem"><Icon name="gear" size={17} />{t('settings')}</a>
-          <a href="#sync" role="menuitem"><Icon name="sync" size={17} />{t('syncNav')}</a>
           {install && <button role="menuitem" onClick={() => { setOpen(false); install(); }}><Icon name="down" size={17} />{t('installApp')}</button>}
           <div className="menu-lang" role="group" aria-label={t('language')}>
             <button aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button>

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { progressStore } from './platform.js';
 
-const EMPTY = { v: 1, os: null, lessons: {}, known: {}, tests: {}, exercises: {}, days: [], challenges: {}, chat: [], gen: null, srs: {}, lang: 'en', app: 'all' };
+const EMPTY = { v: 1, os: null, lessons: {}, known: {}, tests: {}, exercises: {}, days: [], challenges: {}, chat: [], gen: null, srs: {}, lang: 'en', app: 'all', goals: {}, boards: [], chDone: {} };
 export const FRESH = EMPTY;
 
 export function today() {
@@ -59,7 +59,7 @@ export function ProgressProvider({ children }) {
 
 
   // reset(): wipe progress but keep personal settings
-  const reset = useCallback(() => change((d) => { const keep = { os: d.os, lang: d.lang, app: d.app }; Object.keys(d).forEach((k) => delete d[k]); Object.assign(d, structuredClone(EMPTY), keep, { days: [] }); }), [change]);
+  const reset = useCallback(() => change((d) => { const keep = { os: d.os, lang: d.lang, app: d.app, goals: d.goals, boards: d.boards }; Object.keys(d).forEach((k) => delete d[k]); Object.assign(d, structuredClone(EMPTY), keep, { days: [] }); }), [change]);
 
   const value = useMemo(() => ({ p, change, reset, status, where }), [p, change, reset, status, where]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
@@ -80,4 +80,11 @@ export function useApp() {
   const { p, change } = useProgress();
   const app = ['all', 'ae', 'pr', 'fl'].includes(p.app) ? p.app : 'all';
   return [app, (v) => change((d) => { d.app = v; })];
+}
+
+// Goals per program ({ ae: ['mg', 'kt'] }); undefined until the learner has answered once.
+export function useGoals() {
+  const { p, change } = useProgress();
+  const goals = p.goals || {};
+  return [goals, (app, list) => change((d) => { d.goals = { ...(d.goals || {}), [app]: list }; })];
 }

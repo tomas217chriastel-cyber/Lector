@@ -1,3 +1,4 @@
+import { registerTool } from '../lib/toolSlots.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { L, t } from '../lib/i18n.jsx';
 import { decode, monoOf, detectTempo, detectKey, detectNote, sliceOnsets, cut, wavBlob, NOTES } from '../lib/music.js';
@@ -412,3 +413,7 @@ export const TOOLS = [
   { id: 'export', n: T('Export size', 'Veľkosť exportu'), d: T('File size from bitrate, or the reverse.', 'Veľkosť súboru z bitrate alebo naopak.'), apps: ['pr', 'ae'], C: ExportTool }
 ];
 export const toolName = (tool) => L(tool.n);
+
+// What each G10 squircle shows: a short glyph.
+const GLYPH = { hot: '?', tempo: 'BPM', key: 'A♭', sampler: '▦', note: '808', loud: 'LUFS', tap: 'TAP', calc: '♩=', tc: 'TC', export: 'MB' };
+TOOLS.forEach((x) => registerTool({ ...x, glyph: GLYPH[x.id] || '•', place: x.id === 'hot' ? 'hidden' : 'tools' }));
