@@ -15,6 +15,9 @@ export function Header() {
   );
 }
 
+// Windows browsers (not the desktop app) get a one-click desktop shortcut with the Lector icon.
+const WIN = typeof navigator !== 'undefined' && /Windows/.test(navigator.userAgent) && !/Electron/.test(navigator.userAgent);
+
 function Menu() {
   const [open, setOpen] = useState(false);
   const [lang, setLang] = useLang();
@@ -36,6 +39,7 @@ function Menu() {
         <div className="menu-pop pill-glass" role="menu">
           <a href="#settings" role="menuitem"><Icon name="gear" size={17} />{t('settings')}</a>
           {install && <button role="menuitem" onClick={() => { setOpen(false); install(); }}><Icon name="down" size={17} />{t('installApp')}</button>}
+          {WIN && <a href="./lector-shortcut.cmd" download="Lector shortcut.cmd" role="menuitem" title={t('shortcutHint')} onClick={() => setOpen(false)}><Icon name="down" size={17} />{t('desktopShortcut')}</a>}
           <div className="menu-lang" role="group" aria-label={t('language')}>
             <button aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button>
             <button aria-pressed={lang === 'sk'} onClick={() => setLang('sk')}>SK</button>
