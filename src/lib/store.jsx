@@ -40,6 +40,8 @@ export function ProgressProvider({ children }) {
       setWhere(s.where);
       if (data) setP({ ...EMPTY, ...data });
       setStatus('ready');
+      // saved on another device (through Multiflow): show it here too
+      if (s.onRemote) s.onRemote((d) => { if (alive) setP({ ...EMPTY, ...d }); });
     });
     return () => { alive = false; };
   }, []);
