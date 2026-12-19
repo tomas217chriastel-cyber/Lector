@@ -18,6 +18,13 @@ Ready-made builds for Windows, macOS and Linux are made by GitHub Actions
 run of *Desktop app* and download the file for your system from **Artifacts**,
 or take it from **Releases** when a version tag (`v1.0.0`) was pushed.
 
+## Desktop shortcut
+
+- The installer always puts a **Lector** shortcut with the Lector icon on the desktop and in the Start menu.
+- Without installing anything: in the web version on Windows, open the menu (gear) and choose
+  **Desktop shortcut**. Run the downloaded file once and a Lector icon appears on the desktop; it opens the
+  site in its own Edge or Chrome window. If Windows warns, choose *More info*, then *Run anyway*.
+
 ## Build it yourself
 
 ```bash
