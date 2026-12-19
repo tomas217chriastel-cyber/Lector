@@ -836,3 +836,19 @@ html[data-theme=light] .g9 i, html[data-theme=light] .aurora { opacity: .55; }
 .plan-row { display: flex; align-items: center; gap: var(--s2); min-height: 44px; text-decoration: none; border-bottom: 1px solid var(--line); font-size: 15px; }
 .plan-row:last-child { border-bottom: 0; } .plan-row:hover { color: var(--ac); }
 .plan-row .ptype { width: 66px; }
+/* editor part 2b: albums, section style, favourite fonts */
+.pe-alb { display: flex; flex-direction: column; gap: var(--s3); padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--soft); }
+.pe-alh { display: flex; align-items: flex-end; gap: 6px; } .pe-alh > :first-child { flex: 1; min-width: 0; }
+.pe-up { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-style: dashed !important; border-color: var(--line2) !important; color: var(--mute); }
+.pe-up span { font-size: 10px; }
+.pe-tracks { max-height: 220px; }
+.pe-style { border-top: 1px solid var(--line); padding-top: 8px; }
+.pe-style > summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--mute); list-style: none; display: flex; justify-content: space-between; padding: 4px 0; }
+.pe-style > summary::after { content: '+'; font-size: 16px; } .pe-style[open] > summary::after { content: '−'; }
+.pe-style[open] { display: flex; flex-direction: column; gap: var(--s3); } .pe-style[open] > summary { color: var(--ac); }
+.pe-layer { align-items: center; flex-wrap: wrap; }
+.pe-fq { display: flex; gap: 6px; } .pe-fq .input { flex: 1; min-width: 0; }
+.pe-favf { flex: none; height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: none; color: var(--mute); cursor: pointer; font-size: 13px; }
+.pe-favf.on { border-color: #f5b301; color: #f5b301; } .pe-favf:disabled { opacity: .45; cursor: default; }
+.pe-star { flex: none; width: 28px; height: 28px; border: 0; background: none; color: var(--mute); cursor: pointer; font-size: 15px; border-radius: 7px; opacity: .55; }
+.pe-flist li:hover .pe-star, .pe-star.on { opacity: 1; } .pe-star.on { color: #f5b301; }

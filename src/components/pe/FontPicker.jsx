@@ -22,6 +22,15 @@ function CustomFaces({ custom }) {
   return <style>{css}</style>;
 }
 
+// Favourite fonts, kept on this device for every design.
+const FAV_KEY = 'lector-fav-fonts';
+const readFav = () => { try { return JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); } catch { return []; } };
+function useFavFonts() {
+  const [fav, setFav] = useState(readFav);
+  const toggle = (id) => setFav((cur) => { const n = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]; try { localStorage.setItem(FAV_KEY, JSON.stringify(n)); } catch { /* storage blocked */ } return n; });
+  return [fav, toggle];
+}
+
 // A font dropdown that previews every font, plus adding your own.
 export default function FontPicker({ value, onChange, custom }) {
   useListFonts();
@@ -29,6 +38,8 @@ export default function FontPicker({ value, onChange, custom }) {
   const [q, setQ] = useState('');
   const [local, setLocal] = useState(null);
   const [busy, setBusy] = useState('');
+  const [fav, toggleFav] = useFavFonts();
+  const [onlyFav, setOnlyFav] = useState(() => readFav().length > 0);
   const box = useRef(null), file = useRef(null);
   const all = useMemo(() => [
     ...custom.map((f) => ({ id: 'u-' + f.id, name: f.name, css: `'Lu-${f.id}', system-ui`, mine: true, src: f.source })),
@@ -41,7 +52,9 @@ export default function FontPicker({ value, onChange, custom }) {
     window.addEventListener('pointerdown', off);
     return () => window.removeEventListener('pointerdown', off);
   }, [open]);
-  const shown = all.filter((f) => !q || f.name.toLowerCase().includes(q.toLowerCase()));
+  const favOn = onlyFav && fav.length > 0;
+  const shown = all.filter((f) => (!q || f.name.toLowerCase().includes(q.toLowerCase())) && (!favOn || fav.includes(f.id) || f.id === value))
+    .sort((a, b) => (fav.includes(b.id) ? 1 : 0) - (fav.includes(a.id) ? 1 : 0));
   const upload = async (list) => {
     setBusy('up');
     try { const out = await addFontFiles([...list]); if (out[0]) onChange('u-' + out[0].id); } finally { setBusy(''); }
@@ -62,11 +75,15 @@ export default function FontPicker({ value, onChange, custom }) {
       </button>
       {open && (
         <div className="pe-flist">
-          <input className="input" placeholder={t('peFindFont')} value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+          <div className="pe-fq">
+            <input className="input" placeholder={t('peFindFont')} value={q} onChange={(e) => setQ(e.target.value)} autoFocus />
+            <button type="button" className={'pe-favf' + (favOn ? ' on' : '')} aria-pressed={favOn} disabled={!fav.length} onClick={() => setOnlyFav(!onlyFav)} title={fav.length ? t('peFavOnly') : t('peFavNone')}>★ {fav.length || ''}</button>
+          </div>
           <ul role="listbox" aria-label={t('peFont')}>
             {shown.map((f, i) => (
-              <li key={f.id} role="option" aria-selected={f.id === value} className={(f.id === value ? 'on' : '') + (f.mine && !(shown[i + 1] || {}).mine ? ' last' : '')}>
+              <li key={f.id} role="option" aria-selected={f.id === value} className={(f.id === value ? 'on' : '') + (f.mine && !(shown[i + 1] || {}).mine && !favOn ? ' last' : '')}>
                 <button type="button" onClick={() => { onChange(f.id); setOpen(false); }} style={{ fontFamily: f.css }}>{f.name}</button>
+                <button type="button" className={'pe-star' + (fav.includes(f.id) ? ' on' : '')} aria-pressed={fav.includes(f.id)} aria-label={t('peFav') + ' ' + f.name} title={t('peFav')} onClick={() => toggleFav(f.id)}>{fav.includes(f.id) ? '★' : '☆'}</button>
                 {f.mine && <button type="button" className="pe-fx" aria-label={t('delete') + ' ' + f.name} onClick={() => removeFont(f.id.slice(2))}><Icon name="close" size={12} /></button>}
               </li>
             ))}

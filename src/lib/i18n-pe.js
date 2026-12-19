@@ -87,5 +87,22 @@ export const PE = {
   peGUpdate: ['To update the site later: export again, unzip, and drag the new folder onto the Deploys tab of your Netlify site. The link stays the same.', 'Neskoršia aktualizácia: exportuj znova, rozbaľ a pretiahni nový priečinok na kartu Deploys tvojej stránky na Netlify. Odkaz zostane rovnaký.'],
   peGOther: ['Other free hosts that take a folder: Cloudflare Pages and GitHub Pages.', 'Iné bezplatné hostingy, ktoré prijmú priečinok: Cloudflare Pages a GitHub Pages.'],
   peExportAgain: ['Export again', 'Exportovať znova'], peDone: ['Done', 'Hotovo'],
-  peNote3: ['Undo with Ctrl+Z. Your design saves by itself. Google Fonts load when the page is online.', 'Späť cez Ctrl+Z. Návrh sa ukladá sám. Google písma sa načítajú, keď je stránka online.']
+  peNote3: ['Undo with Ctrl+Z. Your design saves by itself. Google Fonts load when the page is online.', 'Späť cez Ctrl+Z. Návrh sa ukladá sám. Google písma sa načítajú, keď je stránka online.'],
+  // part 2b: albums, audio, section style, favourites
+  peAlbums: ['Albums', 'Albumy'], peAlbum: ['Album', 'Album'], peAddAlbum: ['New album', 'Nový album'],
+  peAlbumsHint: ['An album is one card with a cover and several tracks inside, or a SoundCloud / Spotify link. Add it to a gallery or free section like any piece.', 'Album je jedna karta s obalom a viacerými skladbami vo vnútri, alebo odkaz na SoundCloud / Spotify. Pridáš ho do galérie alebo voľnej sekcie ako hocijaké dielo.'],
+  peAlbumName: ['Album name', 'Názov albumu'], peCover: ['Cover', 'Obal'], peUploadCover: ['Upload', 'Nahrať'],
+  peTracks: ['Tracks', 'Skladby'], peNoAudio: ['Add audio files to your library first.', 'Najprv pridaj zvukové súbory do knižnice.'],
+  peEmbed: ['SoundCloud, Spotify or Apple Music link', 'Odkaz na SoundCloud, Spotify alebo Apple Music'],
+  peEmbedHint: ['Paste a link to an album, playlist or track. With no tracks above, visitors play it through that service’s own player (it needs an internet connection).', 'Vlož odkaz na album, playlist alebo skladbu. Ak hore nie sú skladby, návštevníci ho prehrajú cez prehrávač tej služby (potrebuje internet).'],
+  peEmbedBad: ['This link isn’t recognised. Use a soundcloud.com, open.spotify.com or music.apple.com link.', 'Tento odkaz nepoznám. Použi odkaz soundcloud.com, open.spotify.com alebo music.apple.com.'],
+  peVolume: ['Volume', 'Hlasitosť'], peVolInCard: ['Set volume in the gallery’s piece settings.', 'Hlasitosť nastavíš v nastaveniach diela v galérii.'],
+  peRotate: ['Rotate', 'Otočiť'], peOpacity: ['Opacity', 'Priehľadnosť'], peFront: ['Bring to front', 'Dopredu'], peBack: ['Send to back', 'Dozadu'],
+  peStyle: ['Section style', 'Štýl sekcie'], peVis: ['Show on', 'Zobraziť na'], peVis_all: ['All', 'Všetkom'], peVis_desktop: ['Desktop', 'Počítači'], peVis_phone: ['Phone', 'Mobile'],
+  peWidth: ['Width', 'Šírka'], peW_page: ['Page', 'Stránka'], peW_narrow: ['Narrow', 'Úzka'], peW_full: ['Full screen', 'Celá obrazovka'],
+  peSpaceTop: ['Space above', 'Medzera nad'], peSpaceBottom: ['Space below', 'Medzera pod'], peSecBg: ['Section background', 'Pozadie sekcie'],
+  peAnchor: ['Anchor name', 'Názov kotvy'], peAnchorHint: ['Link to this section with {x} in a button.', 'Na túto sekciu odkážeš tlačidlom s {x}.'],
+  peDuplicate: ['Duplicate', 'Duplikovať'], peNavWidth: ['Navigation width', 'Šírka navigácie'], peNW_full: ['Full screen', 'Celá obrazovka'], peNW_page: ['Page width', 'Šírka stránky'],
+  peA_hover: ['Hover to play', 'Prehrať pri prejdení'],
+  peFav: ['Favourite', 'Obľúbené'], peFavOnly: ['Show only favourites', 'Zobraziť len obľúbené'], peFavNone: ['Star fonts to add favourites', 'Označ písma hviezdičkou']
 };

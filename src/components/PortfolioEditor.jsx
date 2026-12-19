@@ -12,7 +12,8 @@ import Icon from './Icon.jsx';
 import { Portal } from './ui.jsx';
 import { Sec, Seg, Field, Range, Toggle, ColorField, TextField } from './pe/controls.jsx';
 import FontPicker from './pe/FontPicker.jsx';
-import Blocks from './pe/Blocks.jsx';
+import Blocks, { dupBlock } from './pe/Blocks.jsx';
+import Albums from './pe/Albums.jsx';
 import ExportDialog from './pe/ExportDialog.jsx';
 
 const MEDIA = ['image', 'video', 'audio'];
@@ -83,6 +84,11 @@ export default function PortfolioEditor({ files, onClose }) {
   useEffect(() => { hist.current = { undo, redo }; });
   const media = useMemo(() => (files || []).filter((f) => MEDIA.includes(f.kind)).sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || b.created - a.created), [files]);
   const visual = media.filter((f) => f.kind === 'image' || f.kind === 'video');
+  // albums act like pieces in galleries and free sections
+  const pieces = useMemo(() => [...media, ...(c.albums || []).map((a) => {
+    const cov = media.find((f) => f.id === a.cover);
+    return { id: a.id, kind: 'album', name: a.name || 'Album', thumbUrl: cov ? cov.thumbUrl : '', created: 0 };
+  })], [media, c.albums]);
   const page = c.pages.find((x) => x.id === pageId) || c.pages[0];
 
   // full-size object URLs for images, videos and audio in the preview
@@ -109,7 +115,7 @@ export default function PortfolioEditor({ files, onClose }) {
 
   // ---- live preview: new CSS on every change, new markup only when content changes ----
   const items = useMemo(() => previewItems(media, urls), [media, urls]);
-  const allIds = useMemo(() => media.map((f) => f.id), [media]);
+  const allIds = useMemo(() => pieces.map((f) => f.id), [pieces]);
   const bgSrc = (c.bg.type === 'image' || c.bg.type === 'video') && c.bg.media ? urls.get(c.bg.media) || '' : '';
   const first = useRef(null);
   if (first.current === null) first.current = siteHtml(c, items, { lang: getLang(), custom, bgSrc });
@@ -144,6 +150,7 @@ export default function PortfolioEditor({ files, onClose }) {
           const i = pg.blocks.findIndex((b) => b.id === m.bid); if (i < 0) return pg;
           const bs = [...pg.blocks];
           if (m.act === 'rm') bs.splice(i, 1);
+          else if (m.act === 'dup') bs.splice(i + 1, 0, dupBlock(bs[i]));
           else { const j = i + (m.act === 'up' ? -1 : 1); if (j < 0 || j >= bs.length) return pg; [bs[i], bs[j]] = [bs[j], bs[i]]; }
           return { ...pg, blocks: bs };
         }));
@@ -185,9 +192,11 @@ export default function PortfolioEditor({ files, onClose }) {
       if (e.key === 'Escape' && !typing && !exp) onClose();
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y' && !typing) { e.preventDefault(); redo(); }
+      if (sel && !typing && !exp && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); keyAct.current('rm'); }
+      if (sel && !typing && !exp && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); keyAct.current('dup'); }
     };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
-  }, [onClose, undo, redo, exp]);
+  }, [onClose, undo, redo, exp, sel]);
   useEffect(() => { document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = ''; }; }, []);
 
   const W = device === 'phone' ? 390 : 1280, H = device === 'phone' ? 780 : 800;
@@ -214,6 +223,12 @@ export default function PortfolioEditor({ files, onClose }) {
       download(await makeZip([{ name: 'index.html', data: html }, ...out.files]), c.title, 'zip');
       setExp('guide');
     } finally { setBusy(''); }
+  };
+
+  const keyAct = useRef(null);
+  keyAct.current = (act) => {
+    if (act === 'rm') { setBlocks(page.id, (bs) => bs.filter((b) => b.id !== sel)); setSel(null); }
+    if (act === 'dup') { const b = page.blocks.find((x) => x.id === sel); if (!b) return; const nb = dupBlock(b); setBlocks(page.id, (bs) => { const n = [...bs]; n.splice(n.findIndex((x) => x.id === sel) + 1, 0, nb); return n; }); setSel(nb.id); }
   };
 
   // pages
@@ -263,7 +278,11 @@ export default function PortfolioEditor({ files, onClose }) {
           </div>
 
           <Sec open={open} setOpen={setOpen} id="blocks" title={t('peBlocks') + ' · ' + page.name}>
-            <Blocks blocks={page.blocks} onChange={(fn) => setBlocks(page.id, fn)} media={media} cards={c.cards} setCard={setCard} layout={c.layout} sel={sel} setSel={setSel} />
+            <Blocks blocks={page.blocks} onChange={(fn) => setBlocks(page.id, fn)} media={pieces} cards={c.cards} setCard={setCard} layout={c.layout} sel={sel} setSel={setSel} palette={palette} />
+          </Sec>
+
+          <Sec open={open} setOpen={setOpen} id="albums" title={t('peAlbums') + ((c.albums || []).length ? ' · ' + c.albums.length : '')}>
+            <Albums albums={c.albums || []} onChange={(albums) => set({ albums })} media={media} />
           </Sec>
 
           <Sec open={open} setOpen={setOpen} id="theme" title={t('peThemes')}>
@@ -377,6 +396,7 @@ export default function PortfolioEditor({ files, onClose }) {
             <Range label={t('peGap')} value={c.gap} min={0} max={89} onChange={(v) => set({ gap: v })} unit="px" />
             <Range label={t('peMaxW')} value={c.maxw} min={720} max={2200} step={10} onChange={(v) => set({ maxw: v })} unit="px" />
             <Range label={t('peSidePad')} value={c.pad} min={12} max={160} onChange={(v) => set({ pad: v })} unit="px" />
+            <Field label={t('peNavWidth')}><Seg value={c.nav.full === false ? 'page' : 'full'} items={['full', 'page']} onChange={(v) => setNav({ full: v === 'full' })} label={t('peNavWidth')} names={(v) => t('peNW_' + v)} /></Field>
             <Toggle label={t('peGridShow')} value={grid.on} onChange={(v) => setGrid((g) => ({ ...g, on: v }))} />
             {grid.on && <Range label={t('peGridCols')} value={grid.cols} min={2} max={24} onChange={(v) => setGrid((g) => ({ ...g, cols: v }))} />}
           </Sec>
@@ -392,7 +412,7 @@ export default function PortfolioEditor({ files, onClose }) {
 
           <Sec open={open} setOpen={setOpen} id="media" title={t('peMedia')}>
             <Field label={t('peVideo')}><Seg value={c.video} items={['hover', 'auto', 'controls']} onChange={(v) => set({ video: v })} label={t('peVideo')} names={(v) => t('peV_' + v)} /></Field>
-            <Field label={t('peAudio')}><Seg value={c.audio} items={['custom', 'native']} onChange={(v) => set({ audio: v })} label={t('peAudio')} names={(v) => t('peA_' + v)} /></Field>
+            <Field label={t('peAudio')}><Seg value={c.audio} items={['hover', 'native']} onChange={(v) => set({ audio: v })} label={t('peAudio')} names={(v) => t('peA_' + v)} /></Field>
           </Sec>
           <p className="m mute pe-note">{t('peNote3')}</p>
         </aside>

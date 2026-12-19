@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { t } from '../../lib/i18n.jsx';
 import { BLOCKS, LAYOUTS, SPANS, TEXT_STYLES, FREE_ROLES, BENTO, newBlock, uid } from '../../lib/site.js';
 import Icon from '../Icon.jsx';
-import { Seg, Field, Range, Toggle, TextField } from './controls.jsx';
+import { Seg, Field, Range, Toggle, TextField, ColorField } from './controls.jsx';
 
 const SPAN_NAME = { 11: '1×1', 21: '2×1', 12: '1×2', 22: '2×2' };
 // small drawings for the "add" buttons and the block rows
@@ -71,6 +71,7 @@ function Pieces({ media, value, onChange, cards, setCard, layout }) {
                 <div className="pe-card">
                   <TextField label={t('peCardName')} value={cd.name || ''} placeholder={f.name} onChange={(v) => setCard(f.id, { name: v })} />
                   {sized && <Field label={t('peCardSize')}><Seg value={cd.span || (layout === 'bento' ? BENTO[order.indexOf(f.id) % BENTO.length] : '11')} items={SPANS} onChange={(v) => setCard(f.id, { span: v })} label={t('peCardSize')} names={(v) => SPAN_NAME[v]} /></Field>}
+                  {(f.kind === 'audio' || f.kind === 'album') && <Range label={t('peVolume')} value={cd.vol != null ? cd.vol : 1} min={0} max={1} step={0.05} onChange={(v) => setCard(f.id, { vol: v === 1 ? null : v })} />}
                   {layout === 'free' && <button className="btn sm ghost" onClick={() => setCard(f.id, { x: null, y: null, w: null })}>{t('peResetPos')}</button>}
                 </div>
               )}
@@ -120,6 +121,13 @@ function FreeItems({ b, media, set }) {
             ) : (
               <div className="pe-frow"><span className="pe-th">{f && f.thumbUrl && <img src={f.thumbUrl} alt="" />}</span><span className="pe-fn">{f ? f.name : '—'}</span></div>
             )}
+            <Range label={t('peRotate')} value={x.rt || 0} min={-180} max={180} onChange={(v) => upd(x.id, { rt: v })} unit="°" />
+            <Range label={t('peOpacity')} value={x.op != null ? x.op : 1} min={0.05} max={1} step={0.05} onChange={(v) => upd(x.id, { op: v })} />
+            <div className="trow pe-layer">
+              <button className="btn sm ghost" onClick={() => upd(x.id, { z: Math.max(0, ...items.map((y) => y.z || 0)) + 1 })}>{t('peFront')}</button>
+              <button className="btn sm ghost" onClick={() => upd(x.id, { z: 0 })}>{t('peBack')}</button>
+              {x.k === 'file' && f && (f.kind === 'audio' || f.kind === 'album') && <span className="pe-hint">{t('peVolInCard')}</span>}
+            </div>
             <button className="btn icon sm ghost pe-fix" aria-label={t('delete')} onClick={() => set({ items: items.filter((y) => y.id !== x.id) })}><Icon name="trash" size={14} /></button>
           </div>
         );
@@ -139,6 +147,22 @@ function FreeItems({ b, media, set }) {
         </div>
       )}
     </>
+  );
+}
+
+// Per-section options every block shares (like a frame's settings in a design tool).
+function BlockStyle({ b, set, palette }) {
+  return (
+    <details className="pe-style">
+      <summary>{t('peStyle')}</summary>
+      <Field label={t('peVis')}><Seg value={b.vis || ''} items={['', 'desktop', 'phone']} onChange={(v) => set({ vis: v })} label={t('peVis')} names={(v) => t('peVis_' + (v || 'all'))} /></Field>
+      {b.t !== 'spacer' && <Field label={t('peWidth')}><Seg value={b.w || ''} items={['', 'narrow', 'full']} onChange={(v) => set({ w: v })} label={t('peWidth')} names={(v) => t('peW_' + (v || 'page'))} /></Field>}
+      <Range label={t('peSpaceTop')} value={b.pt != null ? b.pt : 0} min={0} max={240} onChange={(v) => set({ pt: v || null })} unit="px" />
+      <Range label={t('peSpaceBottom')} value={b.pb != null ? b.pb : 0} min={0} max={240} onChange={(v) => set({ pb: v || null })} unit="px" />
+      <ColorField label={t('peSecBg')} value={b.bgc || ''} onChange={(v) => set({ bgc: v })} swatches={palette} auto />
+      <Field label={t('peAnchor')}><input className="input" value={b.anchor || ''} placeholder="about" onChange={(e) => set({ anchor: e.target.value })} /></Field>
+      {b.anchor && <p className="pe-hint">{t('peAnchorHint').replace('{x}', '#' + b.anchor.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}</p>}
+    </details>
   );
 }
 
@@ -174,11 +198,14 @@ function BlockEditor({ b, set, media, cards, setCard, layout }) {
 }
 
 // The current page's blocks: reorder, open to edit, add, delete.
-export default function Blocks({ blocks, onChange, media, cards, setCard, layout, sel, setSel }) {
+export const dupBlock = (b) => { const n = structuredClone(b); n.id = uid(); if (n.items && n.t === 'free') n.items = n.items.map((x) => ({ ...x, id: uid() })); return n; };
+
+export default function Blocks({ blocks, onChange, media, cards, setCard, layout, sel, setSel, palette }) {
   const [over, setOver] = useState(null);
   const dragId = useRef(null);
   const setBlock = (id, patch) => onChange((bs) => bs.map((b) => (b.id === id ? { ...b, ...patch } : b)));
   const move = (id, dir) => onChange((bs) => { const c = [...bs]; const i = c.findIndex((b) => b.id === id), j = i + dir; if (i < 0 || j < 0 || j >= c.length) return bs; [c[i], c[j]] = [c[j], c[i]]; return c; });
+  const dup = (id) => { const nb = dupBlock(blocks.find((b) => b.id === id)); onChange((bs) => { const c = [...bs]; c.splice(c.findIndex((b) => b.id === id) + 1, 0, nb); return c; }); setSel(nb.id); };
   const remove = (id) => { onChange((bs) => bs.filter((b) => b.id !== id)); if (sel === id) setSel(null); };
   const add = (type) => {
     const nb = newBlock(type);
@@ -206,10 +233,11 @@ export default function Blocks({ blocks, onChange, media, cards, setCard, layout
               </button>
               <span className="pe-mv">
                 <button aria-label={t('peUp')} onClick={() => move(b.id, -1)}>↑</button><button aria-label={t('peDown')} onClick={() => move(b.id, 1)}>↓</button>
-                <button aria-label={t('delete')} className="del" onClick={() => remove(b.id)}><Icon name="trash" size={12} /></button>
+                <button aria-label={t('peDuplicate')} title={t('peDuplicate') + ' (Ctrl+D)'} onClick={() => dup(b.id)}>⧉</button>
+                <button aria-label={t('delete')} title={t('delete') + ' (Delete)'} className="del" onClick={() => remove(b.id)}><Icon name="trash" size={12} /></button>
               </span>
             </div>
-            {sel === b.id && <div className="pe-bed"><BlockEditor b={b} set={(p) => setBlock(b.id, p)} media={media} cards={cards} setCard={setCard} layout={layout} /></div>}
+            {sel === b.id && <div className="pe-bed"><BlockEditor b={b} set={(p) => setBlock(b.id, p)} media={media} cards={cards} setCard={setCard} layout={layout} /><BlockStyle b={b} set={(p) => setBlock(b.id, p)} palette={palette} /></div>}
           </li>
         ))}
         {!blocks.length && <li className="pe-hint">{t('peNoBlocks')}</li>}

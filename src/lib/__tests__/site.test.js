@@ -78,3 +78,34 @@ describe('zip writer', () => {
     expect(dv.getUint32(cd, true)).toBe(0x02014b50);
   });
 });
+
+describe('albums and audio', () => {
+  it('turns music links into embeddable players', async () => {
+    const { embedUrl } = await import('../site.js');
+    expect(embedUrl('https://open.spotify.com/intl-de/album/4aawyAB9vmqN3uQ7FjRGTy?si=x')).toBe('https://open.spotify.com/embed/album/4aawyAB9vmqN3uQ7FjRGTy');
+    expect(embedUrl('https://soundcloud.com/artist/sets/my-ep?si=1')).toBe('https://w.soundcloud.com/player/?url=https%3A%2F%2Fsoundcloud.com%2Fartist%2Fsets%2Fmy-ep&visual=true&show_comments=false&hide_related=true');
+    expect(embedUrl('https://example.com/x')).toBe('');
+  });
+
+  it('renders an album card with hidden tracks and exports its files', () => {
+    const c = normalize({});
+    c.albums = [{ id: 'al-1', name: 'EP', cover: 'a', tracks: ['b'], embed: '' }];
+    c.pages[0].blocks.find((b) => b.t === 'gallery').files = ['al-1'];
+    const html = siteBody(c, items);
+    expect(html).toContain('data-k="album"');
+    expect(html).toContain('class="pl"');
+    expect(html).toMatch(/<audio data-i="0" data-n="beat"/);
+    expect(usedIds(c, ['a', 'b', 'al-1'])).toEqual(['a', 'b']);
+  });
+
+  it('gives single audio files a playhead and volume, not a play button', () => {
+    const c = normalize({});
+    c.cards = { b: { vol: 0.5 } };
+    const html = siteBody(c, items);
+    const fig = html.slice(html.indexOf('data-k="audio"'));
+    expect(fig).toContain('class="ph"');
+    expect(fig).toContain('class="vol"');
+    expect(fig).toContain('data-vol="0.5"');
+    expect(fig.slice(0, fig.indexOf('</figure>'))).not.toContain('class="pl"');
+  });
+});
