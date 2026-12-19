@@ -12,6 +12,8 @@ call npm run build || goto :fail
 echo [3/4] Installing the desktop window (Electron)...
 pushd desktop
 call npm install --no-audit --no-fund || (popd & goto :fail)
+rem newer npm skips install scripts, so fetch the Electron program directly when it is missing
+if not exist node_modules\electron\dist\electron.exe call node node_modules\electron\install.js || (popd & goto :fail)
 popd
 echo [4/4] Adding the desktop shortcut...
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$d = [Environment]::GetFolderPath('Desktop'); $s = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $d 'Lector.lnk')); $s.TargetPath = Join-Path $env:WINDIR 'System32\wscript.exe'; $s.Arguments = '\"%~dp0Lector.vbs\"'; $s.WorkingDirectory = '%~dp0'; $s.IconLocation = '%~dp0desktop\icon.ico,0'; $s.Description = 'Lector'; $s.Save()"
