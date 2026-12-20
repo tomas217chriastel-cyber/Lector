@@ -30,6 +30,15 @@ const tx = async (mode, fn) => {
 const subs = new Set();
 const notify = () => subs.forEach((f) => f());
 
+// For syncing through Multiflow: when each file last changed (t), and which were deleted.
+const GONE = 'lector-files-deleted';
+export const deletedFiles = () => { try { return JSON.parse(localStorage.getItem(GONE) || '{}'); } catch { return {}; } };
+const forget = (id) => { try { const g = deletedFiles(); g[id] = Date.now(); localStorage.setItem(GONE, JSON.stringify(g)); } catch { /* blocked */ } };
+export const watchFiles = (fn) => { subs.add(fn); return () => subs.delete(fn); };
+// Writes that came from another device keep that device's time.
+export async function syncPut(rec) { await tx('readwrite', (s) => s.put(rec)); notify(); }
+export async function syncDelete(id) { await tx('readwrite', (s) => s.delete(id)); notify(); }
+
 export const PROJECT_EXT = ['flp', 'aep', 'aet', 'prproj', 'mogrt', 'zip', 'fst', 'als', 'logicx', 'rar', '7z'];
 export function kindOf(name, mime = '') {
   const ext = (name.split('.').pop() || '').toLowerCase();
@@ -98,7 +107,7 @@ export async function addFile(file, { source = 'library', app = null, name, tags
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
     name: nm, kind, mime: file.type || '', size: file.size, blob: file, created: Date.now(), source, app,
     thumb: th && th.thumb ? th.thumb : th, duration: th && th.duration ? th.duration : null,
-    bpm: th && th.bpm ? th.bpm : null, key: th && th.key ? th.key : null, tags, board
+    bpm: th && th.bpm ? th.bpm : null, key: th && th.key ? th.key : null, tags, board, t: Date.now()
   };
   await tx('readwrite', (s) => s.put(rec));
   notify();
@@ -121,26 +130,26 @@ export async function listFiles() {
   try { const all = await tx('readonly', (s) => s.getAll()); return (all || []).sort((a, b) => b.created - a.created); }
   catch { return []; }
 }
-export async function putRecord(rec) { await tx('readwrite', (s) => s.put(rec)); notify(); }
+export async function putRecord(rec) { rec.t = Date.now(); await tx('readwrite', (s) => s.put(rec)); notify(); }
 export async function updateFile(id, patch) {
   const all = await listFiles(); const r = all.find((x) => x.id === id); if (!r) return;
-  Object.assign(r, typeof patch === 'function' ? patch(r) : patch); await tx('readwrite', (s) => s.put(r)); notify();
+  Object.assign(r, typeof patch === 'function' ? patch(r) : patch); r.t = Date.now(); await tx('readwrite', (s) => s.put(r)); notify();
 }
 // Moodboard pieces that are not files: a sticky note or a colour swatch.
 export async function addPiece(kind, { text = '', color = '#8b5cf6', tags = [], board = null } = {}) {
   const rec = {
     id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
     name: kind === 'color' ? color : (text || 'Note').slice(0, 40), kind, text, color, tags,
-    mime: '', size: 0, blob: null, created: Date.now(), source: 'board', app: null, thumb: null, board
+    mime: '', size: 0, blob: null, created: Date.now(), source: 'board', app: null, thumb: null, board, t: Date.now()
   };
   await tx('readwrite', (s) => s.put(rec)); notify();
   return rec;
 }
 export const allTags = (files) => [...new Set((files || []).flatMap((f) => f.tags || []))].sort((a, b) => a.localeCompare(b));
-export async function deleteFile(id) { await tx('readwrite', (s) => s.delete(id)); notify(); }
+export async function deleteFile(id) { forget(id); await tx('readwrite', (s) => s.delete(id)); notify(); }
 export async function renameFile(id, name) {
   const all = await listFiles(); const r = all.find((x) => x.id === id); if (!r) return;
-  r.name = name; await tx('readwrite', (s) => s.put(r)); notify();
+  r.name = name; r.t = Date.now(); await tx('readwrite', (s) => s.put(r)); notify();
 }
 
 // Live list for React; object URLs are made per list and freed on change.
