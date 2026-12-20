@@ -104,5 +104,22 @@ export const PE = {
   peAnchor: ['Anchor name', 'Názov kotvy'], peAnchorHint: ['Link to this section with {x} in a button.', 'Na túto sekciu odkážeš tlačidlom s {x}.'],
   peDuplicate: ['Duplicate', 'Duplikovať'], peNavWidth: ['Navigation width', 'Šírka navigácie'], peNW_full: ['Full screen', 'Celá obrazovka'], peNW_page: ['Page width', 'Šírka stránky'],
   peA_hover: ['Hover to play', 'Prehrať pri prejdení'],
-  peFav: ['Favourite', 'Obľúbené'], peFavOnly: ['Show only favourites', 'Zobraziť len obľúbené'], peFavNone: ['Star fonts to add favourites', 'Označ písma hviezdičkou']
+  peFav: ['Favourite', 'Obľúbené'], peFavOnly: ['Show only favourites', 'Zobraziť len obľúbené'], peFavNone: ['Star fonts to add favourites', 'Označ písma hviezdičkou'],
+  // redesign: tabs, templates, quick design tools
+  peTabContent: ['Content', 'Obsah'], peTabStyle: ['Style', 'Štýl'], peTabLayout: ['Layout', 'Rozloženie'], peTabMedia: ['Media', 'Médiá'],
+  peB_showreel: ['Showreel', 'Showreel'], peB_about: ['About', 'O mne'], peB_credits: ['Credits', 'Kredity'], peB_quote: ['Quote', 'Citát'], peB_split: ['Image + text', 'Obrázok + text'], peB_contact: ['Contact', 'Kontakt'],
+  peTemplates: ['Start from a template', 'Začni zo šablóny'], peT_showreel: ['Showreel', 'Showreel'], peT_grid: ['Grid', 'Mriežka'], peT_case: ['Case study', 'Prípadová štúdia'], peT_music: ['Musician', 'Hudobník'],
+  peTplDone: ['Page rebuilt from the template.', 'Stránka je prerobená podľa šablóny.'], peUndoIt: ['Undo', 'Späť'],
+  pePage: ['Page', 'Stránka'], peSections: ['Sections', 'Sekcie'], peSiteDetails: ['Site name and link', 'Názov a odkaz stránky'],
+  peTheme: ['Theme', 'Téma'], pePageC: ['Page', 'Stránka'], peFromWork: ['Take colours from my work', 'Vziať farby z mojej tvorby'], peFromWorkBusy: ['Reading your pictures…', 'Čítam tvoje obrázky…'],
+  peNoPictures: ['Add pictures to your library first.', 'Najprv pridaj obrázky do knižnice.'],
+  pePair: ['Font pair', 'Dvojica písiem'], peTextSize: ['Text size', 'Veľkosť textu'], peCorners: ['Corners', 'Rohy'], peC_none: ['None', 'Žiadne'], peC_soft: ['Soft', 'Jemné'], peC_round: ['Round', 'Okrúhle'],
+  peFineType: ['Fine type controls', 'Podrobné nastavenie písma'], peCardsMore: ['Cards and borders', 'Karty a okraje'],
+  peSpacing: ['Spacing', 'Rozostupy'], peSp_tight: ['Tight', 'Husté'], peSp_normal: ['Normal', 'Bežné'], peSp_airy: ['Airy', 'Vzdušné'],
+  pePageW: ['Page width', 'Šírka stránky'], peWd_narrow: ['Narrow', 'Úzka'], peWd_wide: ['Wide', 'Široká'], peWd_full: ['Full', 'Celá'],
+  peExact: ['Exact sizes', 'Presné rozmery'], pePiece: ['Piece', 'Dielo'], pePickPiece: ['Pick a piece to crop', 'Vyber dielo na orezanie'],
+  peFocusHint: ['Drag the dot to choose what stays in frame.', 'Ťahaj bodku a vyber, čo zostane v zábere.'], peZoom: ['Zoom', 'Priblíženie'],
+  peFitWhole: ['Whole', 'Celé'], peFitFill: ['Fill', 'Vyplniť'], peResetCrop: ['Reset crop', 'Zrušiť orezanie'], peAllPiecesSet: ['All pieces', 'Všetky diela'],
+  peShape: ['Shape', 'Tvar'], peDivider: ['Drag to resize editor and preview', 'Potiahni a zmeň šírku editora a náhľadu'], peSaved: ['Saved', 'Uložené'],
+  pePickedPage: ['Page', 'Stránka'], peDoneTyping: ['Done', 'Hotovo']
 };

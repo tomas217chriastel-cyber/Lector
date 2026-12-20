@@ -101,6 +101,40 @@ export function newBlock(t, extra = {}) {
   if (t === 'spacer') b.h = 55;
   return Object.assign(b, extra);
 }
+// Ready-made sections: each adds one or more blocks.
+export const SECTIONS = ['heading', 'text', 'links', 'gallery', 'showreel', 'about', 'credits', 'quote', 'split', 'contact', 'free', 'spacer', 'divider'];
+export function sectionBlocks(kind, ids = []) {
+  if (BLOCKS.includes(kind)) return [newBlock(kind)];
+  if (kind === 'showreel') return [newBlock('heading', { text: 'Showreel', level: 2 }), newBlock('gallery', { files: ids.slice(0, 1), layout: 'column' })];
+  if (kind === 'about') return [newBlock('heading', { text: 'About', level: 2 }), newBlock('text', { text: 'Who you are, what you make and who you make it for. Two or three sentences are enough.', style: 'lead' })];
+  if (kind === 'credits') return [newBlock('heading', { text: 'Credits', level: 3 }), newBlock('text', { text: 'Edit · Project name · Year\nMotion design · Project name · Year\nSound · Project name · Year', style: 'small' })];
+  if (kind === 'quote') return [newBlock('text', { text: '“A short line from a client or collaborator.”\n— Name, role', style: 'lead', align: 'center', pt: 34, pb: 34 })];
+  if (kind === 'split') return [newBlock('free', { items: [...(ids[0] ? [{ id: uid(), k: 'file', fid: ids[0], x: 0, y: 0.02, w: 0.46 }] : []), { id: uid(), k: 'text', text: 'Project title', role: 'h2', x: 0.52, y: 0.04, w: 0.42 }, { id: uid(), k: 'text', text: 'What you did, the tools you used and what came out of it.', role: 'body', x: 0.52, y: 0.14, w: 0.4 }] })];
+  if (kind === 'contact') return [newBlock('heading', { text: 'Let’s work together', level: 2 }), newBlock('links', { items: [{ label: 'Email', url: 'mailto:' }, { label: 'Instagram', url: 'https://instagram.com/' }] })];
+  return [];
+}
+// Whole-page starting points. ids: the pieces to show, newest first.
+export const TEMPLATES = ['showreel', 'grid', 'case', 'music'];
+export function templateBlocks(id, ids = [], name = 'Your name') {
+  const H = newBlock('heading', { text: name, level: 1 });
+  const lead = (text) => newBlock('text', { text, style: 'lead' });
+  if (id === 'showreel') return [H, lead('Editor and motion designer.'), newBlock('gallery', { files: ids.slice(0, 1), layout: 'column' }), newBlock('gallery', { files: ids.slice(1), layout: 'grid' }), ...sectionBlocks('contact')];
+  if (id === 'case') return [H, lead('One project, start to finish.'), newBlock('gallery', { files: ids.slice(0, 1), layout: 'column' }), ...sectionBlocks('about'), newBlock('gallery', { files: ids.slice(1), layout: 'editorial' }), ...sectionBlocks('credits'), ...sectionBlocks('contact')];
+  if (id === 'music') return [H, lead('Producer. Beats, mixes and sound design.'), newBlock('links', { items: [{ label: 'SoundCloud', url: 'https://soundcloud.com/' }, { label: 'Email', url: 'mailto:' }] }), newBlock('gallery', { files: null, layout: 'masonry' }), ...sectionBlocks('about')];
+  return [H, lead('Motion, edits and sound.'), newBlock('links', { items: [{ label: 'Email', url: 'mailto:' }] }), newBlock('gallery', { files: null, layout: 'grid' })];
+}
+// Font pairs: [title font, everything else].
+export const PAIRS = [['inter', 'inter'], ['grotesk', 'inter'], ['syne', 'manrope'], ['unbounded', 'grotesk'], ['bricolage', 'dmsans'], ['archivo', 'archivo'], ['fraunces', 'manrope'], ['instrument', 'inter'], ['bebas', 'dmsans'], ['mono', 'inter']];
+export const TSIZES = { S: 0.8, M: 1, L: 1.2, XL: 1.4 };
+export const SPACINGS = { tight: { gap: 8, pad: 21, cpad: 8 }, normal: { gap: 21, pad: 55, cpad: 13 }, airy: { gap: 44, pad: 89, cpad: 21 } };
+export const WIDTHS = { narrow: 1080, wide: 1440, full: 2200 };
+// Scale every text role from one text size to another.
+export function setTextSize(c, to) {
+  const k = (TSIZES[to] || 1) / (TSIZES[c.tsize] || 1);
+  const type = {};
+  for (const r of ROLES) type[r] = { ...c.type[r], size: Math.round(c.type[r].size * k) };
+  return { type, tsize: to };
+}
 export const newPage = (name) => ({ id: uid(), name, blocks: [newBlock('heading', { text: name, level: 1 }), newBlock('text', { text: 'A few words about this page.', style: 'lead' })] });
 
 const R = (font, weight, size, track, lead, more) => ({ font, weight, italic: false, size, track, lead, case: 'none', width: 100, color: '', ...more });
@@ -304,7 +338,7 @@ h1 strong,h2 strong,h3 strong{font-weight:${Math.min(1000, T.title.weight + 200)
 figure{position:relative;margin:0}
 ${F}{border-radius:var(--r);overflow:hidden;background:var(--card);${border}${shadow ? `box-shadow:${shadow};` : ''}transition:transform ${ms(420)} cubic-bezier(.22,1,.36,1),box-shadow ${ms(420)},opacity ${ms(700)},filter ${ms(700)};cursor:${c.lightbox ? 'zoom-in' : 'default'}}
 .ft{text-align:left}.ft>div{white-space:pre-line}.ft .h1{${typeCss('title', T.title, custom, 0.75)}}.ft .h2{${typeCss('title', T.title, custom, 0.45)}}.ft .lead{display:block}
-figure .m{display:block;position:relative;overflow:hidden}figure .m>img,figure .m>video{display:block;width:100%;height:auto;transform:translateY(var(--py,0px)) scale(calc(${(1 + 0.16 * k).toFixed(3)} * var(--hz,1)));transition:transform ${ms(610)} cubic-bezier(.22,1,.36,1)}
+figure .m{display:block;position:relative;overflow:hidden}figure .m>img,figure .m>video{display:block;width:100%;height:auto;object-position:var(--fx,50%) var(--fy,50%);transform-origin:var(--fx,50%) var(--fy,50%);transform:translateY(var(--py,0px)) scale(calc(${(1 + 0.16 * k).toFixed(3)} * var(--hz,1) * var(--zm,1)));transition:transform ${ms(610)} cubic-bezier(.22,1,.36,1)}
 figcaption{padding:${c.cpad}px ${c.cpad + 2}px;display:${c.captions || c.meta ? 'flex' : 'none'};flex-direction:column;gap:2px;text-align:left}
 figcaption b{display:${c.captions ? 'block' : 'none'};${typeCss('caption', T.caption, custom)}}figcaption span{color:var(--mu);font-size:13px;display:${c.meta ? 'block' : 'none'}}
 ${capCss}
@@ -333,6 +367,7 @@ ${fillCss}
 ${ratio}
 ${enter ? `.js figure:not(.in){${enter}}` : ''}
 ${hover}
+.ofc .m>img,.ofc .m>video{object-fit:contain!important}.ofv .m>img,.ofv .m>video{object-fit:cover!important}
 .rp{position:absolute;z-index:3;border-radius:50%;background:color-mix(in srgb,var(--ac) 45%,transparent);transform:scale(0);animation:rp ${ms(650)} ease-out forwards;pointer-events:none}
 @keyframes rp{to{transform:scale(1);opacity:0}}
 .pop{animation:pop ${ms(380)} cubic-bezier(.34,1.56,.64,1)}@keyframes pop{40%{transform:scale(.95)}}
@@ -364,6 +399,10 @@ export function siteBody(c, items, bgSrc = '') {
     const span = cd.span || (L === 'bento' ? BENTO[i % BENTO.length] : '11');
     const name = cd.name != null && cd.name !== '' ? cd.name : it.name;
     let style = `--d:${Math.min(i, 12) * 60}ms`;
+    if (cd.fx != null) style += `;--fx:${clamp(cd.fx, 0, 100)}%`;
+    if (cd.fy != null) style += `;--fy:${clamp(cd.fy, 0, 100)}%`;
+    if (cd.zoom && cd.zoom !== 1) style += `;--zm:${clamp(cd.zoom, 1, 3)}`;
+    const ofc = cd.fit === 'contain' ? ' ofc' : cd.fit === 'cover' ? ' ofv' : '';
     if (pos) style += `;--x:${pos.x};--y:${pos.y};--w:${pos.w}`;
     let m;
     if (it.kind === 'video') {
@@ -385,7 +424,7 @@ export function siteBody(c, items, bgSrc = '') {
     if (pos && pos.op != null && pos.op !== 1) style += `;--op:${pos.op}`;
     if (pos && pos.z) style += `;z-index:${pos.z}`;
     const emb = it.kind === 'album' && it.embed && (it.poster || (it.tracks || []).length) ? ` data-embed="${esc(it.embed)}"` : '';
-    return `<figure data-id="${esc(did || it.id)}" data-f="${esc(it.id)}" data-k="${it.kind}"${emb}${span !== '11' && !pos ? ` class="s${span}"` : ''} style="${style}">${m}<figcaption><b>${fmt(name)}</b>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}</figcaption></figure>`;
+    return `<figure data-id="${esc(did || it.id)}" data-f="${esc(it.id)}" data-k="${it.kind}"${emb}${(span !== '11' && !pos) || ofc ? ` class="${(span !== '11' && !pos ? 's' + span : '') + ofc}"` : ''} style="${style}">${m}<figcaption><b>${fmt(name)}</b>${it.meta ? `<span>${esc(it.meta)}</span>` : ''}</figcaption></figure>`;
   };
   const block = (b) => {
     const st = [b.t === 'spacer' ? `--h:${clamp(b.h || 55, 4, 400)}px` : '', b.pt != null ? `padding-top:${b.pt}px` : '', b.pb != null ? `padding-bottom:${b.pb}px` : '', b.bgc ? `--sbg:${b.bgc}` : ''].filter(Boolean).join(';');
@@ -442,7 +481,7 @@ export const runtimeCfg = (c) => ({ hover: c.hover, click: c.click, lightbox: c.
 // grid overlay) that never reach exports.
 function runtime() {
   var d = document, de = d.documentElement; de.classList.add('js');
-  var cfg = window.__S || {}, ui = {}, io = null, ticking = false, cur = null;
+  var cfg = window.__S || {}, ui = {}, io = null, ticking = false, cur = null, lastSel = null;
   var all = function (s, r) { return [].slice.call((r || d).querySelectorAll(s)); };
   var page = function () { return d.querySelector('.pg:not([hidden])') || d.querySelector('.pg'); };
   var figs = function () { return all('.gal figure,.fs figure'); };
@@ -695,6 +734,8 @@ function runtime() {
     } else if (m.replay) reveal(false);
     if (ui.page && ui.page !== cur) show(ui.page, true);
     if (ui.edit) tools();
+    if (ui.edit && ui.sel && ui.sel !== lastSel) { var sb = d.querySelector('[data-b="' + ui.sel + '"]'); if (sb) { var sr = sb.getBoundingClientRect(); if (sr.bottom < 0 || sr.top > innerHeight) sb.scrollIntoView({ block: 'center', behavior: 'smooth' }); } }
+    lastSel = ui.sel;
     freeHeight(); overlay(); scroll();
   });
   wire(); reveal(false); route();
