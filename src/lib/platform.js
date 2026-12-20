@@ -146,11 +146,11 @@ function multiflow() {
     if (!inFrame) return resolve(null);
     let origin = null, seq = 0;
     const pending = new Map(), subs = new Set();
-    const ask = (m) => new Promise((ok, no) => {
+    const ask = (m, ms = 20000) => new Promise((ok, no) => {
       const id = 'l' + (++seq);
       pending.set(id, { ok, no });
       window.parent.postMessage({ ...m, id }, origin);
-      setTimeout(() => { if (pending.delete(id)) no(new Error('Multiflow did not answer')); }, 20000);
+      setTimeout(() => { if (pending.delete(id)) no(new Error('Multiflow did not answer')); }, ms);
     });
     const done = setTimeout(() => resolve(null), 1500);
     window.addEventListener('message', (e) => {
@@ -171,6 +171,9 @@ function multiflow() {
   });
   return mfReady;
 }
+// The Multiflow link for other parts of the app (files, fonts): { ask, onChange } or null outside it.
+export const multiflowLink = () => multiflow();
+
 const MF_KEY = 'progress';
 const stamp = (x) => (x && +x.savedAt) || 0;
 function mfStore(mf) {

@@ -27,6 +27,14 @@ async function run(mode, fn) {
 const subs = new Set();
 const notify = () => subs.forEach((f) => f());
 
+// For syncing through Multiflow (see files.js).
+const GONE = 'lector-fonts-deleted';
+export const deletedFonts = () => { try { return JSON.parse(localStorage.getItem(GONE) || '{}'); } catch { return {}; } };
+export const watchFonts = (fn) => { subs.add(fn); return () => subs.delete(fn); };
+export const listFontRecords = async () => (await run('readonly', (s) => s.getAll())) || [];
+export async function syncPutFont(rec) { await run('readwrite', (s) => s.put(rec)); notify(); }
+export async function syncDeleteFont(id) { await run('readwrite', (s) => s.delete(id)); notify(); }
+
 export const FONT_EXT = ['ttf', 'otf', 'woff', 'woff2'];
 const WEIGHTS = [['hairline', 100], ['thin', 100], ['extralight', 200], ['ultralight', 200], ['light', 300], ['regular', 400], ['book', 400], ['normal', 400],
   ['medium', 500], ['semibold', 600], ['demibold', 600], ['extrabold', 800], ['ultrabold', 800], ['bold', 700], ['black', 900], ['heavy', 900]];
@@ -54,6 +62,7 @@ async function saveFamily(family, faces, source) {
     if (i >= 0) rec.faces[i] = f; else rec.faces.push(f);
   }
   rec.faces.sort((a, b) => a.weight - b.weight);
+  rec.t = Date.now();
   await run('readwrite', (s) => s.put(rec));
   notify();
   return rec;
@@ -95,7 +104,10 @@ export async function addLocalFamily(fam) {
   return saveFamily(fam.family, faces, 'local');
 }
 
-export async function removeFont(id) { await run('readwrite', (s) => s.delete(id)); notify(); }
+export async function removeFont(id) {
+  try { const g = deletedFonts(); g[id] = Date.now(); localStorage.setItem(GONE, JSON.stringify(g)); } catch { /* blocked */ }
+  await run('readwrite', (s) => s.delete(id)); notify();
+}
 
 // [{ id, name, faces: [{ url, weight, style, ext }] }] with object URLs for the preview.
 export function useCustomFonts() {
