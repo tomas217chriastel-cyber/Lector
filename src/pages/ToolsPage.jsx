@@ -6,8 +6,9 @@ import { t, L } from '../lib/i18n.jsx';
 import { PageHead, AppTag, Portal } from '../components/ui.jsx';
 import { libraryTabs } from '../lib/sections.js';
 import Icon from '../components/Icon.jsx';
+import { ToolArt } from '../components/Art.jsx';
 
-// Each tool gets one of the G10 gradient squircles.
+// The tool dialog header keeps the short glyph; the tiles show what each tool measures.
 const sqOf = (id) => 'sq t' + (Math.max(0, toolById(id) ? toolById(id).order : 0) % 10);
 
 export default function ToolsPage() {
@@ -27,7 +28,7 @@ export default function ToolsPage() {
         {list.map((x, i) => {
           return (
             <button key={x.id} className="card tool-tile" style={{ '--i': i }} onClick={() => setOpen(x.id)}>
-              <span className={sqOf(x.id)} aria-hidden="true"><b>{x.glyph}</b></span>
+              <span className="sq" aria-hidden="true"><ToolArt id={x.id} /></span>
               <span className="tool-txt"><b>{toolName(x)}</b><span className="mute">{L(x.d)}</span></span>
               <span className="tool-apps">{x.apps.map((a) => <AppTag key={a} app={a} />)}</span>
             </button>

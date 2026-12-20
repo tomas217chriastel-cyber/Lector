@@ -4,6 +4,7 @@ import { usePlayer } from '../lib/player.jsx';
 import PortfolioEditor from '../components/PortfolioEditor.jsx';
 import { t } from '../lib/i18n.jsx';
 import { Waveform } from '../components/fx.jsx';
+import { ProgramArt } from '../components/Art.jsx';
 import Icon from '../components/Icon.jsx';
 
 // Portfolio: your own images, videos and audio on a curved wall you drag around.
@@ -195,7 +196,7 @@ export default function Home() {
 
       {files !== null && !hasItems && (
         <div className="pf-empty">
-          <div className="g9 big" aria-hidden="true"><i /><i /></div>
+          <ProgramArt app="all" seed={11} className="empty-art" />
           <h1 className="h-l"><span className="mk"><span>{t('pfEmptyT')}</span></span></h1>
           <p className="sub bi" style={{ animationDelay: '200ms' }}>{t('pfEmptyD')}</p>
           <label className="btn vi bi" style={{ animationDelay: '320ms' }}><Icon name="upload" size={18} /> {t('pfAdd')}{picker}</label>

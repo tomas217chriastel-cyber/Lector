@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
+import './redesign.css';
 import App from './App.jsx';
 import { initInstall } from './lib/install.js';
 import { startCloudFiles } from './lib/cloudfiles.js';

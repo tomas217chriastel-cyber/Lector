@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { pick, appName, challengeOf } from '../data/index.js';
 import { forGoals } from '../data/goals.js';
 import { HOT } from '../data/hot.js';
+import { ProgramArt } from '../components/Art.jsx';
 import { useProgress, useApp, useGoals, today, streak } from '../lib/store.jsx';
 import { PASS, exerciseDone } from '../lib/levels.js';
 import { askClaudeJSON, claudeAvailable, claudeErrorText } from '../lib/platform.js';
@@ -50,6 +51,7 @@ export default function Practise() {
       </PageHead>
       {daily && (
         <section className="card today-card bi" style={{ animationDelay: '320ms' }}>
+          <ProgramArt app={daily._app || app} seed={d0.length + (daily.mins || 5)} className="today-art" />
           <div className="today-main">
             <span className="m vi">{app === 'all' && daily._app && <AppTag app={daily._app} />} {t('today')} · {daily.mins} min</span>
             <b className="h-s">{L(daily.t)}</b>
