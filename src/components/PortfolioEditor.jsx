@@ -5,7 +5,7 @@ import {
   PRESETS, LAYOUTS, ENTERS, HOVERS, CLICKS, BGS, BSTYLES, SHADOWS, RATIOS, CASES, SPANS, ROLES, NAVS, BENTO,
   PAIRS, TSIZES, SPACINGS, WIDTHS, templateBlocks, sectionBlocks, setTextSize,
   normalize, presetCfg, applyPreset, fontInfo, bgOf, siteHtml, siteCss, siteBody, fontsHrefs, runtimeCfg, usedCustom, usedIds,
-  previewItems, exportItems, exportSrc, folderFiles, download, newPage, uid
+  previewItems, exportItems, exportSrc, folderFiles, download, newPage, uid, pageLabel, targetsOf, slugify
 } from '../lib/site.js';
 import { paletteFrom, bucketsOfImages } from '../lib/palette.js';
 import { makeZip } from '../lib/zip.js';
@@ -20,6 +20,10 @@ import ExportDialog from './pe/ExportDialog.jsx';
 import Inspector from './pe/Inspector.jsx';
 import Layers from './pe/Layers.jsx';
 import Insert from './pe/Insert.jsx';
+import QuickBar from './pe/QuickBar.jsx';
+import LinkPicker from './pe/LinkPicker.jsx';
+import Tour from './pe/Tour.jsx';
+import FindAnything from './pe/FindAnything.jsx';
 
 const MEDIA = ['image', 'video', 'audio'];
 const SIZE = { title: [32, 220], tagline: [12, 56], body: [12, 26], caption: [11, 30], button: [11, 26] };
@@ -64,8 +68,8 @@ const store = { get: (k, d) => { try { const v = localStorage.getItem(k); return
 const Svg = ({ d, size = 18 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
 // A collapsible group for the detailed controls.
-function More({ title, children }) {
-  return <details className="pe-more"><summary>{title}</summary><div className="pe-mb">{children}</div></details>;
+function More({ title, children, find }) {
+  return <details className="pe-more" data-find={find}><summary>{title}</summary><div className="pe-mb">{children}</div></details>;
 }
 // A row of choices where only one is on; value may match none (a custom setting).
 function Pick({ label, value, items, names, onChange }) {
@@ -137,6 +141,11 @@ export default function PortfolioEditor({ files, onClose }) {
   const [split, setSplit] = useState(() => store.get('pe-split2', {}));
   const [bodyW, setBodyW] = useState(1200);
   const [dragging, setDragging] = useState(false);
+  const [link, setLink] = useState(null); // linking a button: { bid, which, step: 'page' | 'el', pageId, ctrl }
+  const [tour, setTour] = useState(() => !store.get('pe-tour-done', false));
+  const [find, setFind] = useState(false);
+  const linkRef = useRef(null);
+  useEffect(() => { linkRef.current = link; }, [link]);
   const custom = useCustomFonts();
   const frame = useRef(null);
   const box = useRef(null);
@@ -179,6 +188,32 @@ export default function PortfolioEditor({ files, onClose }) {
   useEffect(() => { if (sel && !selB) { setSel(null); setItem(null); } }, [sel, selB]);
   const pick = useCallback((bid, iid) => { setSel(bid || null); setItem(iid || null); if (bid) setTab('edit'); }, []);
   const goPage = (id) => { setPageId(id); setSel(null); setItem(null); };
+
+  // ---- linking a button to a page and an element on it ----
+  const homeOf = (bid) => c.pages.find((pg) => pg.blocks.some((b) => b.id === bid));
+  const startLink = (which = 0, ctrl = false) => {
+    if (!selB || selB.t !== 'links') { setToast({ msg: t('lkPickBtn'), undo: false }); return; }
+    setLink({ bid: selB.id, which, step: 'page', ctrl });
+  };
+  const linkPage = (pid) => { setLink((l) => (l ? { ...l, step: 'el', pageId: pid, ctrl: false } : l)); setPageId(pid); setSel(null); setItem(null); };
+  const endLink = (back = true) => {
+    const l = linkRef.current; setLink(null);
+    const home = l && homeOf(l.bid);
+    if (back && home) { setPageId(home.id); setSel(l.bid); setItem(null); setTab('edit'); }
+  };
+  const finishLink = ({ anchor, name }) => {
+    const l = linkRef.current; if (!l || !l.pageId) return;
+    if (name) editBlock(name.bid, (b) => (name.iid ? { items: (b.items || []).map((x) => (x.id === name.iid ? { ...x, anchor: name.anchor } : x)) } : { anchor: name.anchor }));
+    editBlock(l.bid, (b) => {
+      const items = [...(b.items || [])];
+      while (items.length <= l.which) items.push({ label: t('peLinkName'), url: '' });
+      items[l.which] = { ...items[l.which], page: l.pageId, to: anchor || null };
+      return { items };
+    });
+    const pi = c.pages.findIndex((pg) => pg.id === l.pageId);
+    setToast(t('lkDone').replace('{x}', pageLabel(c.pages[pi], pi) + (anchor ? ' #' + anchor : '')));
+    endLink(true);
+  };
 
   // ---- live preview: new CSS on every change, new markup only when content changes ----
   const items = useMemo(() => previewItems(media, urls), [media, urls]);
@@ -228,12 +263,16 @@ export default function PortfolioEditor({ files, onClose }) {
   // one place for every shortcut; true when the key was used
   const onKey = ({ key, ctrl, shift, alt }) => {
     const k = String(key).toLowerCase();
+    if (k === 'control' || k === 'meta') { if (selB && selB.t === 'links' && !link && !prev) startLink(0, true); return false; }
+    if (find || tour) return false;
     if (ctrl) {
+      if (k === 'k') { setFind(true); return true; }
       if (k === 'z') { if (shift) redo(); else undo(); return true; }
       if (k === 'y') { redo(); return true; }
       if (k === 'd' && sel) { act('dup'); return true; }
       return false;
     }
+    if (k === 'escape' && link) { endLink(true); return true; }
     if (k === 'escape') { if (ins) setIns(false); else if (prev) setPrev(false); else if (item) setItem(null); else if (sel) setSel(null); else onClose(); return true; }
     if (k === 'p') { setPrev((v) => !v); return true; }
     if (KIND_KEY[k] && !prev) { addSection(KIND_KEY[k]); return true; }
@@ -259,6 +298,15 @@ export default function PortfolioEditor({ files, onClose }) {
     }
     return false;
   };
+  // an element clicked in the preview becomes the link's target (named from its words if it has no name)
+  const pickTarget = useRef(null);
+  pickTarget.current = (bid, iid) => {
+    const l = linkRef.current; const pg = l && c.pages.find((x) => x.id === l.pageId); if (!pg) return;
+    const all = targetsOf(pg), tg = all.find((x) => x.bid === bid && (x.iid || null) === (iid || null)) || all.find((x) => x.bid === bid);
+    if (!tg) return;
+    if (tg.anchor) finishLink({ anchor: tg.anchor });
+    else { const taken = all.map((x) => x.anchor).filter(Boolean); let a = slugify(tg.label).split('-').slice(0, 3).join('-') || tg.kind, n = 2; const b0 = a; while (taken.includes(a)) a = b0 + '-' + n++; finishLink({ anchor: a, name: { bid: tg.bid, iid: tg.iid, anchor: a } }); }
+  };
   const keyRef = useRef(onKey);
   useEffect(() => { keyRef.current = onKey; });
 
@@ -272,7 +320,11 @@ export default function PortfolioEditor({ files, onClose }) {
       const a = m.lectorSiteEd;
       if (a === 'page') { setPageId(m.id); return; }
       if (a === 'key') { keyRef.current(m); return; }
-      if (a === 'pick') { pick(m.bid, m.iid); return; }
+      if (a === 'pick') {
+        const l = linkRef.current;
+        if (l && l.step === 'el' && m.bid) { pickTarget.current(m.bid, m.iid); return; }
+        pick(m.bid, m.iid); return;
+      }
       if (a === 'reorder') {
         setPages((ps) => ps.map((pg) => {
           const f = pg.blocks.find((b) => b.id === m.bid); if (!f) return pg;
@@ -358,6 +410,10 @@ export default function PortfolioEditor({ files, onClose }) {
     };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
   }, [exp]);
+  useEffect(() => {
+    const up = (e) => { if ((e.key === 'Control' || e.key === 'Meta') && linkRef.current && linkRef.current.ctrl && linkRef.current.step === 'page') setTimeout(() => { const l = linkRef.current; if (l && l.ctrl && l.step === 'page') setLink(null); }, 250); };
+    window.addEventListener('keyup', up); return () => window.removeEventListener('keyup', up);
+  }, []);
   useEffect(() => { document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = ''; }; }, []);
 
   // ---- the split between the panel and the preview (the panel is on the right on wide screens) ----
@@ -459,13 +515,13 @@ export default function PortfolioEditor({ files, onClose }) {
   const pageTab = (
     <>
       <div className="pe-pickhint"><Svg d={TAB_ICON.edit} size={20} /><p>{t('peIPick')}</p></div>
-      <More title={t('peSiteDetails')}>
+      <More title={t('peSiteDetails')} find="site">
         <TextField label={t('peSiteName')} value={c.title} onChange={(v) => set({ title: v })} />
         <TextField label={t('peDesc')} value={c.tagline} onChange={(v) => set({ tagline: v })} area rows={2} />
         <Field label={t('peUrl')}><input className="input" value={c.url || ''} placeholder="https://your-name.netlify.app" onChange={(e) => set({ url: e.target.value.trim() })} /></Field>
         <p className="pe-hint">{t('peUrlHint')}</p>
       </More>
-      <More title={t('peNav')}>
+      <More title={t('peNav')} find="nav">
         <Toggle label={t('peNavOn')} value={c.nav.on} onChange={(v) => setNav({ on: v })} />
         {c.nav.on && <>
           <Pick label={t('peNavStyle')} value={c.nav.style} items={NAVS} onChange={(v) => setNav({ style: v })} names={(v) => t('peN_' + v)} />
@@ -478,13 +534,13 @@ export default function PortfolioEditor({ files, onClose }) {
     </>
   );
   const editTab = selB
-    ? <Inspector key={selB.id + (item || '')} c={c} b={selB} itemId={item} editBlock={editBlock} setType={setRoleType} act={(a) => act(a)} custom={custom} palette={palette} media={pieces} cards={c.cards} setCard={setCard} layout={c.layout} />
+    ? <Inspector key={selB.id + (item || '')} c={c} b={selB} itemId={item} editBlock={editBlock} setType={setRoleType} act={(a) => act(a)} custom={custom} palette={palette} media={pieces} cards={c.cards} setCard={setCard} layout={c.layout} onLink={(i) => startLink(i)} />
     : pageTab;
-  const layers = <Layers c={c} page={page} setPageId={goPage} pageOps={pageOps} onBlocks={(fn) => setBlocks(page.id, fn)} sel={sel} item={item} pick={pick} media={pieces} />;
+  const layers = <Layers c={c} page={page} picking={!!(link && link.step === 'page')} setPageId={link && link.step === 'page' ? linkPage : goPage} pageOps={pageOps} onBlocks={(fn) => setBlocks(page.id, fn)} sel={sel} item={item} pick={pick} media={pieces} />;
 
   const style = (
     <>
-      <div className="pe-group">
+      <div className="pe-group" data-find="themes">
         <p className="pe-h">{t('peTheme')}</p>
         <div className="pe-presets">
           {PRESETS.map((pr) => {
@@ -498,7 +554,7 @@ export default function PortfolioEditor({ files, onClose }) {
           })}
         </div>
       </div>
-      <div className="pe-group">
+      <div className="pe-group" data-find="colours">
         <p className="pe-h">{t('peColours')}</p>
         <ColorField label={t('pePageC')} value={c.bg.c1} onChange={(v) => setBg({ c1: v })} swatches={palette} />
         <ColorField label={t('peTextC')} value={c.text} onChange={(v) => set({ text: v })} swatches={palette} />
@@ -508,7 +564,7 @@ export default function PortfolioEditor({ files, onClose }) {
         <button className="pe-wide" onClick={fromWork} disabled={!visual.length || busy === 'pal'}>{busy === 'pal' ? t('peFromWorkBusy') : t('peFromWork')}</button>
         {!visual.length && <p className="pe-hint">{t('peNoPictures')}</p>}
       </div>
-      <div className="pe-group">
+      <div className="pe-group" data-find="pairs">
         <p className="pe-h">{t('pePair')}</p>
         <div className="pe-pairs">
           {PAIRS.map((pr) => {
@@ -520,7 +576,7 @@ export default function PortfolioEditor({ files, onClose }) {
         <Pick label={t('peCorners')} value={corner} items={['none', 'soft', 'round']} names={(v) => t('peC_' + v)} onChange={(v) => set({ radius: { none: 0, soft: 13, round: 28 }[v] })} />
         <Pick label={t('peShadow')} value={c.shadow} items={SHADOWS} onChange={(v) => set({ shadow: v })} />
       </div>
-      <More title={t('peFineType')}>
+      <More title={t('peFineType')} find="fine">
         <div className="pe-roles" role="tablist" aria-label={t('peTypo')}>
           {ROLES.map((r) => <button key={r} role="tab" aria-selected={role === r} onClick={() => setRole(r)}>{t('peR_' + r)}</button>)}
         </div>
@@ -539,7 +595,7 @@ export default function PortfolioEditor({ files, onClose }) {
         <ColorField label={t('peTypeColour')} value={ty.color} onChange={(v) => setType({ color: v })} swatches={palette} auto />
         <button className="btn sm ghost" onClick={() => set((x) => { const next = { ...x.type }; for (const r of ROLES) next[r] = { ...next[r], font: ty.font }; return { type: next }; })}>{t('peFontAll')}</button>
       </More>
-      <More title={t('peBackground')}>
+      <More title={t('peBackground')} find="bg">
         <Seg value={c.bg.type} items={BGS} onChange={(v) => setBg({ type: v })} label={t('peBackground')} />
         {(c.bg.type === 'linear' || c.bg.type === 'radial') && <ColorField label={t('peTo')} value={c.bg.c2} onChange={(v) => setBg({ c2: v })} swatches={palette} />}
         {c.bg.type === 'linear' && <Range label={t('peAngle')} value={c.bg.angle} min={0} max={360} unit="°" onChange={(v) => setBg({ angle: v })} />}
@@ -559,7 +615,7 @@ export default function PortfolioEditor({ files, onClose }) {
           </>
         )}
       </More>
-      <More title={t('peCardsMore')}>
+      <More title={t('peCardsMore')} find="cards">
         <Range label={t('peRadius')} value={c.radius} min={0} max={48} onChange={(v) => set({ radius: v })} unit="px" />
         <Range label={t('peBorderW')} value={c.bw} min={0} max={8} onChange={(v) => set({ bw: v })} unit="px" />
         {c.bw > 0 && (
@@ -577,7 +633,7 @@ export default function PortfolioEditor({ files, onClose }) {
 
   const layout = (
     <>
-      <div className="pe-group">
+      <div className="pe-group" data-find="layout">
         <p className="pe-h">{t('peLayout')}</p>
         <div className="pe-layouts">
           {LAYOUTS.map((v) => <button key={v} className={'pe-lay' + (c.layout === v ? ' on' : '')} aria-pressed={c.layout === v} onClick={() => set({ layout: v })}><Mini rects={LAY_ICON[v]} /><span>{t('pe_' + v)}</span></button>)}
@@ -590,13 +646,13 @@ export default function PortfolioEditor({ files, onClose }) {
         <Toggle label={t('peGridShow')} value={grid.on} onChange={(v) => setGrid((g) => ({ ...g, on: v }))} />
         {grid.on && <Range label={t('peGridCols')} value={grid.cols} min={2} max={24} onChange={(v) => setGrid((g) => ({ ...g, cols: v }))} />}
       </div>
-      <More title={t('peExact')}>
+      <More title={t('peExact')} find="spacing">
         <Range label={t('peGap')} value={c.gap} min={0} max={89} onChange={(v) => set({ gap: v })} unit="px" />
         <Range label={t('peMaxW')} value={c.maxw} min={720} max={2200} step={10} onChange={(v) => set({ maxw: v })} unit="px" />
         <Range label={t('peSidePad')} value={c.pad} min={12} max={160} onChange={(v) => set({ pad: v })} unit="px" />
         <Range label={t('pePadding')} value={c.cpad} min={4} max={34} onChange={(v) => set({ cpad: v })} unit="px" />
       </More>
-      <More title={t('peMotion')}>
+      <More title={t('peMotion')} find="motion">
         <Pick label={t('peEnter')} value={c.enter} items={ENTERS} onChange={(v) => set({ enter: v })} />
         <Pick label={t('peHover')} value={c.hover} items={HOVERS} onChange={(v) => set({ hover: v })} />
         <Pick label={t('peClick')} value={c.click} items={CLICKS} onChange={(v) => set({ click: v })} />
@@ -618,7 +674,7 @@ export default function PortfolioEditor({ files, onClose }) {
   };
   const mediaTab = (
     <>
-      <div className="pe-group">
+      <div className="pe-group" data-find="crop">
         <p className="pe-h">{t('pePickPiece')}</p>
         {visual.length ? <div className="pe-bgpick">
           {visual.map((f) => <button key={f.id} className={pf && pf.id === f.id ? 'on' : ''} aria-pressed={!!(pf && pf.id === f.id)} onClick={() => setPiece(f.id)} title={f.name}>{f.thumbUrl ? <img src={f.thumbUrl} alt={f.name} /> : f.name}</button>)}
@@ -647,11 +703,54 @@ export default function PortfolioEditor({ files, onClose }) {
         <Pick label={t('peVideo')} value={c.video} items={['hover', 'auto', 'controls']} names={(v) => t('peV_' + v)} onChange={(v) => set({ video: v })} />
         <Pick label={t('peAudio')} value={c.audio} items={['hover', 'native']} names={(v) => t('peA_' + v)} onChange={(v) => set({ audio: v })} />
       </div>
-      <More title={t('peAlbums') + ((c.albums || []).length ? ' · ' + c.albums.length : '')}>
+      <More find="albums" title={t('peAlbums') + ((c.albums || []).length ? ' · ' + c.albums.length : '')}>
         <Albums albums={c.albums || []} onChange={(albums) => set({ albums })} media={media} />
       </More>
     </>
   );
+
+  // ---- Find anything: go to a setting, a page or a named element ----
+  const reveal = (tb, id) => {
+    if (tb) setTab(tb);
+    setTimeout(() => {
+      const el = document.querySelector('.pe [data-find="' + id + '"]'); if (!el) return;
+      if (el.tagName === 'DETAILS') el.open = true;
+      el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      el.classList.remove('pe-flash'); void el.offsetWidth; el.classList.add('pe-flash');
+      const f = el.matches('button,input,select,summary') ? el : el.querySelector('summary,button,input,select'); if (f) f.focus({ preventScroll: true });
+    }, 90);
+  };
+  const W_ = (k) => t('fdw_' + k);
+  const commands = [
+    { id: 'pageC', label: t('fd_pageC'), where: W_('qb') + ' › ' + t('qbPage'), words: 'background colour color bg farba pozadie', swatch: c.bg.c1, run: () => reveal(null, 'pageC') },
+    { id: 'textC', label: t('fd_textC'), where: W_('qb') + ' › ' + t('qbText'), words: 'font colour color farba pisma', swatch: c.text, run: () => reveal(null, 'textC') },
+    { id: 'accent', label: t('fd_accent'), where: W_('qb') + ' › ' + t('qbAccent'), words: 'highlight colour color farba', swatch: c.accent, run: () => reveal(null, 'accent') },
+    { id: 'theme', label: t('fd_theme'), where: W_('style'), words: 'preset look colours tema vzhlad', glyph: '◐', run: () => reveal('style', 'themes') },
+    { id: 'font', label: t('fd_font'), where: W_('qb'), words: 'typeface type pismo', glyph: 'Aa', run: () => reveal(null, 'font') },
+    { id: 'size', label: t('fd_size'), where: W_('qb'), words: 'bigger smaller text size velkost', glyph: 'XL', run: () => reveal(null, 'size') },
+    { id: 'pairs', label: t('fd_pairs'), where: W_('style'), words: 'fonts heading body pismo', glyph: 'Aa', run: () => reveal('style', 'pairs') },
+    { id: 'fine', label: t('fd_fine'), where: W_('style'), words: 'weight tracking leading line height spacing letter', glyph: 'Aa', run: () => reveal('style', 'fine') },
+    { id: 'bg', label: t('fd_bgPic'), where: W_('style'), words: 'background image picture video gradient pozadie obrazok', glyph: '▧', run: () => reveal('style', 'bg') },
+    { id: 'fromWork', label: t('fd_fromWork'), where: W_('style'), words: 'palette colours automatic farby', glyph: '◐', run: () => reveal('style', 'colours') },
+    { id: 'cards', label: t('fd_cards'), where: W_('style'), words: 'radius corners border shadow rohy okraj tien', glyph: '▢', run: () => reveal('style', 'cards') },
+    { id: 'layout', label: t('fd_layout'), where: W_('layout'), words: 'grid masonry columns bento rozlozenie stlpce', glyph: '▦', run: () => reveal('layout', 'layout') },
+    { id: 'spacing', label: t('fd_spacing'), where: W_('layout'), words: 'gap padding width margin medzery sirka', glyph: '↔', run: () => reveal('layout', 'spacing') },
+    { id: 'motion', label: t('fd_motion'), where: W_('layout'), words: 'animation hover parallax pohyb animacia', glyph: '↝', run: () => reveal('layout', 'motion') },
+    { id: 'crop', label: t('fd_crop'), where: W_('media'), words: 'crop focus zoom picture orez', glyph: '⌗', run: () => reveal('media', 'crop') },
+    { id: 'albums', label: t('fd_albums'), where: W_('media'), words: 'music tracks audio hudba', glyph: '♪', run: () => reveal('media', 'albums') },
+    { id: 'nav', label: t('fd_nav'), where: W_('edit'), words: 'menu navigation header', glyph: '≡', run: () => { setSel(null); setItem(null); reveal('edit', 'nav'); } },
+    { id: 'site', label: t('fd_site'), where: W_('edit'), words: 'title name url address seo', glyph: '⌂', run: () => { setSel(null); setItem(null); reveal('edit', 'site'); } },
+    { id: 'link', label: t('fd_link'), where: W_('qb') + ' › ' + t('qbLink'), words: 'button anchor page href odkaz tlacidlo', glyph: '#', run: () => startLink(0) },
+    { id: 'addPage', label: t('fd_addPage'), where: W_('top'), words: 'new page stranka', glyph: '+', run: addPage },
+    { id: 'addSec', label: t('fd_addSec'), where: W_('top') + ' › ' + t('peInsert'), words: 'insert block section heading text gallery pridat', glyph: '+', run: () => setIns(true) },
+    { id: 'export', label: t('fd_export'), where: W_('top'), words: 'download save publish zip html', glyph: '↓', run: () => setExp('pick') },
+    { id: 'preview', label: t('fd_preview'), where: W_('top') + ' (P)', words: 'view look nahlad', glyph: '◉', run: () => setPrev(true) },
+    { id: 'tour', label: t('fd_tour'), where: t('help'), words: 'help tutorial guide pomoc navod', glyph: '?', run: () => setTour(true) }
+  ];
+  const places = c.pages.flatMap((pg, i) => [
+    { id: 'pg-' + pg.id, kind: 'page', label: pageLabel(pg, i), where: t('fdPages'), run: () => goPage(pg.id) },
+    ...targetsOf(pg).filter((x) => x.anchor).map((x) => ({ id: 'el-' + x.bid + (x.iid || ''), kind: x.kind, anchor: x.anchor, label: '#' + x.anchor, where: pageLabel(pg, i) + (x.label ? ' › ' + x.label : ''), run: () => { setPageId(pg.id); pick(x.bid, x.iid); } }))
+  ]);
 
   const typing = !!(vv && narrow);
   const peStyle = vv ? { top: vv.top, height: vv.h, bottom: 'auto' } : undefined;
@@ -661,7 +760,7 @@ export default function PortfolioEditor({ files, onClose }) {
   const divider = <div className="pe-div" role="separator" aria-orientation="vertical" aria-label={t('peDivider')} aria-valuenow={Math.round((edW / Math.max(1, bodyW)) * 100)} aria-valuemin={0} aria-valuemax={100} tabIndex={0}
     onPointerDown={divDown} onKeyDown={divKey} onDoubleClick={divSwap}><i /></div>;
   const stage = (
-    <div className="pe-stage" ref={box}>
+    <div className="pe-stage" ref={box} data-tour="stage">
       <div className="pe-sbar">
         <div className="seg2" role="group" aria-label={t('pePreview')}>
           {Object.keys(DEVICES).map((d) => <button key={d} aria-pressed={device === d} onClick={() => setDevice(d)} aria-label={t('pe' + d[0].toUpperCase() + d.slice(1))} title={t('pe' + d[0].toUpperCase() + d.slice(1))}>
@@ -669,7 +768,6 @@ export default function PortfolioEditor({ files, onClose }) {
           </button>)}
         </div>
         <span className="pe-zoom">{Math.round(k * 100)}%</span>
-        {!narrow && !prev && <span className="pe-tip">{t('peTip')}</span>}
       </div>
       <div className="pe-view" ref={view}>
         <div className={'pe-device ' + device} style={{ width: W * k, height: H * k }}>
@@ -686,21 +784,34 @@ export default function PortfolioEditor({ files, onClose }) {
         <button className="pe-ib" onClick={onClose} aria-label={t('close')}><Icon name="close" size={18} /></button>
         {narrow
           ? <select className="pe-psel" value={page.id} aria-label={t('pePages')} onChange={(e) => { if (e.target.value === '+') addPage(); else goPage(e.target.value); }}>
-              {c.pages.map((pg) => <option key={pg.id} value={pg.id}>{pg.name || '—'}</option>)}
+              {c.pages.map((pg, i) => <option key={pg.id} value={pg.id}>{pageLabel(pg, i)}</option>)}
               <option value="+">+ {t('peAddPage')}</option>
             </select>
-          : <div className="pe-ptabs" role="tablist" aria-label={t('pePages')}>
-              {c.pages.map((pg) => <button key={pg.id} role="tab" aria-selected={pg.id === page.id} onClick={() => goPage(pg.id)}>{pg.name || '—'}</button>)}
+          : <div className={'pe-ptabs' + (link && link.step === 'page' ? ' picking' : '')} role="tablist" aria-label={t('pePages')} data-tour="pages">
+              {c.pages.map((pg, i) => <button key={pg.id} role="tab" aria-selected={pg.id === page.id} className={!pg.name ? 'unnamed' : ''} onClick={() => (link && link.step === 'page' ? linkPage(pg.id) : goPage(pg.id))}>{pageLabel(pg, i)}</button>)}
               <button className="add" onClick={addPage} aria-label={t('peAddPage')} title={t('peAddPage')}>+</button>
             </div>}
         {!prev && <button className="pe-ib pe-insb" aria-expanded={ins} aria-haspopup="dialog" onClick={() => setIns((v) => !v)} title={t('peInsert') + ' (T, I, R, B)'}><Icon name="plus" size={18} /><span>{t('peInsert')}</span></button>}
         <span className="pe-fill" />
+        {narrow
+          ? <button className="pe-ib" onClick={() => setFind(true)} aria-label={t('fdFind')} title={t('fdFind') + ' (Ctrl K)'} data-tour="find"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg></button>
+          : <button className="pe-findbox" onClick={() => setFind(true)} data-tour="find"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg><span>{t('fdFind')}</span><kbd>Ctrl K</kbd></button>}
+        <button className="pe-ib pe-help" onClick={() => setTour(true)} aria-label={t('help')} title={t('help')}><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01" /></svg></button>
         <button className="pe-ib" onClick={undo} aria-label={t('peUndo')} title={t('peUndo') + ' (Ctrl+Z)'}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h11a5 5 0 0 1 0 10h-3" /></svg></button>
-        <button className="pe-ib" onClick={redo} aria-label={t('peRedo')} title={t('peRedo') + ' (Ctrl+Shift+Z)'}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5" /><path d="M20 9H9a5 5 0 0 0 0 10h3" /></svg></button>
+        <button className="pe-ib pe-redo" onClick={redo} aria-label={t('peRedo')} title={t('peRedo') + ' (Ctrl+Shift+Z)'}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5" /><path d="M20 9H9a5 5 0 0 0 0 10h3" /></svg></button>
         <button className={'pe-ib' + (prev ? ' on' : '')} aria-pressed={prev} onClick={() => setPrev((v) => !v)} aria-label={t('pePreviewMode')} title={t('pePreviewMode') + ' (P)'}><Icon name="eye" size={18} /></button>
         <button className="btn vi sm pe-exp-btn" onClick={() => setExp('pick')} disabled={!!busy && busy !== 'pal'} aria-label={t('peExport')}><Icon name="down" size={16} /><span>{busy === 'html' || busy === 'zip' ? t('saving') + '…' : t('peExport')}</span></button>
         {ins && <Insert onAdd={addSection} onTemplate={applyTemplate} onClose={() => setIns(false)} tplIcon={(id) => <Mini rects={TPL_ICON[id]} />} />}
       </header>
+      {!prev && <QuickBar c={c} set={set} setC={setC} selB={selB} item={item} editBlock={editBlock} custom={custom} narrow={narrow} linking={!!link}
+        onLink={() => (link ? endLink(true) : startLink(0))} onMoreThemes={() => reveal('style', 'themes')} />}
+      {link && link.step === 'page' && (
+        <div className="pe-lbar" role="status">
+          <span>{t('lkBanner').replace('{x}', ((homeOf(link.bid) || page).blocks.find((b) => b.id === link.bid)?.items?.[link.which]?.label) || t('qbLink'))}</span>
+          <div className="pe-lpages">{c.pages.map((pg, i) => <button key={pg.id} onClick={() => linkPage(pg.id)}>{pageLabel(pg, i)}{homeOf(link.bid) && homeOf(link.bid).id === pg.id ? <small>{t('lkHere')}</small> : null}</button>)}</div>
+          <button className="btn sm ghost" onClick={() => endLink(true)}>{t('lkCancel')}</button>
+        </div>
+      )}
       <div className="pe-body" ref={body} style={{ '--edw': edW + 'px', '--lyw': layW + 'px' }}>
         {narrow ? <>
           <aside className="pe-panel" key={tab}>{panel(tab)}</aside>
@@ -723,8 +834,15 @@ export default function PortfolioEditor({ files, onClose }) {
           </aside>
         </>}
       </div>
+      {link && link.step === 'el' && (() => {
+        const pg = c.pages.find((x) => x.id === link.pageId); const pi = c.pages.indexOf(pg);
+        const src = homeOf(link.bid), btn = src && src.blocks.find((b) => b.id === link.bid);
+        return pg ? <LinkPicker key={pg.id} page={pg} label={pageLabel(pg, pi)} buttons={(btn && btn.items) || []} which={link.which} setWhich={(w) => setLink((l) => ({ ...l, which: w }))} onPick={finishLink} onCancel={() => endLink(true)} /> : null;
+      })()}
+      {tour && <Tour onEnd={() => { setTour(false); store.set('pe-tour-done', true); }} />}
+      {find && <FindAnything commands={commands} places={places} onClose={() => setFind(false)} />}
       {typing && <div className="pe-kbar"><button className="btn vi sm" onMouseDown={(e) => e.preventDefault()} onClick={() => document.activeElement && document.activeElement.blur()}>{t('peDoneTyping')}</button></div>}
-      {toast && <div className="pe-toast" role="status"><span>{toast}</span><button onClick={() => { undo(); setToast(null); }}>{t('peUndoIt')}</button></div>}
+      {toast && <div className="pe-toast" role="status"><span>{toast.msg || toast}</span>{toast.undo !== false && <button onClick={() => { undo(); setToast(null); }}>{t('peUndoIt')}</button>}</div>}
       {exp && <ExportDialog onClose={() => setExp(null)} onFolder={saveFolder} onFile={saveFile} busy={busy} done={exp === 'guide'} />}
     </div>
     </Portal>

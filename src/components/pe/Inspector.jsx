@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { t } from '../../lib/i18n.jsx';
-import { CASES, FREE_ROLES, TEXT_KEYS, fontInfo } from '../../lib/site.js';
+import { CASES, FREE_ROLES, TEXT_KEYS, fontInfo, LOOKS, slugify } from '../../lib/site.js';
 import Icon from '../Icon.jsx';
 import { Seg, Field, Range, Toggle, ColorField, TextField } from './controls.jsx';
 import FontPicker from './FontPicker.jsx';
@@ -86,8 +86,6 @@ function Box({ b, set, setS, palette }) {
       </Group>
       <Group title={t('peVis')} open={false}>
         <Field label={t('peVis')}><Seg value={b.vis || ''} items={['', 'desktop', 'phone']} onChange={(v) => set({ vis: v })} label={t('peVis')} names={(v) => t('peVis_' + (v || 'all'))} /></Field>
-        <Field label={t('peAnchor')}><input className="input" value={b.anchor || ''} placeholder="about" onChange={(e) => set({ anchor: e.target.value })} /></Field>
-        {b.anchor && <p className="pe-hint">{t('peAnchorHint').replace('{x}', '#' + b.anchor.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}</p>}
       </Group>
     </>
   );
@@ -126,8 +124,36 @@ function ItemPanel({ b, x, setItem, media }) {
   );
 }
 
+// Buttons: how they look and how round they are, shown as small pictures of the result.
+function Looks({ b, set }) {
+  const look = b.look || 'outline', corner = b.corner || 'pill';
+  return (
+    <>
+      <div className="pe-tgroup"><p className="pe-h">{t('inLook')}</p>
+        <div className="pe-tiles c4" role="group" aria-label={t('inLook')}>
+          {LOOKS.map((k) => <button key={k} className="pe-tile" aria-pressed={look === k} onClick={() => set({ look: k === 'outline' ? null : k })}><i className={'lk-' + k} aria-hidden="true" /><span>{t('look_' + k)}</span></button>)}
+        </div></div>
+      <div className="pe-tgroup"><p className="pe-h">{t('inCorners')}</p>
+        <div className="pe-tiles c3" role="group" aria-label={t('inCorners')}>
+          {['sharp', 'round', 'pill'].map((k) => <button key={k} className="pe-tile" aria-pressed={corner === k} onClick={() => set({ corner: k === 'pill' ? null : k })}><i className={'cr-' + k} aria-hidden="true" /><span>{t('cr_' + k)}</span></button>)}
+        </div></div>
+    </>
+  );
+}
+// The element's own name: buttons on any page link to it with #name.
+function Anchor({ value, onChange }) {
+  const s = slugify(value || '');
+  return (
+    <div className="pe-tgroup pe-anchor">
+      <label className="pe-h" htmlFor="pe-anchor">{t('peAnchor')}</label>
+      <div className="pe-hash"><span aria-hidden="true">#</span><input id="pe-anchor" value={value} placeholder="about" spellCheck="false" autoCapitalize="off" onChange={(e) => onChange(e.target.value.replace(/^#/, ''))} /></div>
+      <p className="pe-hint">{s ? t('inAnchorHint').replace('{x}', s) : t('inAnchorNone')}</p>
+    </div>
+  );
+}
+
 // The right-hand panel for whatever is selected in the preview or in Layers.
-export default function Inspector({ c, b, itemId, editBlock, setType, act, custom, palette, media, cards, setCard, layout }) {
+export default function Inspector({ c, b, itemId, editBlock, setType, act, custom, palette, media, cards, setCard, layout, onLink }) {
   const x = b.t === 'free' && itemId ? (b.items || []).find((y) => y.id === itemId) : null;
   const set = (p) => editBlock(b.id, () => p);
   const setS = (p) => editBlock(b.id, (bb) => ({ s: tidy({ ...(bb.s || {}), ...p }) }));
@@ -155,10 +181,14 @@ export default function Inspector({ c, b, itemId, editBlock, setType, act, custo
           <button aria-label={t('delete')} title={t('delete') + ' (Delete)'} className="del" onClick={() => act('rm')}><Icon name="trash" size={14} /></button>
         </span>
       </div>
+      {b.t === 'links' && !x && <Looks b={b} set={set} />}
       {x ? <ItemPanel b={b} x={x} setItem={setItem} media={media} />
-        : <Group title={t('peIContent')}><BlockEditor b={b} set={set} media={media} cards={cards} setCard={setCard} layout={layout} /></Group>}
-      {base && <TextStyle s={own} base={base} set={x ? setItemS : setS} custom={custom} palette={palette} onSave={saveStyle} />}
-      {!x && <Box b={b} set={set} setS={setS} palette={palette} />}
+        : <Group title={t('peIContent')}><BlockEditor b={b} set={set} media={media} cards={cards} setCard={setCard} layout={layout} pages={c.pages} onLink={onLink} /></Group>}
+      {(!x || x.k === 'text') && <Anchor value={(x ? x.anchor : b.anchor) || ''} onChange={(v) => (x ? setItem({ anchor: v }) : set({ anchor: v }))} />}
+      <details className="pe-more pe-exact"><summary>{t('inExact')}</summary><div className="pe-mb">
+        {base && <TextStyle s={own} base={base} set={x ? setItemS : setS} custom={custom} palette={palette} onSave={saveStyle} />}
+        {!x && <Box b={b} set={set} setS={setS} palette={palette} />}
+      </div></details>
     </>
   );
 }
