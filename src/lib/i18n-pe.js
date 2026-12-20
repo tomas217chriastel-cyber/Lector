@@ -121,5 +121,20 @@ export const PE = {
   peFocusHint: ['Drag the dot to choose what stays in frame.', 'Ťahaj bodku a vyber, čo zostane v zábere.'], peZoom: ['Zoom', 'Priblíženie'],
   peFitWhole: ['Whole', 'Celé'], peFitFill: ['Fill', 'Vyplniť'], peResetCrop: ['Reset crop', 'Zrušiť orezanie'], peAllPiecesSet: ['All pieces', 'Všetky diela'],
   peShape: ['Shape', 'Tvar'], peDivider: ['Drag to resize editor and preview', 'Potiahni a zmeň šírku editora a náhľadu'], peSaved: ['Saved', 'Uložené'],
-  pePickedPage: ['Page', 'Stránka'], peDoneTyping: ['Done', 'Hotovo']
+  pePickedPage: ['Page', 'Stránka'], peDoneTyping: ['Done', 'Hotovo'],
+  // version 2: a design tool with layers, a properties panel and direct editing in the preview
+  peTabLayers: ['Layers', 'Vrstvy'], peTabEdit: ['Element', 'Prvok'], peInsert: ['Insert', 'Vložiť'], pePreviewMode: ['Preview', 'Náhľad'], peTablet: ['Tablet', 'Tablet'],
+  peTip: ['Drag to move · Double-click to type', 'Ťahaj a presúvaj · Dvojklikom píšeš'],
+  peNote4: ['Your design saves by itself. Ctrl+Z undoes, Enter types in the selection, Delete removes it, P shows the preview.', 'Návrh sa ukladá sám. Ctrl+Z vráti zmenu, Enter píše do výberu, Delete ho zmaže, P ukáže náhľad.'],
+  peIPick: ['Click anything in the preview to edit it. Drag to move it, double-click text to type. On a phone, hold before you drag and tap twice to type.', 'Klikni na čokoľvek v náhľade a uprav to. Ťahaním to presunieš, dvojklikom na text píšeš. Na mobile pred ťahaním podrž prst a na písanie ťukni dvakrát.'],
+  peLayers: ['Layers', 'Vrstvy'], peLayersHint: ['Drag a layer to reorder, or use Alt+↑ and Alt+↓.', 'Vrstvu presunieš ťahaním alebo cez Alt+↑ a Alt+↓.'], peLayerKeys: ['Alt+↑ / Alt+↓ moves it', 'Alt+↑ / Alt+↓ ju presunie'],
+  peShow: ['Show', 'Zobraziť'], peHide: ['Hide', 'Skryť'], peLock: ['Lock', 'Zamknúť'], peUnlock: ['Unlock', 'Odomknúť'],
+  peMoveU: ['Move page up', 'Posunúť stránku vyššie'], peMoveD: ['Move page down', 'Posunúť stránku nižšie'], peNoBlocks2: ['This page is empty. Use Insert to add a section.', 'Stránka je prázdna. Sekciu pridáš cez Vložiť.'],
+  peIContent: ['Content', 'Obsah'], peIText: ['Text', 'Text'], peISaveStyle: ['Use for all like this', 'Použiť pre všetky takéto'], peIReset: ['Reset', 'Zrušiť'],
+  peISaveHint: ['This element has its own text settings. “Use for all like this” makes them the style for every element of this kind.', 'Tento prvok má vlastné nastavenie textu. „Použiť pre všetky takéto“ z neho spraví štýl pre všetky prvky tohto druhu.'],
+  peIBox: ['Size and spacing', 'Veľkosť a odsadenie'], peIMaxW: ['Max width px', 'Max. šírka px'], peITop: ['Top', 'Hore'], peIRight: ['Right', 'Vpravo'], peIBottom: ['Bottom', 'Dole'], peILeft: ['Left', 'Vľavo'],
+  peIFill: ['Fill and border', 'Výplň a okraj'], peIBoxFill: ['Box fill', 'Výplň boxu'], peIEffects: ['Effects', 'Efekty'],
+  peSh_none: ['None', 'Žiadny'], peSh_soft: ['Soft', 'Jemný'], peSh_float: ['Float', 'Vznášajúci'], peSh_hard: ['Hard', 'Ostrý'],
+  peIElement: ['Position', 'Poloha'], peIWidthPct: ['Width %', 'Šírka %'], peILayer: ['Order', 'Poradie'], peIBackward: ['Back one', 'O jednu dozadu'], peIForward: ['Forward one', 'O jednu dopredu'],
+  peTplHint: ['A template replaces this page’s sections. You can undo it.', 'Šablóna nahradí sekcie tejto stránky. Dá sa to vrátiť.']
 };

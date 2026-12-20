@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { t } from '../../lib/i18n.jsx';
-import { SECTIONS, LAYOUTS, SPANS, TEXT_STYLES, FREE_ROLES, BENTO, sectionBlocks, uid } from '../../lib/site.js';
+import { LAYOUTS, SPANS, TEXT_STYLES, FREE_ROLES, BENTO, uid } from '../../lib/site.js';
 import Icon from '../Icon.jsx';
-import { Seg, Field, Range, Toggle, TextField, ColorField } from './controls.jsx';
+import { Seg, Field, Range, Toggle, TextField } from './controls.jsx';
 
 const SPAN_NAME = { 11: '1×1', 21: '2×1', 12: '1×2', 22: '2×2' };
 // small drawings for the "add" buttons and the block rows
@@ -21,10 +21,10 @@ const B_ICON = {
   split: 'M3 5h8v14H3zM14 7h7M14 11h7M14 15h4',
   contact: 'M4 6h16v12H4zM4 7l8 6 8-6'
 };
-const BIcon = ({ t: k }) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={B_ICON[k]} /></svg>;
+export const BIcon = ({ t: k }) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={B_ICON[k]} /></svg>;
 const plain = (s) => String(s || '').replace(/\*\*|\*|==/g, '').replace(/\s+/g, ' ').trim();
 
-function summary(b, media) {
+export function summary(b, media) {
   if (b.t === 'heading' || b.t === 'text') return plain(b.text) || '…';
   if (b.t === 'links') return (b.items || []).map((l) => plain(l.label)).filter(Boolean).join(' · ') || '…';
   if (b.t === 'gallery') { const n = b.files == null ? media.length : b.files.filter((id) => media.some((f) => f.id === id)).length; return t('peNPieces').replace('{n}', n); }
@@ -156,23 +156,7 @@ function FreeItems({ b, media, set }) {
   );
 }
 
-// Per-section options every block shares (like a frame's settings in a design tool).
-function BlockStyle({ b, set, palette }) {
-  return (
-    <details className="pe-style">
-      <summary>{t('peStyle')}</summary>
-      <Field label={t('peVis')}><Seg value={b.vis || ''} items={['', 'desktop', 'phone']} onChange={(v) => set({ vis: v })} label={t('peVis')} names={(v) => t('peVis_' + (v || 'all'))} /></Field>
-      {b.t !== 'spacer' && <Field label={t('peWidth')}><Seg value={b.w || ''} items={['', 'narrow', 'full']} onChange={(v) => set({ w: v })} label={t('peWidth')} names={(v) => t('peW_' + (v || 'page'))} /></Field>}
-      <Range label={t('peSpaceTop')} value={b.pt != null ? b.pt : 0} min={0} max={240} onChange={(v) => set({ pt: v || null })} unit="px" />
-      <Range label={t('peSpaceBottom')} value={b.pb != null ? b.pb : 0} min={0} max={240} onChange={(v) => set({ pb: v || null })} unit="px" />
-      <ColorField label={t('peSecBg')} value={b.bgc || ''} onChange={(v) => set({ bgc: v })} swatches={palette} auto />
-      <Field label={t('peAnchor')}><input className="input" value={b.anchor || ''} placeholder="about" onChange={(e) => set({ anchor: e.target.value })} /></Field>
-      {b.anchor && <p className="pe-hint">{t('peAnchorHint').replace('{x}', '#' + b.anchor.toLowerCase().replace(/[^a-z0-9]+/g, '-'))}</p>}
-    </details>
-  );
-}
-
-function BlockEditor({ b, set, media, cards, setCard, layout }) {
+export function BlockEditor({ b, set, media, cards, setCard, layout }) {
   const align = <Field label={t('peAlign')}><Seg value={b.align || ''} items={['', 'left', 'center', 'right']} onChange={(v) => set({ align: v })} label={t('peAlign')} names={(v) => (v ? t('pe_' + v) : t('peAuto'))} /></Field>;
   if (b.t === 'heading') return <>
     <TextField label={t('peB_heading')} value={b.text} onChange={(v) => set({ text: v })} />
@@ -203,57 +187,5 @@ function BlockEditor({ b, set, media, cards, setCard, layout }) {
   return null;
 }
 
-// The current page's blocks: reorder, open to edit, add, delete.
+// A copy of a block with new ids.
 export const dupBlock = (b) => { const n = structuredClone(b); n.id = uid(); if (n.items && n.t === 'free') n.items = n.items.map((x) => ({ ...x, id: uid() })); return n; };
-
-export default function Blocks({ blocks, onChange, media, cards, setCard, layout, sel, setSel, palette }) {
-  const visualIds = media.filter((f) => f.kind === 'image' || f.kind === 'video').map((f) => f.id);
-  const [over, setOver] = useState(null);
-  const dragId = useRef(null);
-  const setBlock = (id, patch) => onChange((bs) => bs.map((b) => (b.id === id ? { ...b, ...patch } : b)));
-  const move = (id, dir) => onChange((bs) => { const c = [...bs]; const i = c.findIndex((b) => b.id === id), j = i + dir; if (i < 0 || j < 0 || j >= c.length) return bs; [c[i], c[j]] = [c[j], c[i]]; return c; });
-  const dup = (id) => { const nb = dupBlock(blocks.find((b) => b.id === id)); onChange((bs) => { const c = [...bs]; c.splice(c.findIndex((b) => b.id === id) + 1, 0, nb); return c; }); setSel(nb.id); };
-  const remove = (id) => { onChange((bs) => bs.filter((b) => b.id !== id)); if (sel === id) setSel(null); };
-  const add = (kind) => {
-    const nbs = sectionBlocks(kind, visualIds);
-    onChange((bs) => { const c = [...bs]; const i = c.findIndex((b) => b.id === sel); c.splice(i < 0 ? c.length : i + 1, 0, ...nbs); return c; });
-    setSel(nbs[nbs.length - 1].id);
-  };
-  const dropOn = (id) => {
-    const from = dragId.current; dragId.current = null; setOver(null);
-    if (!from || from === id) return;
-    onChange((bs) => { const c = bs.filter((b) => b.id !== from); const f = bs.find((b) => b.id === from); c.splice(c.findIndex((b) => b.id === id), 0, f); return c; });
-  };
-  return (
-    <>
-      <ul className="pe-blocks">
-        {blocks.map((b) => (
-          <li key={b.id} className={'pe-blk' + (sel === b.id ? ' on' : '') + (over === b.id ? ' over' : '')} data-b={b.id}
-            onDragOver={(e) => { if (!dragId.current) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (over !== b.id) setOver(b.id); }}
-            onDrop={(e) => { e.preventDefault(); dropOn(b.id); }}>
-            <div className="pe-brow" draggable onDragStart={(e) => { dragId.current = b.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', b.id); }} onDragEnd={() => { dragId.current = null; setOver(null); }}>
-              <span className="pe-grip" aria-hidden="true"><Icon name="drag" size={16} /></span>
-              <button className="pe-bopen" aria-expanded={sel === b.id} onClick={() => setSel(sel === b.id ? null : b.id)}>
-                <span className="pe-bico"><BIcon t={b.t} /></span>
-                <span className="pe-bt"><b>{t('peB_' + b.t)}{b.t === 'heading' ? ' · H' + (b.level || 2) : ''}</b><span>{summary(b, media)}</span></span>
-              </button>
-            </div>
-            {sel === b.id && <div className="pe-bed">
-              <div className="pe-bact" role="group" aria-label={t('peB_' + b.t)}>
-                <button aria-label={t('peUp')} title={t('peUp')} onClick={() => move(b.id, -1)}>↑</button>
-                <button aria-label={t('peDown')} title={t('peDown')} onClick={() => move(b.id, 1)}>↓</button>
-                <button aria-label={t('peDuplicate')} title={t('peDuplicate') + ' (Ctrl+D)'} onClick={() => dup(b.id)}>⧉</button>
-                <button aria-label={t('delete')} title={t('delete') + ' (Delete)'} className="del" onClick={() => remove(b.id)}><Icon name="trash" size={14} /></button>
-              </div>
-              <BlockEditor b={b} set={(p) => setBlock(b.id, p)} media={media} cards={cards} setCard={setCard} layout={layout} /><BlockStyle b={b} set={(p) => setBlock(b.id, p)} palette={palette} /></div>}
-          </li>
-        ))}
-        {!blocks.length && <li className="pe-hint">{t('peNoBlocks')}</li>}
-      </ul>
-      <p className="pe-h">{t('peAddBlock')}</p>
-      <div className="pe-add" role="group" aria-label={t('peAddBlock')}>
-        {SECTIONS.map((k) => <button key={k} onClick={() => add(k)}><BIcon t={k} /><span>{t('peB_' + k)}</span></button>)}
-      </div>
-    </>
-  );
-}

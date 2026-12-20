@@ -942,3 +942,64 @@ html[data-theme=light] .g9 i, html[data-theme=light] .aurora { opacity: .55; }
   .pe-fmt button { width: 36px; height: 32px; }
 }
 @media (prefers-reduced-motion: reduce) { .pe-div i, .pe-tpl, .pe-lay { transition: none; } }
+/* ---- version 2: layers | page | properties ---- */
+.pe-top { position: relative; }
+.pe-insb { width: auto; padding: 0 12px 0 10px; gap: 6px; display: inline-flex; align-items: center; font: 600 13px var(--f); color: var(--wh); margin-left: 6px; border: 1px solid var(--line2); height: 36px; border-radius: 10px; }
+.pe-insb[aria-expanded="true"] { border-color: var(--ac); color: var(--ac); }
+.pe-ib.on { color: var(--ac); background: color-mix(in srgb, var(--ac) 14%, transparent); }
+.pe-ins { position: absolute; top: 52px; left: 10px; z-index: 20; width: min(420px, calc(100vw - 20px)); max-height: calc(100vh - 80px); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; border: 1px solid var(--line2); background: var(--panel); box-shadow: 0 21px 55px -21px rgba(0,0,0,.75); animation: rise 200ms var(--ease) both; }
+.pe-ins .pe-add button { position: relative; }
+.pe-ins kbd { position: absolute; top: 5px; right: 6px; font: 600 10px var(--mono); color: var(--mute); }
+.pe-body { grid-template-columns: var(--lyw) minmax(0, 1fr) 12px var(--edw); }
+.pe-lpanel { border-right: 1px solid var(--line); gap: 18px; }
+.pe-insp { padding: 0; gap: 0; }
+.pe-itabs { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; margin: 0; padding: 8px; border-radius: 0; border: 0; border-bottom: 1px solid var(--line); background: var(--bk); }
+.pe-itabs button { min-height: 34px; font-size: 13px; padding: 0 4px; border-radius: 9px; }
+.pe-ibody { display: flex; flex-direction: column; gap: 14px; padding: 12px 12px 34px 14px; }
+.pe-tip { position: absolute; right: 14px; font-size: 12px; color: var(--mute); }
+.pe-sbar { position: relative; }
+.pe-pickhint { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 12px; background: var(--soft); border: 1px solid var(--line); color: var(--ac); }
+.pe-pickhint p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink3); }
+.pe-ihead { display: flex; align-items: center; gap: 8px; }
+.pe-ihead > b { flex: 1; min-width: 0; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pe-iact { display: flex; gap: 2px; }
+.pe-iact button { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line); background: none; color: var(--ink3); cursor: pointer; display: grid; place-items: center; font-size: 14px; }
+.pe-iact button:hover { border-color: var(--ac); color: var(--ac); } .pe-iact .del:hover { border-color: #e5484d; color: #e5484d; }
+.pe-ig { padding-top: 0; }
+.pe-4 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.pe-n { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--soft); min-width: 0; }
+.pe-n span { flex: none; font-size: 12px; color: var(--mute); white-space: nowrap; }
+.pe-n input { flex: 1; min-width: 0; width: 100%; border: 0; background: none; color: var(--wh); font: 13px var(--mono); text-align: right; outline: none; }
+.pe-n input::placeholder { color: var(--mute); }
+.pe-n:focus-within { border-color: var(--ac); }
+.pe-al { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 4px; }
+.pe-al button { min-height: 34px; padding: 0 6px; border-radius: 9px; border: 1px solid var(--line); background: var(--soft); color: var(--ink3); font: 500 12px var(--f); cursor: pointer; }
+.pe-al button:hover { border-color: var(--ac); color: var(--wh); }
+.pe-pages { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.pe-pages button { height: 30px; max-width: 180px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--line); background: none; color: var(--mute); font-size: 13px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pe-pages button[aria-current="page"] { background: var(--wh); border-color: var(--wh); color: var(--bk); }
+.pe-pages .add { border-style: dashed; color: var(--wh); }
+.pe-lys { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.pe-lys.sub { margin: 1px 0 2px 22px; padding-left: 6px; border-left: 1px solid var(--line); }
+.pe-lyw.over > .pe-ly { box-shadow: inset 0 2px 0 var(--ac); }
+.pe-ly { display: flex; align-items: center; gap: 2px; border-radius: 9px; transition: background-color 120ms; }
+.pe-ly:hover { background: var(--soft); }
+.pe-ly.on { background: color-mix(in srgb, var(--ac) 16%, transparent); }
+.pe-ly.off .pe-lyn { opacity: .45; }
+.pe-lyn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 6px; border: 0; background: none; color: var(--wh); cursor: pointer; text-align: left; border-radius: 9px; }
+.pe-ly.on .pe-lyn { color: var(--wh); } .pe-ly.on .pe-lyi { color: var(--ac); }
+.pe-lyi { flex: none; display: grid; color: var(--mute); }
+.pe-lyt { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pe-lyb { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--mute); cursor: pointer; opacity: 0; transition: opacity 120ms; }
+.pe-ly:hover .pe-lyb, .pe-lyb:focus-visible, .pe-lyb.set { opacity: 1; }
+.pe-lyb.set { color: var(--ac); } .pe-lyb:hover { color: var(--wh); }
+.pe.prev .pe-body { grid-template-columns: minmax(0, 1fr) !important; grid-template-rows: minmax(0, 1fr) !important; }
+.pe.prev .pe-panel, .pe.prev .pe-div, .pe.prev .pe-rail { display: none; }
+.pe.narrow .pe-insb { padding: 0; width: 40px; justify-content: center; margin-left: 2px; } .pe.narrow .pe-insb span { display: none; }
+.pe.narrow .pe-rail button span { font-size: 10px; }
+.pe.narrow .pe-iact button { width: 40px; height: 40px; }
+@container (max-width: 250px) { .pe-4 { grid-template-columns: 1fr; } .pe-ihead { flex-wrap: wrap; } }
+@media (pointer: coarse) { .pe-lyb { opacity: 1; width: 40px; height: 40px; } .pe-lyn { min-height: 44px; } .pe-n { height: 44px; } .pe-al button { min-height: 44px; } }
+.pe-pickhint svg { flex: none; margin-top: 1px; }
+.pe.narrow .pe-sbar .seg2 button { min-width: 34px; padding: 0 4px; }
+.pe.narrow .pe-sbar { padding: 0 4px; }
