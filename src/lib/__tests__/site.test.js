@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normalize, pageSlugs, siteBody, siteCss, usedIds, newPage, folderFiles } from '../site.js';
+import { normalize, pageSlugs, siteBody, siteCss, usedIds, newPage, folderFiles, ownCss, fontsHrefs } from '../site.js';
 import { makeZip, crc32 } from '../zip.js';
 
 const items = [
@@ -107,5 +107,26 @@ describe('albums and audio', () => {
     expect(fig).toContain('class="vol"');
     expect(fig).toContain('data-vol="0.5"');
     expect(fig.slice(0, fig.indexOf('</figure>'))).not.toContain('class="pl"');
+  });
+
+  it('gives one element its own text and box settings', () => {
+    const c = normalize({});
+    const h = c.pages[0].blocks[0];
+    h.s = { size: 120, color: '#ff0000', font: 'syne', fill: '#111111', radius: 12, pl: 40 };
+    const css = ownCss(c);
+    expect(css).toContain('[data-b="' + h.id + '"] [data-t]{');
+    expect(css).toContain('color:#ff0000');
+    expect(css).toContain('border-radius:12px');
+    expect(siteCss(c)).toContain(css);
+    expect(fontsHrefs(c).some((u) => /Syne/.test(u))).toBe(true);
+  });
+
+  it('leaves hidden sections out and marks locked ones', () => {
+    const c = normalize({});
+    const [a, b] = c.pages[0].blocks;
+    a.hide = true; b.lock = true;
+    const html = siteBody(c, items);
+    expect(html).not.toContain('data-b="' + a.id + '"');
+    expect(html).toMatch(new RegExp('class="b lk[^>]*data-b="' + b.id));
   });
 });

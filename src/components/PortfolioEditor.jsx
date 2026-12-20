@@ -3,7 +3,7 @@ import { useProgress } from '../lib/store.jsx';
 import { t, getLang } from '../lib/i18n.jsx';
 import {
   PRESETS, LAYOUTS, ENTERS, HOVERS, CLICKS, BGS, BSTYLES, SHADOWS, RATIOS, CASES, SPANS, ROLES, NAVS, BENTO,
-  TEMPLATES, PAIRS, TSIZES, SPACINGS, WIDTHS, templateBlocks, setTextSize,
+  PAIRS, TSIZES, SPACINGS, WIDTHS, templateBlocks, sectionBlocks, setTextSize,
   normalize, presetCfg, applyPreset, fontInfo, bgOf, siteHtml, siteCss, siteBody, fontsHrefs, runtimeCfg, usedCustom, usedIds,
   previewItems, exportItems, exportSrc, folderFiles, download, newPage, uid
 } from '../lib/site.js';
@@ -14,9 +14,12 @@ import Icon from './Icon.jsx';
 import { Portal } from './ui.jsx';
 import { Seg, Field, Range, Toggle, ColorField, TextField } from './pe/controls.jsx';
 import FontPicker from './pe/FontPicker.jsx';
-import Blocks, { dupBlock } from './pe/Blocks.jsx';
+import { dupBlock } from './pe/Blocks.jsx';
 import Albums from './pe/Albums.jsx';
 import ExportDialog from './pe/ExportDialog.jsx';
+import Inspector from './pe/Inspector.jsx';
+import Layers from './pe/Layers.jsx';
+import Insert from './pe/Insert.jsx';
 
 const MEDIA = ['image', 'video', 'audio'];
 const SIZE = { title: [32, 220], tagline: [12, 56], body: [12, 26], caption: [11, 30], button: [11, 26] };
@@ -43,16 +46,22 @@ function Mini({ rects }) {
   return <svg viewBox="0 0 40 30" aria-hidden="true">{rects.map(([x, y, w, h], i) => <rect key={i} x={x} y={y} width={w} height={h} rx="2" />)}</svg>;
 }
 const TAB_ICON = {
-  content: 'M4 5h16M4 10h16M4 15h10M4 20h7',
+  layers: 'M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5',
+  edit: 'M4 3l6.5 17 2.4-7.1L20 10.5z',
   style: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.6 0-1-.8-1.4-.8-2.4 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4c0-4.7-4-8.4-9-8.4zM7.5 11.5h.01M10 7.5h.01M15 7.5h.01',
   layout: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z',
   media: 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9h.01'
 };
-const TABS = ['content', 'style', 'layout', 'media'];
+const SIDE_TABS = ['edit', 'style', 'layout', 'media'];
+const PHONE_TABS = ['layers', ...SIDE_TABS];
+const DEVICES = { desktop: 1280, tablet: 820, phone: 390 };
+const DEV_ICON = { tablet: 'M6 2.5h12a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 20V4A1.5 1.5 0 0 1 6 2.5zM11 18.5h2' };
+const KIND_KEY = { t: 'text', i: 'gallery', r: 'free', b: 'links' };
 const plainOf = (s) => String(s || '').replace(/\*\*|\*|==/g, '');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const NARROW = '(max-width: 760px)';
 const store = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } } };
+const Svg = ({ d, size = 18 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
 // A collapsible group for the detailed controls.
 function More({ title, children }) {
@@ -103,24 +112,29 @@ function useObjectUrls(media) {
   return urls;
 }
 
-// Editor on the left, live preview on the right, on every screen size.
-// The divider between them can be dragged; on phones the tabs move to the bottom.
+// A design tool for the portfolio: layers on the left, the live page in the middle,
+// the selected element's settings on the right. Phones keep the editor | preview
+// split with the tabs at the bottom. Click to select, drag to move, double-click to type.
 export default function PortfolioEditor({ files, onClose }) {
   const { p, change } = useProgress();
   const [c, setC] = useState(() => normalize(p.site));
   const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches);
   const [device, setDevice] = useState(() => (window.matchMedia(NARROW).matches ? 'phone' : 'desktop'));
-  const [tab, setTab] = useState(() => store.get('pe-tab', 'content'));
+  const [tab, setTab] = useState(() => { const v = store.get('pe-tab2', 'edit'); return PHONE_TABS.includes(v) ? v : 'edit'; });
   const [role, setRole] = useState('title');
   const [grid, setGrid] = useState({ on: false, cols: 12 });
   const [busy, setBusy] = useState('');
   const [exp, setExp] = useState(null); // null | 'pick' | 'guide'
   const [pageId, setPageId] = useState(() => c.pages[0].id);
   const [sel, setSel] = useState(null);
+  const [item, setItem] = useState(null); // a free element inside the selected section
+  const [typeAt, setTypeAt] = useState(0); // Enter: start typing in the selection
+  const [ins, setIns] = useState(false);
+  const [prev, setPrev] = useState(false);
   const [piece, setPiece] = useState(null);
   const [toast, setToast] = useState(null);
   const [vv, setVv] = useState(null); // { top, h, kb } while a phone keyboard is open
-  const [split, setSplit] = useState(() => store.get('pe-split', {}));
+  const [split, setSplit] = useState(() => store.get('pe-split2', {}));
   const [bodyW, setBodyW] = useState(1200);
   const [dragging, setDragging] = useState(false);
   const custom = useCustomFonts();
@@ -131,8 +145,6 @@ export default function PortfolioEditor({ files, onClose }) {
   const view = useRef(null);
   const [viewH, setViewH] = useState(600);
   const { undo, redo } = useHistory(c, setC);
-  const hist = useRef({ undo, redo });
-  useEffect(() => { hist.current = { undo, redo }; });
   const media = useMemo(() => (files || []).filter((f) => MEDIA.includes(f.kind)).sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || b.created - a.created), [files]);
   const visual = media.filter((f) => f.kind === 'image' || f.kind === 'video');
   // albums act like pieces in galleries and free sections
@@ -147,6 +159,7 @@ export default function PortfolioEditor({ files, onClose }) {
   const setBg = (patch) => set((x) => ({ bg: { ...x.bg, ...patch } }));
   const setNav = (patch) => set((x) => ({ nav: { ...x.nav, ...patch } }));
   const setType = (patch) => set((x) => ({ type: { ...x.type, [role]: { ...x.type[role], ...patch } } }));
+  const setRoleType = (r, patch) => set((x) => ({ type: { ...x.type, [r]: { ...x.type[r], ...patch } } }));
   const setCard = useCallback((id, patch) => set((x) => {
     const cards = { ...(x.cards || {}) };
     const next = { ...(cards[id] || {}), ...patch };
@@ -160,8 +173,12 @@ export default function PortfolioEditor({ files, onClose }) {
   const editBlock = useCallback((bid, fn) => setPages((ps) => ps.map((pg) => (pg.blocks.some((b) => b.id === bid) ? { ...pg, blocks: pg.blocks.map((b) => (b.id === bid ? { ...b, ...fn(b) } : b)) } : pg))), [setPages]);
   useEffect(() => { const id = setTimeout(() => change((d) => { d.site = c; }), 400); return () => clearTimeout(id); }, [c, change]);
   useEffect(() => { if (!c.pages.some((x) => x.id === pageId)) setPageId(c.pages[0].id); }, [c.pages, pageId]);
-  useEffect(() => { store.set('pe-tab', tab); }, [tab]);
+  useEffect(() => { store.set('pe-tab2', tab); }, [tab]);
   useEffect(() => { if (!toast) return undefined; const id = setTimeout(() => setToast(null), 6000); return () => clearTimeout(id); }, [toast]);
+  const selB = page.blocks.find((b) => b.id === sel) || null;
+  useEffect(() => { if (sel && !selB) { setSel(null); setItem(null); } }, [sel, selB]);
+  const pick = useCallback((bid, iid) => { setSel(bid || null); setItem(iid || null); if (bid) setTab('edit'); }, []);
+  const goPage = (id) => { setPageId(id); setSel(null); setItem(null); };
 
   // ---- live preview: new CSS on every change, new markup only when content changes ----
   const items = useMemo(() => previewItems(media, urls), [media, urls]);
@@ -176,13 +193,74 @@ export default function PortfolioEditor({ files, onClose }) {
       const w = frame.current && frame.current.contentWindow;
       if (!w) return;
       const bd = siteBody(c, items, bgSrc);
-      const msg = { lectorSite: 1, cfg: runtimeCfg(c), css: siteCss(c, custom), fonts: fontsHrefs(c), ui: { edit: true, grid: grid.on, cols: grid.cols, page: page.id, sel } };
+      const lb = { up: t('peUp'), down: t('peDown'), dup: t('peDuplicate'), rm: t('delete') };
+      for (const k of ['heading', 'text', 'links', 'gallery', 'free', 'spacer', 'divider']) lb[k] = t('peB_' + k);
+      const msg = { lectorSite: 1, cfg: runtimeCfg(c), css: siteCss(c, custom), fonts: fontsHrefs(c), ui: { edit: !prev, grid: grid.on, cols: grid.cols, page: page.id, sel, item, typeAt, lb } };
       if (bd !== sent.current.body) { msg.body = bd; sent.current.body = bd; }
       if (c.enter !== sent.current.enter) { msg.replay = true; sent.current.enter = c.enter; }
       w.postMessage(msg, '*');
     });
     return () => cancelAnimationFrame(id);
-  }, [c, items, bgSrc, custom, grid, loads, page.id, sel]);
+  }, [c, items, bgSrc, custom, grid, loads, page.id, sel, item, typeAt, prev]);
+
+  // ---- editing actions: from the panels, the keyboard and the preview ----
+  const addSection = (kind) => {
+    const nbs = sectionBlocks(kind, visual.map((f) => f.id)); if (!nbs.length) return;
+    setBlocks(page.id, (bs) => { const n = [...bs]; const i = n.findIndex((b) => b.id === sel); n.splice(i < 0 ? n.length : i + 1, 0, ...nbs); return n; });
+    pick(nbs[nbs.length - 1].id, null);
+  };
+  const act = (a, bid = sel, iid = item) => {
+    const b = page.blocks.find((x) => x.id === bid); if (!b) return;
+    if (iid && b.t === 'free') {
+      if (a === 'rm') { editBlock(b.id, (bb) => ({ items: (bb.items || []).filter((x) => x.id !== iid) })); setItem(null); }
+      if (a === 'dup') {
+        const x = (b.items || []).find((y) => y.id === iid); if (!x) return;
+        const n = { ...structuredClone(x), id: uid(), x: Math.min((x.x || 0) + 0.02, 1 - (x.w || 0.4)), y: (x.y || 0) + 0.02 };
+        editBlock(b.id, (bb) => ({ items: [...(bb.items || []), n] })); setItem(n.id);
+      }
+      return;
+    }
+    if (a === 'rm') { setBlocks(page.id, (bs) => bs.filter((x) => x.id !== bid)); if (sel === bid) { setSel(null); setItem(null); } }
+    if (a === 'dup') { const nb = dupBlock(b); setBlocks(page.id, (bs) => { const n = [...bs]; n.splice(n.findIndex((x) => x.id === bid) + 1, 0, nb); return n; }); pick(nb.id, null); }
+    if (a === 'up' || a === 'down') setBlocks(page.id, (bs) => { const n = [...bs]; const i = n.findIndex((x) => x.id === bid), j = i + (a === 'up' ? -1 : 1); if (i < 0 || j < 0 || j >= n.length) return bs; [n[i], n[j]] = [n[j], n[i]]; return n; });
+  };
+  const moveItem = (patch) => editBlock(sel, (bb) => ({ items: (bb.items || []).map((x) => (x.id === item ? { ...x, ...patch(x) } : x)) }));
+  // one place for every shortcut; true when the key was used
+  const onKey = ({ key, ctrl, shift, alt }) => {
+    const k = String(key).toLowerCase();
+    if (ctrl) {
+      if (k === 'z') { if (shift) redo(); else undo(); return true; }
+      if (k === 'y') { redo(); return true; }
+      if (k === 'd' && sel) { act('dup'); return true; }
+      return false;
+    }
+    if (k === 'escape') { if (ins) setIns(false); else if (prev) setPrev(false); else if (item) setItem(null); else if (sel) setSel(null); else onClose(); return true; }
+    if (k === 'p') { setPrev((v) => !v); return true; }
+    if (KIND_KEY[k] && !prev) { addSection(KIND_KEY[k]); return true; }
+    if (!sel || prev) return false;
+    if (k === 'delete' || k === 'backspace') { act('rm'); return true; }
+    if (k === 'enter') { setTypeAt(Date.now()); return true; }
+    const free = selB && selB.t === 'free' && item;
+    if (free && k.startsWith('arrow')) {
+      const st = shift ? 0.05 : 0.005;
+      const dx = k === 'arrowleft' ? -st : k === 'arrowright' ? st : 0, dy = k === 'arrowup' ? -st : k === 'arrowdown' ? st : 0;
+      moveItem((x) => ({ x: +clamp((x.x || 0) + dx, 0, 1 - (x.w || 0.4)).toFixed(4), y: +Math.max(0, (x.y || 0) + dy).toFixed(4) }));
+      return true;
+    }
+    if (free && '[]{}'.includes(k)) {
+      const top = Math.max(0, ...(selB.items || []).map((y) => y.z || 0));
+      moveItem((x) => ({ z: k === '{' ? 0 : k === '}' ? top + 1 : Math.max(0, (x.z || 0) + (k === ']' ? 1 : -1)) }));
+      return true;
+    }
+    if (k === 'arrowup' || k === 'arrowdown') {
+      if (alt) { act(k === 'arrowup' ? 'up' : 'down'); return true; }
+      const i = page.blocks.findIndex((b) => b.id === sel), j = clamp(i + (k === 'arrowup' ? -1 : 1), 0, page.blocks.length - 1);
+      pick(page.blocks[j].id, null); return true;
+    }
+    return false;
+  };
+  const keyRef = useRef(onKey);
+  useEffect(() => { keyRef.current = onKey; });
 
   // actions from inside the preview
   const ids = useRef(allIds);
@@ -193,8 +271,16 @@ export default function PortfolioEditor({ files, onClose }) {
       const m = e.data; if (!m || !m.lectorSiteEd) return;
       const a = m.lectorSiteEd;
       if (a === 'page') { setPageId(m.id); return; }
-      if (a === 'key') { if (m.k === 'redo') hist.current.redo(); else hist.current.undo(); return; }
-      if (a === 'pick') { setSel(m.bid); setTab('content'); return; }
+      if (a === 'key') { keyRef.current(m); return; }
+      if (a === 'pick') { pick(m.bid, m.iid); return; }
+      if (a === 'reorder') {
+        setPages((ps) => ps.map((pg) => {
+          const f = pg.blocks.find((b) => b.id === m.bid); if (!f) return pg;
+          const n = pg.blocks.filter((b) => b.id !== m.bid); const i = m.before ? n.findIndex((b) => b.id === m.before) : n.length;
+          n.splice(i < 0 ? n.length : i, 0, f); return { ...pg, blocks: n };
+        }));
+        return;
+      }
       if (a === 'block') {
         setPages((ps) => ps.map((pg) => {
           const i = pg.blocks.findIndex((b) => b.id === m.bid); if (i < 0) return pg;
@@ -229,7 +315,7 @@ export default function PortfolioEditor({ files, onClose }) {
     };
     window.addEventListener('message', on);
     return () => window.removeEventListener('message', on);
-  }, [setPages, editBlock]);
+  }, [setPages, editBlock, pick]);
 
   // sizes: the preview box, the whole body, and narrow (phone) mode
   useEffect(() => {
@@ -241,7 +327,7 @@ export default function PortfolioEditor({ files, onClose }) {
   }, []);
   useEffect(() => {
     const mq = window.matchMedia(NARROW);
-    const on = () => setNarrow(mq.matches);
+    const on = () => { setNarrow(mq.matches); if (mq.matches) setDevice('phone'); };
     mq.addEventListener('change', on); return () => mq.removeEventListener('change', on);
   }, []);
   // phone keyboard: keep the editor inside the visible area and the field in view
@@ -263,42 +349,42 @@ export default function PortfolioEditor({ files, onClose }) {
   }, [vv]);
   useEffect(() => {
     const k = (e) => {
-      const typing = e.target.closest && e.target.closest('input,textarea,select,[contenteditable]');
-      if (e.key === 'Escape' && !typing && !exp) onClose();
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y' && !typing) { e.preventDefault(); redo(); }
-      if (sel && !typing && !exp && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); keyAct.current('rm'); }
-      if (sel && !typing && !exp && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { e.preventDefault(); keyAct.current('dup'); }
+      if (exp || !e.target.closest) return;
+      if (e.target.closest('input,textarea,select,[contenteditable="true"]')) return;
+      const ctl = e.target.closest('button,summary,a,[role="slider"],[role="separator"]');
+      const mod = e.ctrlKey || e.metaKey;
+      if (ctl && !mod && !['Delete', 'Escape'].includes(e.key)) return;
+      if (keyRef.current({ key: e.key, ctrl: mod, shift: e.shiftKey, alt: e.altKey })) e.preventDefault();
     };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
-  }, [onClose, undo, redo, exp, sel]);
+  }, [exp]);
   useEffect(() => { document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = ''; }; }, []);
 
-  // ---- the split between editor and preview ----
-  const railW = narrow ? 0 : 72, divW = narrow ? 20 : 12;
-  const minEd = narrow ? 132 : 280, maxEd = Math.max(minEd, bodyW - railW - divW - (narrow ? 104 : 340));
-  const want = narrow ? (split.n != null ? split.n : 0.56) * bodyW : (split.d != null ? split.d : 344);
+  // ---- the split between the panel and the preview (the panel is on the right on wide screens) ----
+  const layW = narrow ? 0 : 248, divW = narrow ? 20 : 12;
+  const minEd = narrow ? 132 : 280, maxEd = Math.max(minEd, bodyW - layW - divW - (narrow ? 104 : 360));
+  const want = narrow ? (split.n != null ? split.n : 0.56) * bodyW : (split.d != null ? split.d : 320);
   const edW = Math.round(clamp(want, minEd, maxEd));
-  const saveSplit = (w) => setSplit((s) => { const n = narrow ? { ...s, n: w / Math.max(1, bodyW) } : { ...s, d: w }; store.set('pe-split', n); return n; });
+  const saveSplit = (w) => setSplit((s) => { const n = narrow ? { ...s, n: w / Math.max(1, bodyW) } : { ...s, d: w }; store.set('pe-split2', n); return n; });
   const divDown = (e) => {
     e.preventDefault();
     const el = e.currentTarget; el.setPointerCapture(e.pointerId); setDragging(true);
-    const left = body.current.getBoundingClientRect().left + railW;
-    const move = (ev) => saveSplit(clamp(ev.clientX - left - divW / 2, minEd, maxEd));
+    const r = body.current.getBoundingClientRect();
+    const move = (ev) => saveSplit(clamp(narrow ? ev.clientX - r.left - divW / 2 : r.right - ev.clientX - divW / 2, minEd, maxEd));
     const up = () => { setDragging(false); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
     el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   };
   const divKey = (e) => {
-    const d = e.key === 'ArrowLeft' ? -24 : e.key === 'ArrowRight' ? 24 : 0;
+    const d = (e.key === 'ArrowLeft' ? -24 : e.key === 'ArrowRight' ? 24 : 0) * (narrow ? 1 : -1);
     if (d) { e.preventDefault(); saveSplit(clamp(edW + d, minEd, maxEd)); }
   };
-  // double tap swaps between a wide editor and a wide preview
+  // double tap swaps between a wide panel and a wide preview
   const divSwap = () => saveSplit(edW > (minEd + maxEd) / 2 ? minEd : maxEd);
 
-  const W = device === 'phone' ? 390 : 1280;
+  const W = DEVICES[device] || 1280;
   const k = Math.min(1, (boxW - (narrow ? 8 : 26)) / W);
-  // a phone preview fills the column's height, so more of the page shows
-  const H = device === 'phone' ? Math.max(844, Math.round((viewH - (narrow ? 16 : 26)) / k)) : 800;
+  // the preview always fills the column's height, so no empty strip is left below it
+  const H = Math.max(device === 'phone' ? 844 : 720, Math.round((viewH - (narrow ? 16 : 26)) / k));
   const used = () => usedIds(c, allIds).map((id) => media.find((f) => f.id === id)).filter(Boolean);
   const bgFile = (c.bg.type === 'image' || c.bg.type === 'video') ? media.find((f) => f.id === c.bg.media) : null;
   const saveFile = async () => {
@@ -323,21 +409,19 @@ export default function PortfolioEditor({ files, onClose }) {
     } finally { setBusy(''); }
   };
 
-  const keyAct = useRef(null);
-  keyAct.current = (act) => {
-    if (act === 'rm') { setBlocks(page.id, (bs) => bs.filter((b) => b.id !== sel)); setSel(null); }
-    if (act === 'dup') { const b = page.blocks.find((x) => x.id === sel); if (!b) return; const nb = dupBlock(b); setBlocks(page.id, (bs) => { const n = [...bs]; n.splice(n.findIndex((x) => x.id === sel) + 1, 0, nb); return n; }); setSel(nb.id); }
-  };
-
   // pages
-  const addPage = () => { const pg = newPage(t('peNewPage') + ' ' + (c.pages.length + 1)); setPages((ps) => [...ps, pg]); setPageId(pg.id); setSel(null); setTab('content'); };
-  const dupPage = () => { const pg = { ...structuredClone(page), id: uid(), name: page.name + ' 2' }; pg.blocks.forEach((b) => { b.id = uid(); }); setPages((ps) => { const i = ps.findIndex((x) => x.id === page.id); const n = [...ps]; n.splice(i + 1, 0, pg); return n; }); setPageId(pg.id); };
-  const delPage = () => { if (c.pages.length < 2) return; const i = c.pages.findIndex((x) => x.id === page.id); setPages((ps) => ps.filter((x) => x.id !== page.id)); setPageId(c.pages[i ? i - 1 : 1].id); setSel(null); };
-  const movePage = (dir) => setPages((ps) => { const n = [...ps]; const i = n.findIndex((x) => x.id === page.id), j = i + dir; if (j < 0 || j >= n.length) return ps; [n[i], n[j]] = [n[j], n[i]]; return n; });
+  const addPage = () => { const pg = newPage(t('peNewPage') + ' ' + (c.pages.length + 1)); setPages((ps) => [...ps, pg]); goPage(pg.id); };
+  const pageOps = {
+    add: addPage,
+    rename: (v) => setPages((ps) => ps.map((x) => (x.id === page.id ? { ...x, name: v } : x))),
+    dup: () => { const pg = { ...structuredClone(page), id: uid(), name: page.name + ' 2' }; pg.blocks.forEach((b) => { b.id = uid(); }); setPages((ps) => { const i = ps.findIndex((x) => x.id === page.id); const n = [...ps]; n.splice(i + 1, 0, pg); return n; }); goPage(pg.id); },
+    del: () => { if (c.pages.length < 2) return; const i = c.pages.findIndex((x) => x.id === page.id); setPages((ps) => ps.filter((x) => x.id !== page.id)); goPage(c.pages[i ? i - 1 : 1].id); },
+    move: (dir) => setPages((ps) => { const n = [...ps]; const i = n.findIndex((x) => x.id === page.id), j = i + dir; if (j < 0 || j >= n.length) return ps; [n[i], n[j]] = [n[j], n[i]]; return n; })
+  };
   const applyTemplate = (id) => {
     const name = plainOf(c.title) || page.name;
     setBlocks(page.id, templateBlocks(id, visual.map((f) => f.id), name));
-    setSel(null); setToast(t('peTplDone'));
+    setSel(null); setItem(null); setToast(t('peTplDone'));
   };
 
   // quick style tools
@@ -371,30 +455,10 @@ export default function PortfolioEditor({ files, onClose }) {
   const pf = visual.find((f) => f.id === piece) || visual[0];
   const pc = pf ? (c.cards || {})[pf.id] || {} : {};
 
-  const content = (
+  // nothing selected: the page and the site's own details
+  const pageTab = (
     <>
-      <div className="pe-group">
-        <p className="pe-h">{t('peTemplates')}</p>
-        <div className="pe-tpls">
-          {TEMPLATES.map((id) => <button key={id} className="pe-tpl" onClick={() => applyTemplate(id)}><Mini rects={TPL_ICON[id]} /><span>{t('peT_' + id)}</span></button>)}
-        </div>
-      </div>
-      <div className="pe-group">
-        <p className="pe-h">{t('pePage')}</p>
-        <div className="pe-prow">
-          <input className="input" value={page.name} aria-label={t('pePageName')} onChange={(e) => setPages((ps) => ps.map((x) => (x.id === page.id ? { ...x, name: e.target.value } : x)))} />
-          <span className="pe-mv">
-            <button aria-label={t('peMoveL')} title={t('peMoveL')} onClick={() => movePage(-1)}>←</button>
-            <button aria-label={t('peMoveR')} title={t('peMoveR')} onClick={() => movePage(1)}>→</button>
-            <button aria-label={t('peDupPage')} title={t('peDupPage')} onClick={dupPage}>⧉</button>
-            <button aria-label={t('peDelPage')} title={t('peDelPage')} className="del" disabled={c.pages.length < 2} onClick={delPage}><Icon name="trash" size={14} /></button>
-          </span>
-        </div>
-      </div>
-      <div className="pe-group">
-        <p className="pe-h">{t('peSections')}</p>
-        <Blocks blocks={page.blocks} onChange={(fn) => setBlocks(page.id, fn)} media={pieces} cards={c.cards} setCard={setCard} layout={c.layout} sel={sel} setSel={setSel} palette={palette} />
-      </div>
+      <div className="pe-pickhint"><Svg d={TAB_ICON.edit} size={20} /><p>{t('peIPick')}</p></div>
       <More title={t('peSiteDetails')}>
         <TextField label={t('peSiteName')} value={c.title} onChange={(v) => set({ title: v })} />
         <TextField label={t('peDesc')} value={c.tagline} onChange={(v) => set({ tagline: v })} area rows={2} />
@@ -413,6 +477,10 @@ export default function PortfolioEditor({ files, onClose }) {
       </More>
     </>
   );
+  const editTab = selB
+    ? <Inspector key={selB.id + (item || '')} c={c} b={selB} itemId={item} editBlock={editBlock} setType={setRoleType} act={(a) => act(a)} custom={custom} palette={palette} media={pieces} cards={c.cards} setCard={setCard} layout={c.layout} />
+    : pageTab;
+  const layers = <Layers c={c} page={page} setPageId={goPage} pageOps={pageOps} onBlocks={(fn) => setBlocks(page.id, fn)} sel={sel} item={item} pick={pick} media={pieces} />;
 
   const style = (
     <>
@@ -587,58 +655,73 @@ export default function PortfolioEditor({ files, onClose }) {
 
   const typing = !!(vv && narrow);
   const peStyle = vv ? { top: vv.top, height: vv.h, bottom: 'auto' } : undefined;
+  const sideTab = !narrow && tab === 'layers' ? 'edit' : tab;
+  const panel = (id) => (id === 'layers' ? layers : id === 'edit' ? editTab : id === 'style' ? style : id === 'layout' ? layout : mediaTab);
+  const tabName = (id) => t('peTab' + id[0].toUpperCase() + id.slice(1));
+  const divider = <div className="pe-div" role="separator" aria-orientation="vertical" aria-label={t('peDivider')} aria-valuenow={Math.round((edW / Math.max(1, bodyW)) * 100)} aria-valuemin={0} aria-valuemax={100} tabIndex={0}
+    onPointerDown={divDown} onKeyDown={divKey} onDoubleClick={divSwap}><i /></div>;
+  const stage = (
+    <div className="pe-stage" ref={box}>
+      <div className="pe-sbar">
+        <div className="seg2" role="group" aria-label={t('pePreview')}>
+          {Object.keys(DEVICES).map((d) => <button key={d} aria-pressed={device === d} onClick={() => setDevice(d)} aria-label={t('pe' + d[0].toUpperCase() + d.slice(1))} title={t('pe' + d[0].toUpperCase() + d.slice(1))}>
+            {d === 'tablet' ? <Svg d={DEV_ICON.tablet} size={16} /> : <Icon name={d === 'phone' ? 'phone' : 'monitor'} size={16} />}
+          </button>)}
+        </div>
+        <span className="pe-zoom">{Math.round(k * 100)}%</span>
+        {!narrow && !prev && <span className="pe-tip">{t('peTip')}</span>}
+      </div>
+      <div className="pe-view" ref={view}>
+        <div className={'pe-device ' + device} style={{ width: W * k, height: H * k }}>
+          <iframe ref={frame} title={t('pePreview')} srcDoc={first.current} sandbox="allow-scripts allow-same-origin" style={{ width: W, height: H, transform: `scale(${k})` }}
+            onLoad={() => { sent.current.body = null; setLoads((n) => n + 1); }} />
+        </div>
+      </div>
+    </div>
+  );
   return (
     <Portal>
-    <div className={'pe' + (narrow ? ' narrow' : '') + (typing ? ' typing' : '') + (dragging ? ' dragging' : '')} role="dialog" aria-modal="true" aria-label={t('peTitle')} style={peStyle}>
+    <div className={'pe' + (narrow ? ' narrow' : '') + (typing ? ' typing' : '') + (dragging ? ' dragging' : '') + (prev ? ' prev' : '')} role="dialog" aria-modal="true" aria-label={t('peTitle')} style={peStyle}>
       <header className="pe-top">
         <button className="pe-ib" onClick={onClose} aria-label={t('close')}><Icon name="close" size={18} /></button>
         {narrow
-          ? <select className="pe-psel" value={page.id} aria-label={t('pePages')} onChange={(e) => { if (e.target.value === '+') addPage(); else { setPageId(e.target.value); setSel(null); } }}>
+          ? <select className="pe-psel" value={page.id} aria-label={t('pePages')} onChange={(e) => { if (e.target.value === '+') addPage(); else goPage(e.target.value); }}>
               {c.pages.map((pg) => <option key={pg.id} value={pg.id}>{pg.name || '—'}</option>)}
               <option value="+">+ {t('peAddPage')}</option>
             </select>
           : <div className="pe-ptabs" role="tablist" aria-label={t('pePages')}>
-              {c.pages.map((pg) => <button key={pg.id} role="tab" aria-selected={pg.id === page.id} onClick={() => { setPageId(pg.id); setSel(null); }}>{pg.name || '—'}</button>)}
+              {c.pages.map((pg) => <button key={pg.id} role="tab" aria-selected={pg.id === page.id} onClick={() => goPage(pg.id)}>{pg.name || '—'}</button>)}
               <button className="add" onClick={addPage} aria-label={t('peAddPage')} title={t('peAddPage')}>+</button>
             </div>}
+        {!prev && <button className="pe-ib pe-insb" aria-expanded={ins} aria-haspopup="dialog" onClick={() => setIns((v) => !v)} title={t('peInsert') + ' (T, I, R, B)'}><Icon name="plus" size={18} /><span>{t('peInsert')}</span></button>}
         <span className="pe-fill" />
         <button className="pe-ib" onClick={undo} aria-label={t('peUndo')} title={t('peUndo') + ' (Ctrl+Z)'}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h11a5 5 0 0 1 0 10h-3" /></svg></button>
         <button className="pe-ib" onClick={redo} aria-label={t('peRedo')} title={t('peRedo') + ' (Ctrl+Shift+Z)'}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5" /><path d="M20 9H9a5 5 0 0 0 0 10h3" /></svg></button>
+        <button className={'pe-ib' + (prev ? ' on' : '')} aria-pressed={prev} onClick={() => setPrev((v) => !v)} aria-label={t('pePreviewMode')} title={t('pePreviewMode') + ' (P)'}><Icon name="eye" size={18} /></button>
         <button className="btn vi sm pe-exp-btn" onClick={() => setExp('pick')} disabled={!!busy && busy !== 'pal'} aria-label={t('peExport')}><Icon name="down" size={16} /><span>{busy === 'html' || busy === 'zip' ? t('saving') + '…' : t('peExport')}</span></button>
+        {ins && <Insert onAdd={addSection} onTemplate={applyTemplate} onClose={() => setIns(false)} tplIcon={(id) => <Mini rects={TPL_ICON[id]} />} />}
       </header>
-      <div className="pe-body" ref={body} style={{ '--edw': edW + 'px' }}>
-        <nav className="pe-rail" aria-label={t('peTitle')}>
-          {TABS.map((id) => (
-            <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={TAB_ICON[id]} /></svg>
-              <span>{t('peTab' + id[0].toUpperCase() + id.slice(1))}</span>
-            </button>
-          ))}
-        </nav>
-        <aside className="pe-panel" key={tab}>
-          {tab === 'content' && content}
-          {tab === 'style' && style}
-          {tab === 'layout' && layout}
-          {tab === 'media' && mediaTab}
-          <p className="pe-note">{t('peNote3')}</p>
-        </aside>
-        <div className="pe-div" role="separator" aria-orientation="vertical" aria-label={t('peDivider')} aria-valuenow={Math.round((edW / Math.max(1, bodyW)) * 100)} aria-valuemin={0} aria-valuemax={100} tabIndex={0}
-          onPointerDown={divDown} onKeyDown={divKey} onDoubleClick={divSwap}><i /></div>
-        <div className="pe-stage" ref={box}>
-          <div className="pe-sbar">
-            <div className="seg2" role="group" aria-label={t('pePreview')}>
-              <button aria-pressed={device === 'desktop'} onClick={() => setDevice('desktop')} aria-label={t('peDesktop')}><Icon name="monitor" size={16} /></button>
-              <button aria-pressed={device === 'phone'} onClick={() => setDevice('phone')} aria-label={t('pePhone')}><Icon name="phone" size={16} /></button>
+      <div className="pe-body" ref={body} style={{ '--edw': edW + 'px', '--lyw': layW + 'px' }}>
+        {narrow ? <>
+          <aside className="pe-panel" key={tab}>{panel(tab)}</aside>
+          {divider}
+          {stage}
+          <nav className="pe-rail" aria-label={t('peTitle')}>
+            {PHONE_TABS.map((id) => (
+              <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}><Svg d={TAB_ICON[id]} size={20} /><span>{tabName(id)}</span></button>
+            ))}
+          </nav>
+        </> : <>
+          <aside className="pe-panel pe-lpanel" aria-label={t('peLayers')}>{layers}</aside>
+          {stage}
+          {divider}
+          <aside className="pe-panel pe-insp" aria-label={tabName(sideTab)}>
+            <div className="pe-itabs seg2" role="group" aria-label={t('peTitle')}>
+              {SIDE_TABS.map((id) => <button key={id} aria-pressed={sideTab === id} onClick={() => setTab(id)}>{tabName(id)}</button>)}
             </div>
-            <span className="pe-zoom">{Math.round(k * 100)}%</span>
-          </div>
-          <div className="pe-view" ref={view}>
-            <div className={'pe-device ' + device} style={{ width: W * k, height: H * k }}>
-              <iframe ref={frame} title={t('pePreview')} srcDoc={first.current} sandbox="allow-scripts allow-same-origin" style={{ width: W, height: H, transform: `scale(${k})` }}
-                onLoad={() => { sent.current.body = null; setLoads((n) => n + 1); }} />
-            </div>
-          </div>
-        </div>
+            <div className="pe-ibody" key={sideTab}>{panel(sideTab)}<p className="pe-note">{t('peNote4')}</p></div>
+          </aside>
+        </>}
       </div>
       {typing && <div className="pe-kbar"><button className="btn vi sm" onMouseDown={(e) => e.preventDefault()} onClick={() => document.activeElement && document.activeElement.blur()}>{t('peDoneTyping')}</button></div>}
       {toast && <div className="pe-toast" role="status"><span>{toast}</span><button onClick={() => { undo(); setToast(null); }}>{t('peUndoIt')}</button></div>}
