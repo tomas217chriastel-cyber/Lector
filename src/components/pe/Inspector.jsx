@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { t } from '../../lib/i18n.jsx';
-import { CASES, FREE_ROLES, TEXT_KEYS, fontInfo, LOOKS, slugify } from '../../lib/site.js';
+import { CASES, FREE_ROLES, TEXT_KEYS, fontInfo, LOOKS, slugify, shapeLocked } from '../../lib/site.js';
+import { ShapePanel, shapeName } from './Shapes.jsx';
 import Icon from '../Icon.jsx';
 import { Seg, Field, Range, Toggle, ColorField, TextField } from './controls.jsx';
 import FontPicker from './FontPicker.jsx';
@@ -92,7 +93,7 @@ function Box({ b, set, setS, palette }) {
 }
 
 // A free element: exact position, size, turn, layer order and alignment.
-function ItemPanel({ b, x, setItem, media }) {
+function ItemPanel({ b, x, setItem, setItemS, media, palette }) {
   const items = b.items || [];
   const w = x.w || 0.4, pct = (v) => Math.round(v * 1000) / 10;
   const f = x.k === 'file' && media.find((m) => m.id === x.fid);
@@ -102,11 +103,13 @@ function ItemPanel({ b, x, setItem, media }) {
       {x.k === 'text'
         ? <><TextField label={t('peB_text')} value={x.text} onChange={(v) => setItem({ text: v })} area rows={2} />
           <Field label={t('peTStyle')}><Seg value={x.role || 'body'} items={FREE_ROLES} onChange={(v) => setItem({ role: v })} label={t('peTStyle')} names={(v) => t('peFR_' + v)} /></Field></>
+        : x.k === 'shape' ? <ShapePanel x={x} setItem={setItem} setItemS={setItemS} palette={palette} />
         : <div className="pe-frow"><span className="pe-th">{f && f.thumbUrl && <img src={f.thumbUrl} alt="" />}</span><span className="pe-fn">{f ? f.name : '—'}</span></div>}
       <div className="pe-4">
         <Num label="X %" value={pct(x.x || 0)} max={100} onChange={(v) => setItem({ x: Math.min(1 - w, (v || 0) / 100) })} />
         <Num label="Y %" value={pct(x.y || 0)} max={400} onChange={(v) => setItem({ y: (v || 0) / 100 })} />
-        <Num label={t('peIWidthPct')} value={pct(w)} min={5} max={100} onChange={(v) => setItem({ w: Math.max(0.05, (v || 40) / 100), x: Math.min(x.x || 0, 1 - Math.max(0.05, (v || 40) / 100)) })} />
+        <Num label={t('peIWidthPct')} value={pct(w)} min={x.k === 'shape' ? 2 : 5} max={100} onChange={(v) => { const nw = Math.max(x.k === 'shape' ? 0.02 : 0.05, (v || 40) / 100); setItem({ w: nw, x: Math.min(x.x || 0, 1 - nw), ...(x.k === 'shape' && shapeLocked(x.shape) ? { h: nw } : {}) }); }} />
+        {x.k === 'shape' && !shapeLocked(x.shape) && <Num label={t('shpHeightPct')} value={pct(x.h || w)} min={2} max={200} onChange={(v) => setItem({ h: Math.max(0.02, (v || 20) / 100) })} />}
         <Num label={t('peRotate') + ' °'} value={x.rt || 0} min={-180} max={180} onChange={(v) => setItem({ rt: v || 0 })} />
       </div>
       <div className="pe-al" role="group" aria-label={t('peAlign')}>
@@ -173,7 +176,7 @@ export default function Inspector({ c, b, itemId, editBlock, setType, act, custo
     <>
       <div className="pe-ihead">
         <span className="pe-bico"><BIcon t={b.t} /></span>
-        <b>{x ? (x.k === 'text' ? t('peB_text') : t('pePiece')) : t('peB_' + b.t) + (b.t === 'heading' ? ' · H' + (b.level || 2) : '')}</b>
+        <b>{x ? (x.name || (x.k === 'text' ? t('peB_text') : x.k === 'shape' ? shapeName(x.shape) : t('pePiece'))) : (b.name || t('peB_' + b.t) + (b.t === 'heading' ? ' · H' + (b.level || 2) : ''))}</b>
         <span className="pe-iact" role="group" aria-label={t('peB_' + b.t)}>
           {!x && <><button aria-label={t('peUp')} title={t('peUp') + ' (Alt+↑)'} onClick={() => act('up')}>↑</button>
           <button aria-label={t('peDown')} title={t('peDown') + ' (Alt+↓)'} onClick={() => act('down')}>↓</button></>}
@@ -182,7 +185,7 @@ export default function Inspector({ c, b, itemId, editBlock, setType, act, custo
         </span>
       </div>
       {b.t === 'links' && !x && <Looks b={b} set={set} />}
-      {x ? <ItemPanel b={b} x={x} setItem={setItem} media={media} />
+      {x ? <ItemPanel b={b} x={x} setItem={setItem} setItemS={setItemS} media={media} palette={palette} />
         : <Group title={t('peIContent')}><BlockEditor b={b} set={set} media={media} cards={cards} setCard={setCard} layout={layout} pages={c.pages} onLink={onLink} /></Group>}
       {(!x || x.k === 'text') && <Anchor value={(x ? x.anchor : b.anchor) || ''} onChange={(v) => (x ? setItem({ anchor: v }) : set({ anchor: v }))} />}
       <details className="pe-more pe-exact"><summary>{t('inExact')}</summary><div className="pe-mb">

@@ -45,7 +45,7 @@ export default function QuickBar({ c, set, setC, selB, item, editBlock, custom, 
   const setAlign = (a) => (selB && !x ? editBlock(selB.id, () => ({ align: a })) : set({ align: a }));
   const textColour = scoped ? v('color') || c.text : c.text;
   const setText = (col) => (scoped ? setOwn({ color: col }) : set({ text: col }));
-  const scope = !selB ? t('qbWhole') : x ? (x.k === 'text' ? t('peB_text') : t('pePiece')) : t('peB_' + selB.t);
+  const scope = !selB ? t('qbWhole') : x ? (x.name || (x.k === 'text' ? t('peB_text') : x.k === 'shape' ? t('shp_' + (x.shape || 'square')) : t('pePiece'))) : (selB.name || t('peB_' + selB.t));
   const shown = narrow ? PRESETS.slice(0, 1) : PRESETS.slice(0, 4);
 
   return (
