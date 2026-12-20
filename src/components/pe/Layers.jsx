@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { t } from '../../lib/i18n.jsx';
 import Icon from '../Icon.jsx';
+import { pageLabel } from '../../lib/site.js';
 import { BIcon, summary } from './Blocks.jsx';
 
 const SV = (d) => <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
@@ -11,7 +12,7 @@ const OPEN = 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 7.5-2';
 const plain = (s) => String(s || '').replace(/\*\*|\*|==/g, '').replace(/\s+/g, ' ').trim();
 
 // Pages and every element of the current page, like a design tool's layer list.
-export default function Layers({ c, page, setPageId, pageOps, onBlocks, sel, item, pick, media }) {
+export default function Layers({ c, page, setPageId, pageOps, onBlocks, sel, item, pick, media, picking }) {
   const [over, setOver] = useState(null);
   const drag = useRef(null);
   const blocks = page.blocks;
@@ -33,11 +34,11 @@ export default function Layers({ c, page, setPageId, pageOps, onBlocks, sel, ite
       <div className="pe-group">
         <p className="pe-h">{t('pePages')}</p>
         <ul className="pe-pages">
-          {c.pages.map((pg) => <li key={pg.id}><button aria-current={pg.id === page.id ? 'page' : undefined} onClick={() => setPageId(pg.id)}>{pg.name || '—'}</button></li>)}
+          {c.pages.map((pg, i) => <li key={pg.id}><button aria-current={pg.id === page.id ? 'page' : undefined} className={(picking ? 'picking' : '') + (pg.name ? '' : ' unnamed')} onClick={() => setPageId(pg.id)}>{pageLabel(pg, i)}</button></li>)}
           <li><button className="add" onClick={pageOps.add}>+ {t('peAddPage')}</button></li>
         </ul>
         <div className="pe-prow">
-          <input className="input" value={page.name} aria-label={t('pePageName')} onChange={(e) => pageOps.rename(e.target.value)} />
+          <input className="input" value={page.name} placeholder={pageLabel(page, c.pages.indexOf(page))} aria-label={t('pePageName')} onChange={(e) => pageOps.rename(e.target.value)} />
           <span className="pe-mv">
             <button aria-label={t('peMoveU')} title={t('peMoveU')} onClick={() => pageOps.move(-1)}>↑</button>
             <button aria-label={t('peMoveD')} title={t('peMoveD')} onClick={() => pageOps.move(1)}>↓</button>

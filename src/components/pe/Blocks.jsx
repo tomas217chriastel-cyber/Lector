@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { t } from '../../lib/i18n.jsx';
-import { LAYOUTS, SPANS, TEXT_STYLES, FREE_ROLES, BENTO, uid } from '../../lib/site.js';
+import { LAYOUTS, SPANS, TEXT_STYLES, FREE_ROLES, BENTO, uid, pageLabel, targetsOf } from '../../lib/site.js';
 import Icon from '../Icon.jsx';
 import { Seg, Field, Range, Toggle, TextField } from './controls.jsx';
 
@@ -90,17 +90,31 @@ function Pieces({ media, value, onChange, cards, setCard, layout }) {
   );
 }
 
-function LinkItems({ items, onChange }) {
+function LinkItems({ items, onChange, pages = [], onLink }) {
   const upd = (i, patch) => onChange(items.map((y, j) => (j === i ? { ...y, ...patch } : y)));
   return (
     <Field label={t('peLinks')}>
-      {items.map((l, i) => (
+      {items.map((l, i) => {
+        const pg = l.page && pages.find((p) => p.id === l.page);
+        const pi = pg ? pages.indexOf(pg) : -1;
+        return (
         <div key={i} className="pe-link">
           <input className="input" value={l.label} placeholder={t('peLinkName')} onChange={(e) => upd(i, { label: e.target.value })} />
-          <input className="input" value={l.url} placeholder="https://" onChange={(e) => upd(i, { url: e.target.value })} />
+          <select className="input" aria-label={t('lkGoesTo')} value={pg ? pg.id : ''} onChange={(e) => upd(i, e.target.value ? { page: e.target.value, to: null } : { page: null, to: null })}>
+            <option value="">{t('lkOrUrl')}</option>
+            {pages.map((p, j) => <option key={p.id} value={p.id}>{pageLabel(p, j)}</option>)}
+          </select>
+          {pg
+            ? <select className="input" aria-label={t('lkElement').replace('{x}', pageLabel(pg, pi))} value={l.to || ''} onChange={(e) => upd(i, { to: e.target.value || null })}>
+                <option value="">{t('lkTop')}</option>
+                {targetsOf(pg).filter((x) => x.anchor).map((x) => <option key={x.anchor} value={x.anchor}>#{x.anchor}{x.label ? ' · ' + x.label : ''}</option>)}
+              </select>
+            : <input className="input" value={l.url} placeholder="https://" onChange={(e) => upd(i, { url: e.target.value })} />}
           <button className="btn icon sm ghost" aria-label={t('delete')} onClick={() => onChange(items.filter((_, j) => j !== i))}><Icon name="trash" size={14} /></button>
+          {onLink && <button className="btn sm ghost pe-linkbtn" onClick={() => onLink(i)}>{t('lkToPage')}</button>}
         </div>
-      ))}
+        );
+      })}
       <button className="btn sm ghost" onClick={() => onChange([...items, { label: '', url: '' }])}>+ {t('peAddLink')}</button>
       <p className="pe-hint">{t('peLinkHint')}</p>
     </Field>
@@ -156,7 +170,7 @@ function FreeItems({ b, media, set }) {
   );
 }
 
-export function BlockEditor({ b, set, media, cards, setCard, layout }) {
+export function BlockEditor({ b, set, media, cards, setCard, layout, pages, onLink }) {
   const align = <Field label={t('peAlign')}><Seg value={b.align || ''} items={['', 'left', 'center', 'right']} onChange={(v) => set({ align: v })} label={t('peAlign')} names={(v) => (v ? t('pe_' + v) : t('peAuto'))} /></Field>;
   if (b.t === 'heading') return <>
     <TextField label={t('peB_heading')} value={b.text} onChange={(v) => set({ text: v })} />
@@ -168,7 +182,7 @@ export function BlockEditor({ b, set, media, cards, setCard, layout }) {
     <Field label={t('peTStyle')}><Seg value={b.style || 'body'} items={TEXT_STYLES} onChange={(v) => set({ style: v })} label={t('peTStyle')} names={(v) => t('peTS_' + v)} /></Field>
     {align}
   </>;
-  if (b.t === 'links') return <><LinkItems items={b.items || []} onChange={(items) => set({ items })} />{align}</>;
+  if (b.t === 'links') return <><LinkItems items={b.items || []} onChange={(items) => set({ items })} pages={pages} onLink={onLink} />{align}</>;
   if (b.t === 'spacer') return <Range label={t('peHeight')} value={b.h || 55} min={4} max={400} onChange={(v) => set({ h: v })} unit="px" />;
   if (b.t === 'divider') return <p className="pe-hint">{t('peDividerHint')}</p>;
   if (b.t === 'free') return <FreeItems b={b} media={media} set={set} />;

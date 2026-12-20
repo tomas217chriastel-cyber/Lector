@@ -84,10 +84,47 @@ export function pageSlugs(pages) {
   const seen = new Set(['']);
   return pages.map((p, i) => {
     if (i === 0) return '';
-    let s = slugify(p.name) || 'page', n = 2;
-    while (seen.has(s)) s = (slugify(p.name) || 'page') + '-' + n++;
+    const nm = slugify(p.name && p.name.trim() ? p.name : headingOf(p)) || 'page'; let s = nm, n = 2;
+    while (seen.has(s)) s = nm + '-' + n++;
     seen.add(s); return s;
   });
+}
+
+// A button's address: its own URL, or another page (and an element on it, by its anchor name).
+export const LOOKS = ['fill', 'outline', 'soft', 'text'];
+export function linkHref(l, pages, slugs) {
+  if (!l.page) return l.url || '';
+  const i = pages.findIndex((p) => p.id === l.page);
+  if (i < 0) return '';
+  return '#/' + (slugs || pageSlugs(pages))[i] + (l.to ? '/' + slugify(l.to) : '');
+}
+// What a page is called when it has no name of its own: its first heading.
+function headingOf(p) {
+  const h = (p.blocks || []).find((b) => b.t === 'heading' && b.text);
+  return h ? String(h.text).replace(/\*\*|\*|==/g, '').trim().slice(0, 32) : '';
+}
+export function pageLabel(p, i = 0) {
+  if (p.name && p.name.trim()) return p.name.trim();
+  return headingOf(p) || 'Page ' + (i + 1);
+}
+// Everything on a page a button can point at: [{ id, anchor, label, kind, bid, iid }]
+export function targetsOf(p) {
+  const out = [];
+  const pl = (x) => String(x || '').replace(/\*\*|\*|==/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  for (const b of p.blocks || []) {
+    if (b.hide) continue;
+    const label = b.t === 'heading' || b.t === 'text' ? pl(b.text) : b.t === 'links' ? (b.items || []).map((l) => pl(l.label)).filter(Boolean).join(' · ') : '';
+    out.push({ bid: b.id, iid: null, kind: b.t, anchor: b.anchor ? slugify(b.anchor) : '', label });
+    if (b.t === 'free') for (const x of b.items || []) if (x.k === 'text') out.push({ bid: b.id, iid: x.id, kind: 'text', anchor: x.anchor ? slugify(x.anchor) : '', label: pl(x.text) });
+  }
+  return out;
+}
+// A new anchor name from an element's words, not used yet on the page.
+export function suggestAnchor(label, taken) {
+  const base = slugify(label || '').split('-').slice(0, 3).join('-') || 'part';
+  let s = base, n = 2;
+  while (taken.includes(s)) s = base + '-' + n++;
+  return s;
 }
 
 // New blocks, ready to drop on a page.
@@ -189,7 +226,7 @@ export function normalize(raw) {
   if (c.audio === 'custom') c.audio = 'hover';
   c.albums = Array.isArray(r.albums) ? structuredClone(r.albums) : [];
   c.pages = Array.isArray(r.pages) && r.pages.length ? structuredClone(r.pages) : [firstPage(r)];
-  for (const p of c.pages) { p.id = p.id || uid(); p.name = p.name || 'Page'; p.blocks = (p.blocks || []).filter((b) => b && BLOCKS.includes(b.t)); }
+  for (const p of c.pages) { p.id = p.id || uid(); p.name = typeof p.name === 'string' ? p.name : ''; p.blocks = (p.blocks || []).filter((b) => b && BLOCKS.includes(b.t)); }
   for (const k of ['head', 'body', 'scale', 'border', 'bio', 'links', 'files']) delete c[k];
   return c;
 }
@@ -378,6 +415,12 @@ h1 strong,h2 strong,h3 strong{font-weight:${Math.min(1000, T.title.weight + 200)
 .links{display:flex;flex-wrap:wrap;gap:8px;justify-content:${just(c.align)}}.al-left.links{justify-content:flex-start}.al-center.links{justify-content:center}.al-right.links{justify-content:flex-end}
 .links a{padding:.6em 1.2em;border-radius:99px;border:1px solid color-mix(in srgb,var(--tx) 22%,transparent);color:var(--tx);text-decoration:none;transition:background-color .2s,border-color .2s;${typeCss('button', T.button, custom)}}
 .links a:hover{border-color:var(--ac);background:color-mix(in srgb,var(--ac) 14%,transparent)}
+.bl-fill a{background:var(--tx);color:var(--bg,#000);border-color:var(--tx)}.bl-fill a:hover{background:var(--ac);border-color:var(--ac)}
+.bl-soft a{background:color-mix(in srgb,var(--tx) 12%,transparent);border-color:transparent}
+.bl-text a{border-color:transparent;padding-left:.2em;padding-right:.2em;text-decoration:underline;text-underline-offset:.25em}
+.bc-sharp a{border-radius:0}.bc-round a{border-radius:10px}
+.arrived{outline:2px solid var(--ac);outline-offset:6px;border-radius:6px;transition:outline-color 1.2s}
+.links a:focus-visible{outline:2px solid var(--ac);outline-offset:3px}
 .gal{margin-top:34px!important;margin-bottom:34px}
 .sp{height:var(--h)}.dv{padding-top:21px;padding-bottom:21px}.dv hr{height:1px;border:0;margin:0;background:color-mix(in srgb,var(--tx) 16%,transparent)}
 .lf,.fs{position:relative;container-type:inline-size;min-height:120px}
@@ -484,8 +527,9 @@ export function siteBody(c, items, bgSrc = '') {
     if (b.t === 'heading') { const h = 'h' + clamp(b.level || 2, 1, 3); return `<div class="b b-heading ${h}${al(b)}"${at}><${h} data-t="${esc(b.id)}">${fmt(b.text)}</${h}></div>`; }
     if (b.t === 'text') { const cl = b.style === 'lead' ? 'lead' : b.style === 'small' ? 'small' : 'txt'; return `<div class="b b-text${al(b)}"${at}><p class="${cl}" data-t="${esc(b.id)}">${fmt(b.text)}</p></div>`; }
     if (b.t === 'links') {
-      const ls = (b.items || []).filter((l) => l.label && l.url && l.url !== 'mailto:');
-      return `<nav class="b links${al(b)}"${at}>${ls.map((l) => `<a href="${esc(l.url)}"${/^(https?:)?\/\//.test(l.url) ? ' target="_blank" rel="noopener"' : ''}>${fmt(l.label)}</a>`).join('') || '<span class="empty ed-only">Add buttons in the editor.</span>'}</nav>`;
+      const ls = (b.items || []).map((l) => ({ ...l, url: linkHref(l, c.pages, slugs) })).filter((l) => l.label && l.url && l.url !== 'mailto:');
+      const look = (LOOKS.includes(b.look) && b.look !== 'outline' ? ' bl-' + b.look : '') + (b.corner === 'sharp' || b.corner === 'round' ? ' bc-' + b.corner : '');
+      return `<nav class="b links${look}${al(b)}"${at}>${ls.map((l) => `<a href="${esc(l.url)}"${/^(https?:)?\/\//.test(l.url) ? ' target="_blank" rel="noopener"' : ''}>${fmt(l.label)}</a>`).join('') || '<span class="empty ed-only">Add buttons in the editor.</span>'}</nav>`;
     }
     if (b.t === 'spacer') return `<div class="b sp"${at}></div>`;
     if (b.t === 'divider') return `<div class="b dv"${at}><hr></div>`;
@@ -493,7 +537,7 @@ export function siteBody(c, items, bgSrc = '') {
       const figs = (b.items || []).map((x, i) => {
         const pos = { x: x.x != null ? x.x : 0, y: x.y != null ? x.y : 0, w: x.w || 0.4, rt: x.rt || 0, op: x.op != null ? x.op : 1, z: x.z || 0 };
         const ex = (pos.rt ? `;--rt:${pos.rt}deg` : '') + (pos.op !== 1 ? `;--op:${pos.op}` : '') + (pos.z ? `;z-index:${pos.z}` : '');
-        if (x.k === 'text') return `<figure class="ft" data-id="${esc(x.id)}" data-k="text" style="--x:${pos.x};--y:${pos.y};--w:${pos.w}${ex}"><div class="${x.role === 'h1' || x.role === 'h2' ? x.role : x.role === 'lead' ? 'lead' : 'txt'}" data-t="${esc(b.id + ':' + x.id)}">${fmt(x.text)}</div></figure>`;
+        if (x.k === 'text') return `<figure class="ft"${x.anchor ? ` id="${esc(slugify(x.anchor))}"` : ''} data-id="${esc(x.id)}" data-k="text" style="--x:${pos.x};--y:${pos.y};--w:${pos.w}${ex}"><div class="${x.role === 'h1' || x.role === 'h2' ? x.role : x.role === 'lead' ? 'lead' : 'txt'}" data-t="${esc(b.id + ':' + x.id)}">${fmt(x.text)}</div></figure>`;
         const it = byId.get(x.fid);
         return it ? card(it, i, 'free', x.id, pos) : '';
       });
@@ -515,7 +559,7 @@ export function siteBody(c, items, bgSrc = '') {
   };
   const bg = c.bg.type === 'image' && bgSrc ? `<div class="bgl" aria-hidden="true" style="--bgi:url('${esc(bgSrc)}')"></div>`
     : c.bg.type === 'video' && bgSrc ? `<div class="bgl" aria-hidden="true"><video src="${esc(bgSrc)}" autoplay muted loop playsinline></video></div>` : '';
-  const nav = c.nav && c.nav.on ? `<header class="nav"><div class="ni">${c.nav.logo && c.nav.style !== 'center' ? `<a class="lo" href="#/">${fmt(c.title)}</a>` : ''}${c.pages.length > 1 ? `<nav class="nl">${c.pages.map((p, i) => `<a href="#/${slugs[i]}" data-p="${esc(p.id)}"${i === 0 ? ' class="on"' : ''}>${esc(p.name)}</a>`).join('')}</nav>` : ''}</div></header>` : '';
+  const nav = c.nav && c.nav.on ? `<header class="nav"><div class="ni">${c.nav.logo && c.nav.style !== 'center' ? `<a class="lo" href="#/">${fmt(c.title)}</a>` : ''}${c.pages.length > 1 ? `<nav class="nl">${c.pages.map((p, i) => `<a href="#/${slugs[i]}" data-p="${esc(p.id)}"${i === 0 ? ' class="on"' : ''}>${esc(pageLabel(p, i))}</a>`).join('')}</nav>` : ''}</div></header>` : '';
   const pages = c.pages.map((p, i) => `<main class="pg" data-p="${esc(p.id)}" data-s="${slugs[i]}"${i ? ' hidden' : ''}>${p.blocks.filter((b) => !b.hide).map(block).join('')}</main>`).join('');
   return `${bg}${nav}${pages}<footer>© ${new Date().getFullYear()} ${esc(plain(c.title))}</footer>`;
 }
@@ -552,10 +596,25 @@ function runtime() {
     freeHeight(); overlay(); scroll();
   }
   function go(s) {
-    var p = all('.pg').filter(function (x) { return x.dataset.s === s; })[0];
-    if (!p && s) return false; // an ordinary #anchor
-    show(p ? p.dataset.p : null, true);
+    var parts = String(s).split('/'), ps = parts[0], el = parts[1] || '';
+    var p = all('.pg').filter(function (x) { return x.dataset.s === ps; })[0];
+    if (!p && s) { if (!el && focusOn(ps)) return true; return false; } // an ordinary #anchor
+    show(p ? p.dataset.p : null, !el);
     if (ui.edit) post({ lectorSiteEd: 'page', id: cur });
+    if (el) setTimeout(function () { focusOn(el); }, 30);
+    return true;
+  }
+  // scroll to an element on the page shown, focus it (or its first link) and mark it for a moment
+  function focusOn(id) {
+    var pg = all('.pg').filter(function (x) { return !x.hidden; })[0] || d;
+    var t = pg.querySelector('[id="' + id.replace(/"/g, '') + '"]'); if (!t) return false;
+    var real = function (x) { return x.offsetParent !== null && !(x.closest && x.closest('.ed-k,.ed-b,.ed-rs,.ed-only,[class*="ed-"]')); };
+    var f = t.matches('a,button,input,textarea,select') && real(t) ? t : [].filter.call(t.querySelectorAll('a,button,input,textarea,select'), real)[0];
+    if (!f) { f = t; if (!t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1'); }
+    var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    t.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+    try { f.focus({ preventScroll: true }); } catch { f.focus(); }
+    t.classList.add('arrived'); setTimeout(function () { t.classList.remove('arrived'); }, 1600);
     return true;
   }
   function route() { go(decodeURIComponent(location.hash.replace(/^#\/?/, ''))); }
@@ -565,6 +624,8 @@ function runtime() {
     var h = a.getAttribute('href');
     if (h.charAt(0) === '#') {
       var s = decodeURIComponent(h.replace(/^#\/?/, ''));
+      // in the editor only the menu changes pages; a button there is for selecting
+      if (ui.edit && a.closest('.links')) { e.preventDefault(); return; }
       if (location.protocol === 'about:' || ui.edit) { e.preventDefault(); go(s); }
     } else if (ui.edit) e.preventDefault();
   });
