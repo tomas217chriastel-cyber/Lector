@@ -6,6 +6,7 @@ import { learnTabs } from '../lib/sections.js';
 import { t, L, word } from '../lib/i18n.jsx';
 import { PageHead, Arrow, Roll, AppTag, pad } from '../components/ui.jsx';
 import { GoalPicker, GoalChip, useFirstGoals } from '../components/Goals.jsx';
+import { ProgramArt } from '../components/Art.jsx';
 import Icon from '../components/Icon.jsx';
 import { dailyPlan } from '../lib/path.js';
 
@@ -51,6 +52,7 @@ export default function Lessons({ page }) {
           {rest.map((l, i) => <LessonRow key={l.id} l={l} i={top.length + i} n={top.length + i + 1} app={app} p={p} />)}
         </section>
         <aside className="card side">
+          <ProgramArt app={(next && next._app) || app} seed={next ? next.id.length * 7 + all.length : 3} className="side-art" />
           <Ring value={all.length ? done / all.length : 0} />
           <div className="stats">
             <div className="stat"><b><Roll value={done} /><span className="mute small">/{all.length}</span></b><span>{word(done, 'lesson')} · {t('done').toLowerCase()}</span></div>
