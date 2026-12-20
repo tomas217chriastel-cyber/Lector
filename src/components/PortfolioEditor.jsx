@@ -3,14 +3,16 @@ import { useProgress } from '../lib/store.jsx';
 import { t, getLang } from '../lib/i18n.jsx';
 import {
   PRESETS, LAYOUTS, ENTERS, HOVERS, CLICKS, BGS, BSTYLES, SHADOWS, RATIOS, CASES, SPANS, ROLES, NAVS, BENTO,
+  TEMPLATES, PAIRS, TSIZES, SPACINGS, WIDTHS, templateBlocks, setTextSize,
   normalize, presetCfg, applyPreset, fontInfo, bgOf, siteHtml, siteCss, siteBody, fontsHrefs, runtimeCfg, usedCustom, usedIds,
   previewItems, exportItems, exportSrc, folderFiles, download, newPage, uid
 } from '../lib/site.js';
+import { paletteFrom, bucketsOfImages } from '../lib/palette.js';
 import { makeZip } from '../lib/zip.js';
 import { useCustomFonts, embedFonts } from '../lib/fonts.js';
 import Icon from './Icon.jsx';
 import { Portal } from './ui.jsx';
-import { Sec, Seg, Field, Range, Toggle, ColorField, TextField } from './pe/controls.jsx';
+import { Seg, Field, Range, Toggle, ColorField, TextField } from './pe/controls.jsx';
 import FontPicker from './pe/FontPicker.jsx';
 import Blocks, { dupBlock } from './pe/Blocks.jsx';
 import Albums from './pe/Albums.jsx';
@@ -18,6 +20,7 @@ import ExportDialog from './pe/ExportDialog.jsx';
 
 const MEDIA = ['image', 'video', 'audio'];
 const SIZE = { title: [32, 220], tagline: [12, 56], body: [12, 26], caption: [11, 30], button: [11, 26] };
+const SPAN_NAME = { 11: '1×1', 21: '2×1', 12: '1×2', 22: '2×2' };
 const ratioName = (v) => (v === 'auto' ? t('peAuto') : v.replace('/', ':'));
 // mini drawings of each layout: [x, y, w, h] in a 40 × 30 box
 const LAY_ICON = {
@@ -30,10 +33,35 @@ const LAY_ICON = {
   slideshow: [[-6, 6, 10, 18], [6, 4, 28, 22], [36, 6, 10, 18]],
   free: [[3, 4, 14, 10], [20, 2, 16, 12], [9, 17, 13, 11], [26, 18, 11, 9]]
 };
-function LayIcon({ v }) {
-  return <svg viewBox="0 0 40 30" aria-hidden="true">{LAY_ICON[v].map(([x, y, w, h], i) => <rect key={i} x={x} y={y} width={w} height={h} rx="2" />)}</svg>;
+const TPL_ICON = {
+  showreel: [[2, 2, 36, 13], [2, 18, 11, 10], [15, 18, 11, 10], [28, 18, 10, 10]],
+  grid: [[2, 2, 11, 12], [15, 2, 11, 12], [28, 2, 10, 12], [2, 16, 11, 12], [15, 16, 11, 12], [28, 16, 10, 12]],
+  case: [[2, 2, 17, 26], [22, 4, 16, 3], [22, 10, 12, 3], [22, 16, 15, 3], [22, 22, 9, 3]],
+  music: [[8, 2, 24, 7], [8, 11, 24, 7], [8, 20, 24, 8]]
+};
+function Mini({ rects }) {
+  return <svg viewBox="0 0 40 30" aria-hidden="true">{rects.map(([x, y, w, h], i) => <rect key={i} x={x} y={y} width={w} height={h} rx="2" />)}</svg>;
 }
+const TAB_ICON = {
+  content: 'M4 5h16M4 10h16M4 15h10M4 20h7',
+  style: 'M12 3a9 9 0 1 0 0 18c1 0 1.5-.8 1.5-1.6 0-1-.8-1.4-.8-2.4 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4c0-4.7-4-8.4-9-8.4zM7.5 11.5h.01M10 7.5h.01M15 7.5h.01',
+  layout: 'M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z',
+  media: 'M4 5h16v14H4zM4 15l4-4 4 4 3-3 5 5M15 9h.01'
+};
+const TABS = ['content', 'style', 'layout', 'media'];
 const plainOf = (s) => String(s || '').replace(/\*\*|\*|==/g, '');
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const NARROW = '(max-width: 760px)';
+const store = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } } };
+
+// A collapsible group for the detailed controls.
+function More({ title, children }) {
+  return <details className="pe-more"><summary>{title}</summary><div className="pe-mb">{children}</div></details>;
+}
+// A row of choices where only one is on; value may match none (a custom setting).
+function Pick({ label, value, items, names, onChange }) {
+  return <Field label={label}><Seg value={value} items={items} onChange={onChange} label={label} names={names} /></Field>;
+}
 
 // Undo/redo for the whole design. Quick runs of changes (a slider drag, typing)
 // become one step once things settle.
@@ -63,22 +91,45 @@ function useHistory(c, setC) {
   return { undo: () => go(true), redo: () => go(false) };
 }
 
-// Full-screen portfolio site editor: settings on the left, a live miniature on the right.
+// Object URLs for the preview. Made and released inside one effect so they
+// survive React's double-run of effects in development.
+function useObjectUrls(media) {
+  const [urls, setUrls] = useState(() => new Map());
+  useEffect(() => {
+    const m = new Map(media.filter((f) => f.blob).map((f) => [f.id, URL.createObjectURL(f.blob)]));
+    setUrls(m);
+    return () => m.forEach((u) => URL.revokeObjectURL(u));
+  }, [media]);
+  return urls;
+}
+
+// Editor on the left, live preview on the right, on every screen size.
+// The divider between them can be dragged; on phones the tabs move to the bottom.
 export default function PortfolioEditor({ files, onClose }) {
   const { p, change } = useProgress();
   const [c, setC] = useState(() => normalize(p.site));
-  const [device, setDevice] = useState('desktop');
-  const [open, setOpen] = useState('blocks');
+  const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches);
+  const [device, setDevice] = useState(() => (window.matchMedia(NARROW).matches ? 'phone' : 'desktop'));
+  const [tab, setTab] = useState(() => store.get('pe-tab', 'content'));
   const [role, setRole] = useState('title');
   const [grid, setGrid] = useState({ on: false, cols: 12 });
   const [busy, setBusy] = useState('');
   const [exp, setExp] = useState(null); // null | 'pick' | 'guide'
   const [pageId, setPageId] = useState(() => c.pages[0].id);
   const [sel, setSel] = useState(null);
+  const [piece, setPiece] = useState(null);
+  const [toast, setToast] = useState(null);
+  const [vv, setVv] = useState(null); // { top, h, kb } while a phone keyboard is open
+  const [split, setSplit] = useState(() => store.get('pe-split', {}));
+  const [bodyW, setBodyW] = useState(1200);
+  const [dragging, setDragging] = useState(false);
   const custom = useCustomFonts();
   const frame = useRef(null);
   const box = useRef(null);
+  const body = useRef(null);
   const [boxW, setBoxW] = useState(800);
+  const view = useRef(null);
+  const [viewH, setViewH] = useState(600);
   const { undo, redo } = useHistory(c, setC);
   const hist = useRef({ undo, redo });
   useEffect(() => { hist.current = { undo, redo }; });
@@ -90,10 +141,7 @@ export default function PortfolioEditor({ files, onClose }) {
     return { id: a.id, kind: 'album', name: a.name || 'Album', thumbUrl: cov ? cov.thumbUrl : '', created: 0 };
   })], [media, c.albums]);
   const page = c.pages.find((x) => x.id === pageId) || c.pages[0];
-
-  // full-size object URLs for images, videos and audio in the preview
-  const urls = useMemo(() => new Map(media.filter((f) => f.blob).map((f) => [f.id, URL.createObjectURL(f.blob)])), [media]);
-  useEffect(() => () => urls.forEach((u) => URL.revokeObjectURL(u)), [urls]);
+  const urls = useObjectUrls(media);
 
   const set = useCallback((patch) => setC((x) => ({ ...x, ...(typeof patch === 'function' ? patch(x) : patch) })), []);
   const setBg = (patch) => set((x) => ({ bg: { ...x.bg, ...patch } }));
@@ -112,6 +160,8 @@ export default function PortfolioEditor({ files, onClose }) {
   const editBlock = useCallback((bid, fn) => setPages((ps) => ps.map((pg) => (pg.blocks.some((b) => b.id === bid) ? { ...pg, blocks: pg.blocks.map((b) => (b.id === bid ? { ...b, ...fn(b) } : b)) } : pg))), [setPages]);
   useEffect(() => { const id = setTimeout(() => change((d) => { d.site = c; }), 400); return () => clearTimeout(id); }, [c, change]);
   useEffect(() => { if (!c.pages.some((x) => x.id === pageId)) setPageId(c.pages[0].id); }, [c.pages, pageId]);
+  useEffect(() => { store.set('pe-tab', tab); }, [tab]);
+  useEffect(() => { if (!toast) return undefined; const id = setTimeout(() => setToast(null), 6000); return () => clearTimeout(id); }, [toast]);
 
   // ---- live preview: new CSS on every change, new markup only when content changes ----
   const items = useMemo(() => previewItems(media, urls), [media, urls]);
@@ -125,9 +175,9 @@ export default function PortfolioEditor({ files, onClose }) {
     const id = requestAnimationFrame(() => {
       const w = frame.current && frame.current.contentWindow;
       if (!w) return;
-      const body = siteBody(c, items, bgSrc);
+      const bd = siteBody(c, items, bgSrc);
       const msg = { lectorSite: 1, cfg: runtimeCfg(c), css: siteCss(c, custom), fonts: fontsHrefs(c), ui: { edit: true, grid: grid.on, cols: grid.cols, page: page.id, sel } };
-      if (body !== sent.current.body) { msg.body = body; sent.current.body = body; }
+      if (bd !== sent.current.body) { msg.body = bd; sent.current.body = bd; }
       if (c.enter !== sent.current.enter) { msg.replay = true; sent.current.enter = c.enter; }
       w.postMessage(msg, '*');
     });
@@ -144,7 +194,7 @@ export default function PortfolioEditor({ files, onClose }) {
       const a = m.lectorSiteEd;
       if (a === 'page') { setPageId(m.id); return; }
       if (a === 'key') { if (m.k === 'redo') hist.current.redo(); else hist.current.undo(); return; }
-      if (a === 'pick') { setSel(m.bid); setOpen('blocks'); return; }
+      if (a === 'pick') { setSel(m.bid); setTab('content'); return; }
       if (a === 'block') {
         setPages((ps) => ps.map((pg) => {
           const i = pg.blocks.findIndex((b) => b.id === m.bid); if (i < 0) return pg;
@@ -181,11 +231,36 @@ export default function PortfolioEditor({ files, onClose }) {
     return () => window.removeEventListener('message', on);
   }, [setPages, editBlock]);
 
+  // sizes: the preview box, the whole body, and narrow (phone) mode
   useEffect(() => {
-    const el = box.current; if (!el) return undefined;
-    const ro = new ResizeObserver(() => setBoxW(el.clientWidth)); ro.observe(el); setBoxW(el.clientWidth);
+    const el = box.current, bd = body.current; if (!el || !bd) return undefined;
+    const vw = view.current;
+    const ro = new ResizeObserver(() => { setBoxW(el.clientWidth); setBodyW(bd.clientWidth); setViewH(vw.clientHeight); });
+    ro.observe(el); ro.observe(bd); ro.observe(vw); setBoxW(el.clientWidth); setBodyW(bd.clientWidth); setViewH(vw.clientHeight);
     return () => ro.disconnect();
   }, []);
+  useEffect(() => {
+    const mq = window.matchMedia(NARROW);
+    const on = () => setNarrow(mq.matches);
+    mq.addEventListener('change', on); return () => mq.removeEventListener('change', on);
+  }, []);
+  // phone keyboard: keep the editor inside the visible area and the field in view
+  useEffect(() => {
+    const v = window.visualViewport; if (!v) return undefined;
+    const on = () => {
+      const kb = window.innerHeight - v.height;
+      setVv(kb > 120 ? { top: v.offsetTop, h: v.height, kb } : null);
+    };
+    v.addEventListener('resize', on); v.addEventListener('scroll', on); on();
+    return () => { v.removeEventListener('resize', on); v.removeEventListener('scroll', on); };
+  }, []);
+  useEffect(() => {
+    if (!vv) return undefined;
+    const el = document.activeElement;
+    if (!el || !el.closest || !el.closest('.pe-panel')) return undefined;
+    const id = setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60);
+    return () => clearTimeout(id);
+  }, [vv]);
   useEffect(() => {
     const k = (e) => {
       const typing = e.target.closest && e.target.closest('input,textarea,select,[contenteditable]');
@@ -199,8 +274,31 @@ export default function PortfolioEditor({ files, onClose }) {
   }, [onClose, undo, redo, exp, sel]);
   useEffect(() => { document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = ''; }; }, []);
 
-  const W = device === 'phone' ? 390 : 1280, H = device === 'phone' ? 780 : 800;
-  const k = Math.min(1, (boxW - 26) / W);
+  // ---- the split between editor and preview ----
+  const railW = narrow ? 0 : 72, divW = narrow ? 20 : 12;
+  const minEd = narrow ? 132 : 280, maxEd = Math.max(minEd, bodyW - railW - divW - (narrow ? 104 : 340));
+  const want = narrow ? (split.n != null ? split.n : 0.56) * bodyW : (split.d != null ? split.d : 344);
+  const edW = Math.round(clamp(want, minEd, maxEd));
+  const saveSplit = (w) => setSplit((s) => { const n = narrow ? { ...s, n: w / Math.max(1, bodyW) } : { ...s, d: w }; store.set('pe-split', n); return n; });
+  const divDown = (e) => {
+    e.preventDefault();
+    const el = e.currentTarget; el.setPointerCapture(e.pointerId); setDragging(true);
+    const left = body.current.getBoundingClientRect().left + railW;
+    const move = (ev) => saveSplit(clamp(ev.clientX - left - divW / 2, minEd, maxEd));
+    const up = () => { setDragging(false); el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+    el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  };
+  const divKey = (e) => {
+    const d = e.key === 'ArrowLeft' ? -24 : e.key === 'ArrowRight' ? 24 : 0;
+    if (d) { e.preventDefault(); saveSplit(clamp(edW + d, minEd, maxEd)); }
+  };
+  // double tap swaps between a wide editor and a wide preview
+  const divSwap = () => saveSplit(edW > (minEd + maxEd) / 2 ? minEd : maxEd);
+
+  const W = device === 'phone' ? 390 : 1280;
+  const k = Math.min(1, (boxW - (narrow ? 8 : 26)) / W);
+  // a phone preview fills the column's height, so more of the page shows
+  const H = device === 'phone' ? Math.max(844, Math.round((viewH - (narrow ? 16 : 26)) / k)) : 800;
   const used = () => usedIds(c, allIds).map((id) => media.find((f) => f.id === id)).filter(Boolean);
   const bgFile = (c.bg.type === 'image' || c.bg.type === 'video') ? media.find((f) => f.id === c.bg.media) : null;
   const saveFile = async () => {
@@ -232,197 +330,318 @@ export default function PortfolioEditor({ files, onClose }) {
   };
 
   // pages
-  const addPage = () => { const pg = newPage(t('peNewPage') + ' ' + (c.pages.length + 1)); setPages((ps) => [...ps, pg]); setPageId(pg.id); setSel(null); setOpen('blocks'); };
+  const addPage = () => { const pg = newPage(t('peNewPage') + ' ' + (c.pages.length + 1)); setPages((ps) => [...ps, pg]); setPageId(pg.id); setSel(null); setTab('content'); };
   const dupPage = () => { const pg = { ...structuredClone(page), id: uid(), name: page.name + ' 2' }; pg.blocks.forEach((b) => { b.id = uid(); }); setPages((ps) => { const i = ps.findIndex((x) => x.id === page.id); const n = [...ps]; n.splice(i + 1, 0, pg); return n; }); setPageId(pg.id); };
   const delPage = () => { if (c.pages.length < 2) return; const i = c.pages.findIndex((x) => x.id === page.id); setPages((ps) => ps.filter((x) => x.id !== page.id)); setPageId(c.pages[i ? i - 1 : 1].id); setSel(null); };
   const movePage = (dir) => setPages((ps) => { const n = [...ps]; const i = n.findIndex((x) => x.id === page.id), j = i + dir; if (j < 0 || j >= n.length) return ps; [n[i], n[j]] = [n[j], n[i]]; return n; });
+  const applyTemplate = (id) => {
+    const name = plainOf(c.title) || page.name;
+    setBlocks(page.id, templateBlocks(id, visual.map((f) => f.id), name));
+    setSel(null); setToast(t('peTplDone'));
+  };
+
+  // quick style tools
+  const fromWork = async () => {
+    setBusy('pal');
+    try {
+      const src = visual.map((f) => f.thumbUrl).filter(Boolean);
+      const L = (h) => { const n = parseInt(String(h).slice(1, 7), 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; };
+      const pal = paletteFrom(await bucketsOfImages(src), L(c.bg.c1) < 0.5);
+      if (pal) set((x) => ({ bg: { ...x.bg, type: x.bg.type === 'image' || x.bg.type === 'video' ? x.bg.type : 'solid', c1: pal.bg }, text: pal.text, muted: pal.muted, accent: pal.accent, card: pal.card }));
+    } finally { setBusy(''); }
+  };
+  const pairOn = (pr) => c.type.title.font === pr[0] && c.type.body.font === pr[1];
+  const applyPair = (pr) => set((x) => { const type = { ...x.type }; for (const r of ROLES) type[r] = { ...type[r], font: r === 'title' ? pr[0] : pr[1] }; return { type }; });
+  // font samples for the pair list (letters only, small)
+  useEffect(() => {
+    if (tab !== 'style' || document.getElementById('pe-pairs')) return;
+    const fams = [...new Set(PAIRS.flat())].map((id) => fontInfo(id)).filter((f) => f.g).map((f) => 'family=' + f.g.split(':')[0]);
+    const l = document.createElement('link'); l.id = 'pe-pairs'; l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?' + fams.join('&') + '&display=swap&text=' + encodeURIComponent('AaBbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUuVvWwXxYyZz+ ()');
+    document.head.appendChild(l);
+  }, [tab]);
+  const corner = c.radius === 0 ? 'none' : c.radius >= 24 ? 'round' : c.radius >= 6 && c.radius <= 16 ? 'soft' : '';
+  const spacing = Object.keys(SPACINGS).find((s) => SPACINGS[s].gap === c.gap && SPACINGS[s].pad === c.pad) || '';
+  const width = Object.keys(WIDTHS).find((s) => WIDTHS[s] === c.maxw) || '';
 
   const ty = c.type[role];
   const fi = fontInfo(ty.font, custom);
   const palette = [c.text, c.muted, c.accent, c.card, c.bg.c1, c.bg.c2, '#ffffff', '#000000', '#ef4444', '#22d3ee'];
   const sample = { title: plainOf(c.title) || 'Portfolio', tagline: plainOf(c.tagline) || 'Tagline', body: 'The quick brown fox jumps over the lazy dog.', caption: 'Night drive — final cut', button: 'Instagram' }[role];
+  const pf = visual.find((f) => f.id === piece) || visual[0];
+  const pc = pf ? (c.cards || {})[pf.id] || {} : {};
 
+  const content = (
+    <>
+      <div className="pe-group">
+        <p className="pe-h">{t('peTemplates')}</p>
+        <div className="pe-tpls">
+          {TEMPLATES.map((id) => <button key={id} className="pe-tpl" onClick={() => applyTemplate(id)}><Mini rects={TPL_ICON[id]} /><span>{t('peT_' + id)}</span></button>)}
+        </div>
+      </div>
+      <div className="pe-group">
+        <p className="pe-h">{t('pePage')}</p>
+        <div className="pe-prow">
+          <input className="input" value={page.name} aria-label={t('pePageName')} onChange={(e) => setPages((ps) => ps.map((x) => (x.id === page.id ? { ...x, name: e.target.value } : x)))} />
+          <span className="pe-mv">
+            <button aria-label={t('peMoveL')} title={t('peMoveL')} onClick={() => movePage(-1)}>←</button>
+            <button aria-label={t('peMoveR')} title={t('peMoveR')} onClick={() => movePage(1)}>→</button>
+            <button aria-label={t('peDupPage')} title={t('peDupPage')} onClick={dupPage}>⧉</button>
+            <button aria-label={t('peDelPage')} title={t('peDelPage')} className="del" disabled={c.pages.length < 2} onClick={delPage}><Icon name="trash" size={14} /></button>
+          </span>
+        </div>
+      </div>
+      <div className="pe-group">
+        <p className="pe-h">{t('peSections')}</p>
+        <Blocks blocks={page.blocks} onChange={(fn) => setBlocks(page.id, fn)} media={pieces} cards={c.cards} setCard={setCard} layout={c.layout} sel={sel} setSel={setSel} palette={palette} />
+      </div>
+      <More title={t('peSiteDetails')}>
+        <TextField label={t('peSiteName')} value={c.title} onChange={(v) => set({ title: v })} />
+        <TextField label={t('peDesc')} value={c.tagline} onChange={(v) => set({ tagline: v })} area rows={2} />
+        <Field label={t('peUrl')}><input className="input" value={c.url || ''} placeholder="https://your-name.netlify.app" onChange={(e) => set({ url: e.target.value.trim() })} /></Field>
+        <p className="pe-hint">{t('peUrlHint')}</p>
+      </More>
+      <More title={t('peNav')}>
+        <Toggle label={t('peNavOn')} value={c.nav.on} onChange={(v) => setNav({ on: v })} />
+        {c.nav.on && <>
+          <Pick label={t('peNavStyle')} value={c.nav.style} items={NAVS} onChange={(v) => setNav({ style: v })} names={(v) => t('peN_' + v)} />
+          {c.nav.style !== 'center' && <Toggle label={t('peLogo')} value={c.nav.logo} onChange={(v) => setNav({ logo: v })} />}
+          <Toggle label={t('peSticky')} value={c.nav.sticky} onChange={(v) => setNav({ sticky: v })} />
+          <Pick label={t('peNavWidth')} value={c.nav.full === false ? 'page' : 'full'} items={['full', 'page']} onChange={(v) => setNav({ full: v === 'full' })} names={(v) => t('peNW_' + v)} />
+        </>}
+        {c.pages.length < 2 && <p className="pe-hint">{t('peNavHint')}</p>}
+      </More>
+    </>
+  );
+
+  const style = (
+    <>
+      <div className="pe-group">
+        <p className="pe-h">{t('peTheme')}</p>
+        <div className="pe-presets">
+          {PRESETS.map((pr) => {
+            const x = presetCfg(pr.id);
+            const f = fontInfo(x.type.title.font);
+            return (
+              <button key={pr.id} className={'pe-preset' + (c.preset === pr.id ? ' on' : '')} onClick={() => setC((cur) => applyPreset(cur, pr.id))} style={{ background: bgOf(x.bg), color: x.text }} title={pr.name} aria-label={pr.name} aria-pressed={c.preset === pr.id}>
+                <b style={{ fontFamily: f.css, fontWeight: x.type.title.weight, fontStyle: x.type.title.italic ? 'italic' : undefined, fontStretch: x.type.title.width + '%' }}>Aa</b><i style={{ background: x.accent }} />
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="pe-group">
+        <p className="pe-h">{t('peColours')}</p>
+        <ColorField label={t('pePageC')} value={c.bg.c1} onChange={(v) => setBg({ c1: v })} swatches={palette} />
+        <ColorField label={t('peTextC')} value={c.text} onChange={(v) => set({ text: v })} swatches={palette} />
+        <ColorField label={t('peMuted')} value={c.muted} onChange={(v) => set({ muted: v })} swatches={palette} />
+        <ColorField label={t('peAccent')} value={c.accent} onChange={(v) => set({ accent: v })} swatches={palette} />
+        <ColorField label={t('peCardFill')} value={c.card} onChange={(v) => set({ card: v })} swatches={palette} />
+        <button className="pe-wide" onClick={fromWork} disabled={!visual.length || busy === 'pal'}>{busy === 'pal' ? t('peFromWorkBusy') : t('peFromWork')}</button>
+        {!visual.length && <p className="pe-hint">{t('peNoPictures')}</p>}
+      </div>
+      <div className="pe-group">
+        <p className="pe-h">{t('pePair')}</p>
+        <div className="pe-pairs">
+          {PAIRS.map((pr) => {
+            const a = fontInfo(pr[0]), b = fontInfo(pr[1]);
+            return <button key={pr.join()} className={pairOn(pr) ? 'on' : ''} aria-pressed={pairOn(pr)} onClick={() => applyPair(pr)}><b style={{ fontFamily: a.css }}>{a.name.replace(/ \(.*\)/, '')}</b><span style={{ fontFamily: b.css }}>{pr[0] === pr[1] ? '' : '+ ' + b.name.replace(/ \(.*\)/, '')}</span></button>;
+          })}
+        </div>
+        <Pick label={t('peTextSize')} value={c.tsize || 'M'} items={Object.keys(TSIZES)} names={(v) => v} onChange={(v) => set((x) => setTextSize(x, v))} />
+        <Pick label={t('peCorners')} value={corner} items={['none', 'soft', 'round']} names={(v) => t('peC_' + v)} onChange={(v) => set({ radius: { none: 0, soft: 13, round: 28 }[v] })} />
+        <Pick label={t('peShadow')} value={c.shadow} items={SHADOWS} onChange={(v) => set({ shadow: v })} />
+      </div>
+      <More title={t('peFineType')}>
+        <div className="pe-roles" role="tablist" aria-label={t('peTypo')}>
+          {ROLES.map((r) => <button key={r} role="tab" aria-selected={role === r} onClick={() => setRole(r)}>{t('peR_' + r)}</button>)}
+        </div>
+        <div className="pe-sample" style={{ fontFamily: fi.css, fontWeight: ty.weight, fontStyle: ty.italic ? 'italic' : 'normal', letterSpacing: ty.track + 'em', lineHeight: ty.lead, textTransform: ty.case, fontStretch: ty.width + '%' }}>{sample}</div>
+        {role === 'title' && <p className="pe-hint">{t('peTitleHint')}</p>}
+        <Field label={t('peFont')}><FontPicker value={ty.font} onChange={(v) => setType({ font: v })} custom={custom} /></Field>
+        {fi.w[0] < fi.w[1]
+          ? <Range label={t('peWeight')} value={Math.min(fi.w[1], Math.max(fi.w[0], ty.weight))} min={fi.w[0]} max={fi.w[1]} step={50} onChange={(v) => setType({ weight: v })} />
+          : <p className="pe-hint">{t('peOneWeight')}</p>}
+        <Range label={t('peFontSize')} value={ty.size} min={SIZE[role][0]} max={SIZE[role][1]} onChange={(v) => setType({ size: v })} unit="px" />
+        <Range label={t('peTracking')} value={ty.track} min={-0.12} max={0.4} step={0.005} onChange={(v) => setType({ track: v })} unit="em" />
+        <Range label={t('peLeading')} value={ty.lead} min={0.7} max={2.4} step={0.05} onChange={(v) => setType({ lead: v })} />
+        {fi.wdth && <Range label={t('peStretch')} value={Math.min(fi.wdth[1], Math.max(fi.wdth[0], ty.width))} min={fi.wdth[0]} max={fi.wdth[1]} onChange={(v) => setType({ width: v })} unit="%" />}
+        <Pick label={t('peCase')} value={ty.case} items={CASES} onChange={(v) => setType({ case: v })} names={(v) => ({ none: 'Aa', uppercase: 'AA', lowercase: 'aa', capitalize: 'Ab' }[v])} />
+        {fi.ital && <Toggle label={t('peItalic')} value={ty.italic} onChange={(v) => setType({ italic: v })} />}
+        <ColorField label={t('peTypeColour')} value={ty.color} onChange={(v) => setType({ color: v })} swatches={palette} auto />
+        <button className="btn sm ghost" onClick={() => set((x) => { const next = { ...x.type }; for (const r of ROLES) next[r] = { ...next[r], font: ty.font }; return { type: next }; })}>{t('peFontAll')}</button>
+      </More>
+      <More title={t('peBackground')}>
+        <Seg value={c.bg.type} items={BGS} onChange={(v) => setBg({ type: v })} label={t('peBackground')} />
+        {(c.bg.type === 'linear' || c.bg.type === 'radial') && <ColorField label={t('peTo')} value={c.bg.c2} onChange={(v) => setBg({ c2: v })} swatches={palette} />}
+        {c.bg.type === 'linear' && <Range label={t('peAngle')} value={c.bg.angle} min={0} max={360} unit="°" onChange={(v) => setBg({ angle: v })} />}
+        {c.bg.type === 'radial' && <><Range label={t('pePosX')} value={c.bg.x} min={0} max={100} unit="%" onChange={(v) => setBg({ x: v })} /><Range label={t('pePosY')} value={c.bg.y} min={0} max={100} unit="%" onChange={(v) => setBg({ y: v })} /></>}
+        {(c.bg.type === 'image' || c.bg.type === 'video') && (
+          <>
+            <div className="pe-bgpick">
+              {visual.filter((f) => f.kind === c.bg.type).map((f) => (
+                <button key={f.id} className={c.bg.media === f.id ? 'on' : ''} onClick={() => setBg({ media: f.id })} aria-pressed={c.bg.media === f.id} title={f.name}>{f.thumbUrl ? <img src={f.thumbUrl} alt={f.name} /> : f.name}</button>
+              ))}
+            </div>
+            {!visual.some((f) => f.kind === c.bg.type) && <p className="pe-hint">{t(c.bg.type === 'image' ? 'peNoImages' : 'peNoVideos')}</p>}
+            <Pick label={t('peFit')} value={c.bg.fit} items={c.bg.type === 'image' ? ['cover', 'contain', 'tile'] : ['cover', 'contain']} onChange={(v) => setBg({ fit: v })} />
+            <ColorField label={t('peOverlay')} value={c.bg.overlay} onChange={(v) => setBg({ overlay: v })} swatches={palette} />
+            <Range label={t('peDim')} value={c.bg.dim} min={0} max={1} step={0.05} onChange={(v) => setBg({ dim: v })} />
+            <Range label={t('peBlur')} value={c.bg.blur} min={0} max={30} onChange={(v) => setBg({ blur: v })} unit="px" />
+          </>
+        )}
+      </More>
+      <More title={t('peCardsMore')}>
+        <Range label={t('peRadius')} value={c.radius} min={0} max={48} onChange={(v) => set({ radius: v })} unit="px" />
+        <Range label={t('peBorderW')} value={c.bw} min={0} max={8} onChange={(v) => set({ bw: v })} unit="px" />
+        {c.bw > 0 && (
+          <>
+            <Toggle label={t('peBorderGrad')} value={c.bgrad} onChange={(v) => set({ bgrad: v })} />
+            {!c.bgrad && <Pick label={t('peBorderStyle')} value={c.bstyle} items={BSTYLES} onChange={(v) => set({ bstyle: v })} />}
+            <ColorField label={c.bgrad ? t('peFrom') : t('peBorderC')} value={c.bcol} onChange={(v) => set({ bcol: v })} swatches={palette} auto />
+            {c.bgrad && <><ColorField label={t('peTo')} value={c.bc2} onChange={(v) => set({ bc2: v })} swatches={palette} /><Range label={t('peAngle')} value={c.bang} min={0} max={360} unit="°" onChange={(v) => set({ bang: v })} /></>}
+          </>
+        )}
+        <Range label={t('pePadding')} value={c.cpad} min={4} max={34} onChange={(v) => set({ cpad: v })} unit="px" />
+      </More>
+    </>
+  );
+
+  const layout = (
+    <>
+      <div className="pe-group">
+        <p className="pe-h">{t('peLayout')}</p>
+        <div className="pe-layouts">
+          {LAYOUTS.map((v) => <button key={v} className={'pe-lay' + (c.layout === v ? ' on' : '')} aria-pressed={c.layout === v} onClick={() => set({ layout: v })}><Mini rects={LAY_ICON[v]} /><span>{t('pe_' + v)}</span></button>)}
+        </div>
+        <p className="pe-hint">{t('peLayHint_' + c.layout)}</p>
+        <Pick label={t('peCols')} value={String(c.cols)} items={['1', '2', '3', '4', '5', '6']} names={(v) => v} onChange={(v) => set({ cols: +v })} />
+        <Pick label={t('peSpacing')} value={spacing} items={Object.keys(SPACINGS)} names={(v) => t('peSp_' + v)} onChange={(v) => set(SPACINGS[v])} />
+        <Pick label={t('peAlign')} value={c.align} items={['left', 'center', 'right']} onChange={(v) => set({ align: v })} />
+        <Pick label={t('pePageW')} value={width} items={Object.keys(WIDTHS)} names={(v) => t('peWd_' + v)} onChange={(v) => set({ maxw: WIDTHS[v] })} />
+        <Toggle label={t('peGridShow')} value={grid.on} onChange={(v) => setGrid((g) => ({ ...g, on: v }))} />
+        {grid.on && <Range label={t('peGridCols')} value={grid.cols} min={2} max={24} onChange={(v) => setGrid((g) => ({ ...g, cols: v }))} />}
+      </div>
+      <More title={t('peExact')}>
+        <Range label={t('peGap')} value={c.gap} min={0} max={89} onChange={(v) => set({ gap: v })} unit="px" />
+        <Range label={t('peMaxW')} value={c.maxw} min={720} max={2200} step={10} onChange={(v) => set({ maxw: v })} unit="px" />
+        <Range label={t('peSidePad')} value={c.pad} min={12} max={160} onChange={(v) => set({ pad: v })} unit="px" />
+        <Range label={t('pePadding')} value={c.cpad} min={4} max={34} onChange={(v) => set({ cpad: v })} unit="px" />
+      </More>
+      <More title={t('peMotion')}>
+        <Pick label={t('peEnter')} value={c.enter} items={ENTERS} onChange={(v) => set({ enter: v })} />
+        <Pick label={t('peHover')} value={c.hover} items={HOVERS} onChange={(v) => set({ hover: v })} />
+        <Pick label={t('peClick')} value={c.click} items={CLICKS} onChange={(v) => set({ click: v })} />
+        <Range label={t('peSpeed')} value={c.speed} min={0.5} max={2} step={0.1} onChange={(v) => set({ speed: v })} unit="×" />
+        <Range label={t('peParallax')} value={c.parallax} min={0} max={1} step={0.05} onChange={(v) => set({ parallax: v })} />
+        <Toggle label={t('peLightbox')} value={c.lightbox} onChange={(v) => set({ lightbox: v })} />
+      </More>
+    </>
+  );
+
+  const focusDrag = (e) => {
+    if (!pf) return;
+    e.preventDefault();
+    const el = e.currentTarget; el.setPointerCapture(e.pointerId);
+    const at = (ev) => { const r = el.getBoundingClientRect(); setCard(pf.id, { fx: Math.round(clamp((ev.clientX - r.left) / r.width, 0, 1) * 100), fy: Math.round(clamp((ev.clientY - r.top) / r.height, 0, 1) * 100) }); };
+    at(e);
+    const up = () => { el.removeEventListener('pointermove', at); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); };
+    el.addEventListener('pointermove', at); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  };
+  const mediaTab = (
+    <>
+      <div className="pe-group">
+        <p className="pe-h">{t('pePickPiece')}</p>
+        {visual.length ? <div className="pe-bgpick">
+          {visual.map((f) => <button key={f.id} className={pf && pf.id === f.id ? 'on' : ''} aria-pressed={!!(pf && pf.id === f.id)} onClick={() => setPiece(f.id)} title={f.name}>{f.thumbUrl ? <img src={f.thumbUrl} alt={f.name} /> : f.name}</button>)}
+        </div> : <p className="pe-hint">{t('peNoPictures')}</p>}
+        {pf && <>
+          <div className="pe-crop" onPointerDown={focusDrag} role="slider" tabIndex={0} aria-label={t('peFocusHint')} aria-valuetext={(pc.fx != null ? pc.fx : 50) + '% ' + (pc.fy != null ? pc.fy : 50) + '%'}
+            onKeyDown={(e) => { const d = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[e.key]; if (d) { e.preventDefault(); setCard(pf.id, { fx: clamp((pc.fx != null ? pc.fx : 50) + d[0], 0, 100), fy: clamp((pc.fy != null ? pc.fy : 50) + d[1], 0, 100) }); } }}>
+            {pf.thumbUrl && <img src={pf.thumbUrl} alt="" draggable="false" />}
+            <i style={{ left: (pc.fx != null ? pc.fx : 50) + '%', top: (pc.fy != null ? pc.fy : 50) + '%' }} />
+          </div>
+          <p className="pe-hint">{t('peFocusHint')}</p>
+          <Range label={t('peZoom')} value={pc.zoom || 1} min={1} max={3} step={0.05} onChange={(v) => setCard(pf.id, { zoom: v === 1 ? null : v })} unit="×" />
+          <Pick label={t('peFit')} value={pc.fit || ''} items={['', 'cover', 'contain']} names={(v) => (v === 'cover' ? t('peFitFill') : v === 'contain' ? t('peFitWhole') : t('peAuto'))} onChange={(v) => setCard(pf.id, { fit: v || null })} />
+          <Pick label={t('peCardSize')} value={pc.span || '11'} items={SPANS} names={(v) => SPAN_NAME[v]} onChange={(v) => setCard(pf.id, { span: v })} />
+          <TextField label={t('peCardName')} value={pc.name || ''} placeholder={pf.name} onChange={(v) => setCard(pf.id, { name: v })} />
+          <button className="pe-wide" onClick={() => setCard(pf.id, { fx: null, fy: null, zoom: null, fit: null })}>{t('peResetCrop')}</button>
+        </>}
+      </div>
+      <div className="pe-group">
+        <p className="pe-h">{t('peAllPiecesSet')}</p>
+        <Pick label={t('peShape')} value={c.ratio} items={RATIOS} names={ratioName} onChange={(v) => set({ ratio: v })} />
+        <Pick label={t('peFit')} value={c.fit} items={['cover', 'contain']} names={(v) => (v === 'cover' ? t('peFitFill') : t('peFitWhole'))} onChange={(v) => set({ fit: v })} />
+        <Toggle label={t('peCaptions')} value={c.captions} onChange={(v) => set({ captions: v })} />
+        <Toggle label={t('peMeta')} value={c.meta} onChange={(v) => set({ meta: v })} />
+        {(c.captions || c.meta) && <Pick label={t('peCapPos')} value={c.capPos} items={['below', 'overlay', 'hover']} onChange={(v) => set({ capPos: v })} />}
+        <Pick label={t('peVideo')} value={c.video} items={['hover', 'auto', 'controls']} names={(v) => t('peV_' + v)} onChange={(v) => set({ video: v })} />
+        <Pick label={t('peAudio')} value={c.audio} items={['hover', 'native']} names={(v) => t('peA_' + v)} onChange={(v) => set({ audio: v })} />
+      </div>
+      <More title={t('peAlbums') + ((c.albums || []).length ? ' · ' + c.albums.length : '')}>
+        <Albums albums={c.albums || []} onChange={(albums) => set({ albums })} media={media} />
+      </More>
+    </>
+  );
+
+  const typing = !!(vv && narrow);
+  const peStyle = vv ? { top: vv.top, height: vv.h, bottom: 'auto' } : undefined;
   return (
     <Portal>
-    <div className="pe" role="dialog" aria-modal="true" aria-label={t('peTitle')}>
+    <div className={'pe' + (narrow ? ' narrow' : '') + (typing ? ' typing' : '') + (dragging ? ' dragging' : '')} role="dialog" aria-modal="true" aria-label={t('peTitle')} style={peStyle}>
       <header className="pe-top">
-        <button className="btn icon sm" onClick={onClose} aria-label={t('close')}><Icon name="close" size={16} /></button>
-        <b className="pe-title">{t('peTitle')}</b>
-        <div className="pe-undo">
-          <button className="btn icon sm ghost" onClick={undo} aria-label={t('peUndo')} title={t('peUndo') + ' (Ctrl+Z)'}>↶</button>
-          <button className="btn icon sm ghost" onClick={redo} aria-label={t('peRedo')} title={t('peRedo') + ' (Ctrl+Shift+Z)'}>↷</button>
-        </div>
-        <button className={'btn sm ghost pe-gridbtn' + (grid.on ? ' on' : '')} onClick={() => setGrid((g) => ({ ...g, on: !g.on }))} aria-pressed={grid.on} title={t('peGridShow')}><Icon name="grid" size={15} /><span>{t('peGrid')}</span></button>
-        <div className="seg2" role="group" aria-label={t('pePreview')}>
-          <button aria-pressed={device === 'desktop'} onClick={() => setDevice('desktop')} aria-label={t('peDesktop')}><Icon name="monitor" size={16} /></button>
-          <button aria-pressed={device === 'phone'} onClick={() => setDevice('phone')} aria-label={t('pePhone')}><Icon name="phone" size={16} /></button>
-        </div>
-        <button className="btn vi sm" onClick={() => setExp('pick')} disabled={!!busy}><Icon name="down" size={16} /> {busy ? t('saving') + '…' : t('peExport')}</button>
-      </header>
-      <div className="pe-body">
-        <aside className="pe-panel">
-          <div className="pe-pages">
-            <div className="pe-ptabs" role="tablist" aria-label={t('pePages')}>
+        <button className="pe-ib" onClick={onClose} aria-label={t('close')}><Icon name="close" size={18} /></button>
+        {narrow
+          ? <select className="pe-psel" value={page.id} aria-label={t('pePages')} onChange={(e) => { if (e.target.value === '+') addPage(); else { setPageId(e.target.value); setSel(null); } }}>
+              {c.pages.map((pg) => <option key={pg.id} value={pg.id}>{pg.name || '—'}</option>)}
+              <option value="+">+ {t('peAddPage')}</option>
+            </select>
+          : <div className="pe-ptabs" role="tablist" aria-label={t('pePages')}>
               {c.pages.map((pg) => <button key={pg.id} role="tab" aria-selected={pg.id === page.id} onClick={() => { setPageId(pg.id); setSel(null); }}>{pg.name || '—'}</button>)}
               <button className="add" onClick={addPage} aria-label={t('peAddPage')} title={t('peAddPage')}>+</button>
-            </div>
-            <div className="pe-prow">
-              <input className="input" value={page.name} aria-label={t('pePageName')} onChange={(e) => setPages((ps) => ps.map((x) => (x.id === page.id ? { ...x, name: e.target.value } : x)))} />
-              <span className="pe-mv">
-                <button aria-label={t('peMoveL')} title={t('peMoveL')} onClick={() => movePage(-1)}>←</button>
-                <button aria-label={t('peMoveR')} title={t('peMoveR')} onClick={() => movePage(1)}>→</button>
-                <button aria-label={t('peDupPage')} title={t('peDupPage')} onClick={dupPage}>⧉</button>
-                <button aria-label={t('peDelPage')} title={t('peDelPage')} className="del" disabled={c.pages.length < 2} onClick={delPage}><Icon name="trash" size={12} /></button>
-              </span>
-            </div>
-          </div>
-
-          <Sec open={open} setOpen={setOpen} id="blocks" title={t('peBlocks') + ' · ' + page.name}>
-            <Blocks blocks={page.blocks} onChange={(fn) => setBlocks(page.id, fn)} media={pieces} cards={c.cards} setCard={setCard} layout={c.layout} sel={sel} setSel={setSel} palette={palette} />
-          </Sec>
-
-          <Sec open={open} setOpen={setOpen} id="albums" title={t('peAlbums') + ((c.albums || []).length ? ' · ' + c.albums.length : '')}>
-            <Albums albums={c.albums || []} onChange={(albums) => set({ albums })} media={media} />
-          </Sec>
-
-          <Sec open={open} setOpen={setOpen} id="theme" title={t('peThemes')}>
-            <div className="pe-presets">
-              {PRESETS.map((pr) => {
-                const x = presetCfg(pr.id);
-                const f = fontInfo(x.type.title.font);
-                return (
-                  <button key={pr.id} className={'pe-preset' + (c.preset === pr.id ? ' on' : '')} onClick={() => setC((cur) => applyPreset(cur, pr.id))} style={{ background: bgOf(x.bg), color: x.text }}>
-                    <b style={{ fontFamily: f.css, fontWeight: x.type.title.weight, fontStyle: x.type.title.italic ? 'italic' : undefined, fontStretch: x.type.title.width + '%' }}>Aa</b><i style={{ background: x.accent }} /><span>{pr.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </Sec>
-
-          <Sec open={open} setOpen={setOpen} id="site" title={t('peSite')}>
-            <TextField label={t('peSiteName')} value={c.title} onChange={(v) => set({ title: v })} />
-            <TextField label={t('peDesc')} value={c.tagline} onChange={(v) => set({ tagline: v })} area rows={2} />
-            <Field label={t('peUrl')}><input className="input" value={c.url || ''} placeholder="https://your-name.netlify.app" onChange={(e) => set({ url: e.target.value.trim() })} /></Field>
-            <p className="pe-hint">{t('peUrlHint')}</p>
-            <Field label={t('peAlign')}><Seg value={c.align} items={['left', 'center', 'right']} onChange={(v) => set({ align: v })} label={t('peAlign')} /></Field>
-          </Sec>
-
-          <Sec open={open} setOpen={setOpen} id="nav" title={t('peNav')}>
-            <Toggle label={t('peNavOn')} value={c.nav.on} onChange={(v) => setNav({ on: v })} />
-            {c.nav.on && <>
-              <Field label={t('peNavStyle')}><Seg value={c.nav.style} items={NAVS} onChange={(v) => setNav({ style: v })} label={t('peNavStyle')} names={(v) => t('peN_' + v)} /></Field>
-              {c.nav.style !== 'center' && <Toggle label={t('peLogo')} value={c.nav.logo} onChange={(v) => setNav({ logo: v })} />}
-              <Toggle label={t('peSticky')} value={c.nav.sticky} onChange={(v) => setNav({ sticky: v })} />
-            </>}
-            {c.pages.length < 2 && <p className="pe-hint">{t('peNavHint')}</p>}
-          </Sec>
-
-          <Sec open={open} setOpen={setOpen} id="type" title={t('peTypo')}>
-            <div className="pe-roles" role="tablist" aria-label={t('peTypo')}>
-              {ROLES.map((r) => <button key={r} role="tab" aria-selected={role === r} onClick={() => setRole(r)}>{t('peR_' + r)}</button>)}
-            </div>
-            <div className="pe-sample" style={{ fontFamily: fi.css, fontWeight: ty.weight, fontStyle: ty.italic ? 'italic' : 'normal', letterSpacing: ty.track + 'em', lineHeight: ty.lead, textTransform: ty.case, fontStretch: ty.width + '%' }}>{sample}</div>
-            {role === 'title' && <p className="pe-hint">{t('peTitleHint')}</p>}
-            <Field label={t('peFont')}><FontPicker value={ty.font} onChange={(v) => setType({ font: v })} custom={custom} /></Field>
-            {fi.w[0] < fi.w[1]
-              ? <Range label={t('peWeight')} value={Math.min(fi.w[1], Math.max(fi.w[0], ty.weight))} min={fi.w[0]} max={fi.w[1]} step={50} onChange={(v) => setType({ weight: v })} />
-              : <p className="pe-hint">{t('peOneWeight')}</p>}
-            <Range label={t('peFontSize')} value={ty.size} min={SIZE[role][0]} max={SIZE[role][1]} onChange={(v) => setType({ size: v })} unit="px" />
-            <Range label={t('peTracking')} value={ty.track} min={-0.12} max={0.4} step={0.005} onChange={(v) => setType({ track: v })} unit="em" />
-            <Range label={t('peLeading')} value={ty.lead} min={0.7} max={2.4} step={0.05} onChange={(v) => setType({ lead: v })} />
-            {fi.wdth && <Range label={t('peStretch')} value={Math.min(fi.wdth[1], Math.max(fi.wdth[0], ty.width))} min={fi.wdth[0]} max={fi.wdth[1]} onChange={(v) => setType({ width: v })} unit="%" />}
-            <Field label={t('peCase')}><Seg value={ty.case} items={CASES} onChange={(v) => setType({ case: v })} label={t('peCase')} names={(v) => ({ none: 'Aa', uppercase: 'AA', lowercase: 'aa', capitalize: 'Ab' }[v])} /></Field>
-            {fi.ital && <Toggle label={t('peItalic')} value={ty.italic} onChange={(v) => setType({ italic: v })} />}
-            <ColorField label={t('peTypeColour')} value={ty.color} onChange={(v) => setType({ color: v })} swatches={palette} auto />
-            <button className="btn sm ghost" onClick={() => set((x) => { const next = { ...x.type }; for (const r of ROLES) next[r] = { ...next[r], font: ty.font }; return { type: next }; })}>{t('peFontAll')}</button>
-          </Sec>
-
-          <Sec open={open} setOpen={setOpen} id="bg" title={t('peBackground')}>
-            <Seg value={c.bg.type} items={BGS} onChange={(v) => setBg({ type: v })} label={t('peBackground')} />
-            <ColorField label={c.bg.type === 'linear' || c.bg.type === 'radial' ? t('peFrom') : t('peBase')} value={c.bg.c1} onChange={(v) => setBg({ c1: v })} swatches={palette} />
-            {(c.bg.type === 'linear' || c.bg.type === 'radial') && <ColorField label={t('peTo')} value={c.bg.c2} onChange={(v) => setBg({ c2: v })} swatches={palette} />}
-            {c.bg.type === 'linear' && <Range label={t('peAngle')} value={c.bg.angle} min={0} max={360} unit="°" onChange={(v) => setBg({ angle: v })} />}
-            {c.bg.type === 'radial' && <><Range label={t('pePosX')} value={c.bg.x} min={0} max={100} unit="%" onChange={(v) => setBg({ x: v })} /><Range label={t('pePosY')} value={c.bg.y} min={0} max={100} unit="%" onChange={(v) => setBg({ y: v })} /></>}
-            {(c.bg.type === 'image' || c.bg.type === 'video') && (
-              <>
-                <div className="pe-bgpick">
-                  {visual.filter((f) => f.kind === c.bg.type).map((f) => (
-                    <button key={f.id} className={c.bg.media === f.id ? 'on' : ''} onClick={() => setBg({ media: f.id })} aria-pressed={c.bg.media === f.id} title={f.name}>{f.thumbUrl ? <img src={f.thumbUrl} alt={f.name} /> : f.name}</button>
-                  ))}
-                </div>
-                {!visual.some((f) => f.kind === c.bg.type) && <p className="pe-hint">{t(c.bg.type === 'image' ? 'peNoImages' : 'peNoVideos')}</p>}
-                <Field label={t('peFit')}><Seg value={c.bg.fit} items={c.bg.type === 'image' ? ['cover', 'contain', 'tile'] : ['cover', 'contain']} onChange={(v) => setBg({ fit: v })} label={t('peFit')} /></Field>
-                <ColorField label={t('peOverlay')} value={c.bg.overlay} onChange={(v) => setBg({ overlay: v })} swatches={palette} />
-                <Range label={t('peDim')} value={c.bg.dim} min={0} max={1} step={0.05} onChange={(v) => setBg({ dim: v })} />
-                <Range label={t('peBlur')} value={c.bg.blur} min={0} max={30} onChange={(v) => setBg({ blur: v })} unit="px" />
-              </>
-            )}
-          </Sec>
-
-          <Sec open={open} setOpen={setOpen} id="colour" title={t('peColours')}>
-            <ColorField label={t('peTextC')} value={c.text} onChange={(v) => set({ text: v })} swatches={palette} />
-            <ColorField label={t('peMuted')} value={c.muted} onChange={(v) => set({ muted: v })} swatches={palette} />
-            <ColorField label={t('peAccent')} value={c.accent} onChange={(v) => set({ accent: v })} swatches={palette} />
-          </Sec>
-
-          <Sec open={open} setOpen={setOpen} id="cards" title={t('peCards')}>
-            <ColorField label={t('peCardFill')} value={c.card} onChange={(v) => set({ card: v })} swatches={palette} />
-            <Range label={t('peRadius')} value={c.radius} min={0} max={48} onChange={(v) => set({ radius: v })} unit="px" />
-            <Range label={t('peBorderW')} value={c.bw} min={0} max={8} onChange={(v) => set({ bw: v })} unit="px" />
-            {c.bw > 0 && (
-              <>
-                <Toggle label={t('peBorderGrad')} value={c.bgrad} onChange={(v) => set({ bgrad: v })} />
-                {!c.bgrad && <Field label={t('peBorderStyle')}><Seg value={c.bstyle} items={BSTYLES} onChange={(v) => set({ bstyle: v })} label={t('peBorderStyle')} /></Field>}
-                <ColorField label={c.bgrad ? t('peFrom') : t('peBorderC')} value={c.bcol} onChange={(v) => set({ bcol: v })} swatches={palette} auto />
-                {c.bgrad && <><ColorField label={t('peTo')} value={c.bc2} onChange={(v) => set({ bc2: v })} swatches={palette} /><Range label={t('peAngle')} value={c.bang} min={0} max={360} unit="°" onChange={(v) => set({ bang: v })} /></>}
-              </>
-            )}
-            <Field label={t('peShadow')}><Seg value={c.shadow} items={SHADOWS} onChange={(v) => set({ shadow: v })} label={t('peShadow')} /></Field>
-            <Field label={t('peRatio')}><Seg value={c.ratio} items={RATIOS} onChange={(v) => set({ ratio: v })} label={t('peRatio')} names={ratioName} /></Field>
-            <Field label={t('peFit')}><Seg value={c.fit} items={['cover', 'contain']} onChange={(v) => set({ fit: v })} label={t('peFit')} /></Field>
-            <Toggle label={t('peCaptions')} value={c.captions} onChange={(v) => set({ captions: v })} />
-            <Toggle label={t('peMeta')} value={c.meta} onChange={(v) => set({ meta: v })} />
-            {(c.captions || c.meta) && <Field label={t('peCapPos')}><Seg value={c.capPos} items={['below', 'overlay', 'hover']} onChange={(v) => set({ capPos: v })} label={t('peCapPos')} /></Field>}
-            <Range label={t('pePadding')} value={c.cpad} min={4} max={34} onChange={(v) => set({ cpad: v })} unit="px" />
-          </Sec>
-
-          <Sec open={open} setOpen={setOpen} id="layout" title={t('peLayout')}>
-            <p className="pe-hint">{t('peLayoutDefaultHint')}</p>
-            <div className="pe-layouts">
-              {LAYOUTS.map((v) => <button key={v} className={'pe-lay' + (c.layout === v ? ' on' : '')} aria-pressed={c.layout === v} onClick={() => set({ layout: v })}><LayIcon v={v} /><span>{t('pe_' + v)}</span></button>)}
-            </div>
-            <p className="pe-hint">{t('peLayHint_' + c.layout)}</p>
-            <Range label={t('peCols')} value={c.cols} min={1} max={6} onChange={(v) => set({ cols: v })} />
-            <Range label={t('peGap')} value={c.gap} min={0} max={89} onChange={(v) => set({ gap: v })} unit="px" />
-            <Range label={t('peMaxW')} value={c.maxw} min={720} max={2200} step={10} onChange={(v) => set({ maxw: v })} unit="px" />
-            <Range label={t('peSidePad')} value={c.pad} min={12} max={160} onChange={(v) => set({ pad: v })} unit="px" />
-            <Field label={t('peNavWidth')}><Seg value={c.nav.full === false ? 'page' : 'full'} items={['full', 'page']} onChange={(v) => setNav({ full: v === 'full' })} label={t('peNavWidth')} names={(v) => t('peNW_' + v)} /></Field>
-            <Toggle label={t('peGridShow')} value={grid.on} onChange={(v) => setGrid((g) => ({ ...g, on: v }))} />
-            {grid.on && <Range label={t('peGridCols')} value={grid.cols} min={2} max={24} onChange={(v) => setGrid((g) => ({ ...g, cols: v }))} />}
-          </Sec>
-
-          <Sec open={open} setOpen={setOpen} id="motion" title={t('peMotion')}>
-            <Field label={t('peEnter')}><Seg value={c.enter} items={ENTERS} onChange={(v) => set({ enter: v })} label={t('peEnter')} /></Field>
-            <Field label={t('peHover')}><Seg value={c.hover} items={HOVERS} onChange={(v) => set({ hover: v })} label={t('peHover')} /></Field>
-            <Field label={t('peClick')}><Seg value={c.click} items={CLICKS} onChange={(v) => set({ click: v })} label={t('peClick')} /></Field>
-            <Range label={t('peSpeed')} value={c.speed} min={0.5} max={2} step={0.1} onChange={(v) => set({ speed: v })} unit="×" />
-            <Range label={t('peParallax')} value={c.parallax} min={0} max={1} step={0.05} onChange={(v) => set({ parallax: v })} />
-            <Toggle label={t('peLightbox')} value={c.lightbox} onChange={(v) => set({ lightbox: v })} />
-          </Sec>
-
-          <Sec open={open} setOpen={setOpen} id="media" title={t('peMedia')}>
-            <Field label={t('peVideo')}><Seg value={c.video} items={['hover', 'auto', 'controls']} onChange={(v) => set({ video: v })} label={t('peVideo')} names={(v) => t('peV_' + v)} /></Field>
-            <Field label={t('peAudio')}><Seg value={c.audio} items={['hover', 'native']} onChange={(v) => set({ audio: v })} label={t('peAudio')} names={(v) => t('peA_' + v)} /></Field>
-          </Sec>
-          <p className="m mute pe-note">{t('peNote3')}</p>
+            </div>}
+        <span className="pe-fill" />
+        <button className="pe-ib" onClick={undo} aria-label={t('peUndo')} title={t('peUndo') + ' (Ctrl+Z)'}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h11a5 5 0 0 1 0 10h-3" /></svg></button>
+        <button className="pe-ib" onClick={redo} aria-label={t('peRedo')} title={t('peRedo') + ' (Ctrl+Shift+Z)'}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5" /><path d="M20 9H9a5 5 0 0 0 0 10h3" /></svg></button>
+        <button className="btn vi sm pe-exp-btn" onClick={() => setExp('pick')} disabled={!!busy && busy !== 'pal'} aria-label={t('peExport')}><Icon name="down" size={16} /><span>{busy === 'html' || busy === 'zip' ? t('saving') + '…' : t('peExport')}</span></button>
+      </header>
+      <div className="pe-body" ref={body} style={{ '--edw': edW + 'px' }}>
+        <nav className="pe-rail" aria-label={t('peTitle')}>
+          {TABS.map((id) => (
+            <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={TAB_ICON[id]} /></svg>
+              <span>{t('peTab' + id[0].toUpperCase() + id.slice(1))}</span>
+            </button>
+          ))}
+        </nav>
+        <aside className="pe-panel" key={tab}>
+          {tab === 'content' && content}
+          {tab === 'style' && style}
+          {tab === 'layout' && layout}
+          {tab === 'media' && mediaTab}
+          <p className="pe-note">{t('peNote3')}</p>
         </aside>
+        <div className="pe-div" role="separator" aria-orientation="vertical" aria-label={t('peDivider')} aria-valuenow={Math.round((edW / Math.max(1, bodyW)) * 100)} aria-valuemin={0} aria-valuemax={100} tabIndex={0}
+          onPointerDown={divDown} onKeyDown={divKey} onDoubleClick={divSwap}><i /></div>
         <div className="pe-stage" ref={box}>
-          <div className={'pe-device ' + device} style={{ width: W * k, height: H * k }}>
-            <iframe ref={frame} title={t('pePreview')} srcDoc={first.current} sandbox="allow-scripts allow-same-origin" style={{ width: W, height: H, transform: `scale(${k})` }}
-              onLoad={() => { sent.current.body = null; setLoads((n) => n + 1); }} />
+          <div className="pe-sbar">
+            <div className="seg2" role="group" aria-label={t('pePreview')}>
+              <button aria-pressed={device === 'desktop'} onClick={() => setDevice('desktop')} aria-label={t('peDesktop')}><Icon name="monitor" size={16} /></button>
+              <button aria-pressed={device === 'phone'} onClick={() => setDevice('phone')} aria-label={t('pePhone')}><Icon name="phone" size={16} /></button>
+            </div>
+            <span className="pe-zoom">{Math.round(k * 100)}%</span>
+          </div>
+          <div className="pe-view" ref={view}>
+            <div className={'pe-device ' + device} style={{ width: W * k, height: H * k }}>
+              <iframe ref={frame} title={t('pePreview')} srcDoc={first.current} sandbox="allow-scripts allow-same-origin" style={{ width: W, height: H, transform: `scale(${k})` }}
+                onLoad={() => { sent.current.body = null; setLoads((n) => n + 1); }} />
+            </div>
           </div>
         </div>
       </div>
+      {typing && <div className="pe-kbar"><button className="btn vi sm" onMouseDown={(e) => e.preventDefault()} onClick={() => document.activeElement && document.activeElement.blur()}>{t('peDoneTyping')}</button></div>}
+      {toast && <div className="pe-toast" role="status"><span>{toast}</span><button onClick={() => { undo(); setToast(null); }}>{t('peUndoIt')}</button></div>}
       {exp && <ExportDialog onClose={() => setExp(null)} onFolder={saveFolder} onFile={saveFile} busy={busy} done={exp === 'guide'} />}
     </div>
     </Portal>
