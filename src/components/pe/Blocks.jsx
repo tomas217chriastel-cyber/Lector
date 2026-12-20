@@ -27,8 +27,8 @@ const plain = (s) => String(s || '').replace(/\*\*|\*|==/g, '').replace(/\s+/g, 
 export function summary(b, media) {
   if (b.t === 'heading' || b.t === 'text') return plain(b.text) || '…';
   if (b.t === 'links') return (b.items || []).map((l) => plain(l.label)).filter(Boolean).join(' · ') || '…';
-  if (b.t === 'gallery') { const n = b.files == null ? media.length : b.files.filter((id) => media.some((f) => f.id === id)).length; return t('peNPieces').replace('{n}', n); }
-  if (b.t === 'free') return t('peNItems').replace('{n}', (b.items || []).length);
+  if (b.t === 'gallery') { const n = b.files == null ? media.length : b.files.filter((id) => media.some((f) => f.id === id)).length; return n === 1 ? t('peNPiece1') : t('peNPieces').replace('{n}', n); }
+  if (b.t === 'free') { const n = (b.items || []).length; return n === 1 ? t('peNItem1') : t('peNItems').replace('{n}', n); }
   if (b.t === 'spacer') return (b.h || 55) + ' px';
   return '';
 }
@@ -139,7 +139,7 @@ function FreeItems({ b, media, set }) {
                 <Seg value={x.role || 'body'} items={FREE_ROLES} onChange={(v) => upd(x.id, { role: v })} label={t('peTStyle')} names={(v) => t('peFR_' + v)} />
               </>
             ) : (
-              <div className="pe-frow"><span className="pe-th">{f && f.thumbUrl && <img src={f.thumbUrl} alt="" />}</span><span className="pe-fn">{f ? f.name : '—'}</span></div>
+              <div className="pe-frow"><span className="pe-th">{f && f.thumbUrl && <img src={f.thumbUrl} alt="" />}</span><span className="pe-fn">{x.name || (f ? f.name : x.k === 'shape' ? t('shp_' + (x.shape || 'square')) : '—')}</span></div>
             )}
             <Range label={t('peRotate')} value={x.rt || 0} min={-180} max={180} onChange={(v) => upd(x.id, { rt: v })} unit="°" />
             <Range label={t('peOpacity')} value={x.op != null ? x.op : 1} min={0.05} max={1} step={0.05} onChange={(v) => upd(x.id, { op: v })} />

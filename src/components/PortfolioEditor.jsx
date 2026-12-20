@@ -24,6 +24,8 @@ import QuickBar from './pe/QuickBar.jsx';
 import LinkPicker from './pe/LinkPicker.jsx';
 import Tour from './pe/Tour.jsx';
 import FindAnything from './pe/FindAnything.jsx';
+import { ShapeTool } from './pe/Shapes.jsx';
+import usePcTools from './pe/usePcTools.jsx';
 
 const MEDIA = ['image', 'video', 'audio'];
 const SIZE = { title: [32, 220], tagline: [12, 56], body: [12, 26], caption: [11, 30], button: [11, 26] };
@@ -230,13 +232,13 @@ export default function PortfolioEditor({ files, onClose }) {
       const bd = siteBody(c, items, bgSrc);
       const lb = { up: t('peUp'), down: t('peDown'), dup: t('peDuplicate'), rm: t('delete') };
       for (const k of ['heading', 'text', 'links', 'gallery', 'free', 'spacer', 'divider']) lb[k] = t('peB_' + k);
-      const msg = { lectorSite: 1, cfg: runtimeCfg(c), css: siteCss(c, custom), fonts: fontsHrefs(c), ui: { edit: !prev, grid: grid.on, cols: grid.cols, page: page.id, sel, item, typeAt, lb } };
+      const msg = { lectorSite: 1, cfg: runtimeCfg(c), css: siteCss(c, custom), fonts: fontsHrefs(c), ui: { edit: !prev, grid: grid.on, cols: grid.cols, page: page.id, sel, item, typeAt, lb, menu: !narrow } };
       if (bd !== sent.current.body) { msg.body = bd; sent.current.body = bd; }
       if (c.enter !== sent.current.enter) { msg.replay = true; sent.current.enter = c.enter; }
       w.postMessage(msg, '*');
     });
     return () => cancelAnimationFrame(id);
-  }, [c, items, bgSrc, custom, grid, loads, page.id, sel, item, typeAt, prev]);
+  }, [c, items, bgSrc, custom, grid, loads, page.id, sel, item, typeAt, prev, narrow]);
 
   // ---- editing actions: from the panels, the keyboard and the preview ----
   const addSection = (kind) => {
@@ -259,6 +261,8 @@ export default function PortfolioEditor({ files, onClose }) {
     if (a === 'dup') { const nb = dupBlock(b); setBlocks(page.id, (bs) => { const n = [...bs]; n.splice(n.findIndex((x) => x.id === bid) + 1, 0, nb); return n; }); pick(nb.id, null); }
     if (a === 'up' || a === 'down') setBlocks(page.id, (bs) => { const n = [...bs]; const i = n.findIndex((x) => x.id === bid), j = i + (a === 'up' ? -1 : 1); if (i < 0 || j < 0 || j >= n.length) return bs; [n[i], n[j]] = [n[j], n[i]]; return n; });
   };
+  // PC tools (right-click menu, rename, copy and paste, shapes): pe/usePcTools.js
+  const { menuEl, closeMenu, openMenu, keyMenu, ren, startRename, onRename, copy, paste, addShape } = usePcTools({ c, page, sel, item, selB, narrow, prev, pieces, frame, act, pick, goPage, editBlock, setBlocks, setPages, setToast, setIns, setPrev, setTypeAt, undo, redo });
   const moveItem = (patch) => editBlock(sel, (bb) => ({ items: (bb.items || []).map((x) => (x.id === item ? { ...x, ...patch(x) } : x)) }));
   // one place for every shortcut; true when the key was used
   const onKey = ({ key, ctrl, shift, alt }) => {
@@ -270,11 +274,15 @@ export default function PortfolioEditor({ files, onClose }) {
       if (k === 'z') { if (shift) redo(); else undo(); return true; }
       if (k === 'y') { redo(); return true; }
       if (k === 'd' && sel) { act('dup'); return true; }
+      if ((k === 'c' || k === 'x') && sel && !prev) return copy(sel, item, k === 'x');
+      if (k === 'v' && !prev) return paste();
       return false;
     }
     if (k === 'escape' && link) { endLink(true); return true; }
     if (k === 'escape') { if (ins) setIns(false); else if (prev) setPrev(false); else if (item) setItem(null); else if (sel) setSel(null); else onClose(); return true; }
     if (k === 'p') { setPrev((v) => !v); return true; }
+    if (!narrow && !prev && (k === 'contextmenu' || (shift && k === 'f10'))) { keyMenu(); return true; }
+    if (k === 'f2' && sel && !prev) { startRename(sel, item); return true; }
     if (KIND_KEY[k] && !prev) { addSection(KIND_KEY[k]); return true; }
     if (!sel || prev) return false;
     if (k === 'delete' || k === 'backspace') { act('rm'); return true; }
@@ -309,6 +317,8 @@ export default function PortfolioEditor({ files, onClose }) {
   };
   const keyRef = useRef(onKey);
   useEffect(() => { keyRef.current = onKey; });
+  const menuRef = useRef(openMenu);
+  useEffect(() => { menuRef.current = openMenu; });
 
   // actions from inside the preview
   const ids = useRef(allIds);
@@ -320,7 +330,14 @@ export default function PortfolioEditor({ files, onClose }) {
       const a = m.lectorSiteEd;
       if (a === 'page') { setPageId(m.id); return; }
       if (a === 'key') { keyRef.current(m); return; }
+      if (a === 'menu') {
+        if (m.bid) pick(m.bid, m.iid); else { setSel(null); setItem(null); }
+        const r = frame.current.getBoundingClientRect(), s = r.width / (frame.current.offsetWidth || 1);
+        menuRef.current(m.bid ? { bid: m.bid, iid: m.iid } : {}, r.left + m.x * s, r.top + m.y * s);
+        return;
+      }
       if (a === 'pick') {
+        closeMenu();
         const l = linkRef.current;
         if (l && l.step === 'el' && m.bid) { pickTarget.current(m.bid, m.iid); return; }
         pick(m.bid, m.iid); return;
@@ -360,14 +377,14 @@ export default function PortfolioEditor({ files, onClose }) {
       if (a === 'move') {
         setC((x) => {
           const b = x.pages.flatMap((pg) => pg.blocks).find((y) => y.id === m.bid);
-          if (b && b.t === 'free') return { ...x, pages: x.pages.map((pg) => ({ ...pg, blocks: pg.blocks.map((y) => (y.id === m.bid ? { ...y, items: y.items.map((it) => (it.id === m.id ? { ...it, x: m.x, y: m.y, w: m.w } : it)) } : y)) })) };
+          if (b && b.t === 'free') return { ...x, pages: x.pages.map((pg) => ({ ...pg, blocks: pg.blocks.map((y) => (y.id === m.bid ? { ...y, items: y.items.map((it) => (it.id === m.id ? { ...it, x: m.x, y: m.y, w: m.w, ...(m.h != null ? { h: m.h } : {}) } : it)) } : y)) })) };
           return { ...x, cards: { ...(x.cards || {}), [m.id]: { ...((x.cards || {})[m.id] || {}), x: m.x, y: m.y, w: m.w } } };
         });
       }
     };
     window.addEventListener('message', on);
     return () => window.removeEventListener('message', on);
-  }, [setPages, editBlock, pick]);
+  }, [setPages, editBlock, pick, closeMenu]);
 
   // sizes: the preview box, the whole body, and narrow (phone) mode
   useEffect(() => {
@@ -405,7 +422,7 @@ export default function PortfolioEditor({ files, onClose }) {
       if (e.target.closest('input,textarea,select,[contenteditable="true"]')) return;
       const ctl = e.target.closest('button,summary,a,[role="slider"],[role="separator"]');
       const mod = e.ctrlKey || e.metaKey;
-      if (ctl && !mod && !['Delete', 'Escape'].includes(e.key)) return;
+      if (ctl && !mod && !['Delete', 'Escape', 'F2', 'F10', 'ContextMenu'].includes(e.key)) return;
       if (keyRef.current({ key: e.key, ctrl: mod, shift: e.shiftKey, alt: e.altKey })) e.preventDefault();
     };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
@@ -470,7 +487,7 @@ export default function PortfolioEditor({ files, onClose }) {
   const pageOps = {
     add: addPage,
     rename: (v) => setPages((ps) => ps.map((x) => (x.id === page.id ? { ...x, name: v } : x))),
-    dup: () => { const pg = { ...structuredClone(page), id: uid(), name: page.name + ' 2' }; pg.blocks.forEach((b) => { b.id = uid(); }); setPages((ps) => { const i = ps.findIndex((x) => x.id === page.id); const n = [...ps]; n.splice(i + 1, 0, pg); return n; }); goPage(pg.id); },
+    dup: () => { const pg = { ...structuredClone(page), id: uid(), name: page.name + ' 2' }; pg.blocks = pg.blocks.map(dupBlock); setPages((ps) => { const i = ps.findIndex((x) => x.id === page.id); const n = [...ps]; n.splice(i + 1, 0, pg); return n; }); goPage(pg.id); },
     del: () => { if (c.pages.length < 2) return; const i = c.pages.findIndex((x) => x.id === page.id); setPages((ps) => ps.filter((x) => x.id !== page.id)); goPage(c.pages[i ? i - 1 : 1].id); },
     move: (dir) => setPages((ps) => { const n = [...ps]; const i = n.findIndex((x) => x.id === page.id), j = i + dir; if (j < 0 || j >= n.length) return ps; [n[i], n[j]] = [n[j], n[i]]; return n; })
   };
@@ -536,7 +553,8 @@ export default function PortfolioEditor({ files, onClose }) {
   const editTab = selB
     ? <Inspector key={selB.id + (item || '')} c={c} b={selB} itemId={item} editBlock={editBlock} setType={setRoleType} act={(a) => act(a)} custom={custom} palette={palette} media={pieces} cards={c.cards} setCard={setCard} layout={c.layout} onLink={(i) => startLink(i)} />
     : pageTab;
-  const layers = <Layers c={c} page={page} picking={!!(link && link.step === 'page')} setPageId={link && link.step === 'page' ? linkPage : goPage} pageOps={pageOps} onBlocks={(fn) => setBlocks(page.id, fn)} sel={sel} item={item} pick={pick} media={pieces} />;
+  const layers = <Layers c={c} page={page} picking={!!(link && link.step === 'page')} setPageId={link && link.step === 'page' ? linkPage : goPage} pageOps={pageOps} onBlocks={(fn) => setBlocks(page.id, fn)} sel={sel} item={item} pick={pick} media={pieces}
+    onMenu={narrow ? null : (e, at) => { if (at.bid) pick(at.bid, at.iid); openMenu(at, e.clientX, e.clientY); }} ren={ren} onRename={onRename} />;
 
   const style = (
     <>
@@ -769,7 +787,7 @@ export default function PortfolioEditor({ files, onClose }) {
         </div>
         <span className="pe-zoom">{Math.round(k * 100)}%</span>
       </div>
-      <div className="pe-view" ref={view}>
+      <div className="pe-view" ref={view} onContextMenu={(e) => { if (narrow || e.target !== e.currentTarget) return; e.preventDefault(); setSel(null); setItem(null); openMenu({}, e.clientX, e.clientY); }}>
         <div className={'pe-device ' + device} style={{ width: W * k, height: H * k }}>
           <iframe ref={frame} title={t('pePreview')} srcDoc={first.current} sandbox="allow-scripts allow-same-origin" style={{ width: W, height: H, transform: `scale(${k})` }}
             onLoad={() => { sent.current.body = null; setLoads((n) => n + 1); }} />
@@ -788,10 +806,11 @@ export default function PortfolioEditor({ files, onClose }) {
               <option value="+">+ {t('peAddPage')}</option>
             </select>
           : <div className={'pe-ptabs' + (link && link.step === 'page' ? ' picking' : '')} role="tablist" aria-label={t('pePages')} data-tour="pages">
-              {c.pages.map((pg, i) => <button key={pg.id} role="tab" aria-selected={pg.id === page.id} className={!pg.name ? 'unnamed' : ''} onClick={() => (link && link.step === 'page' ? linkPage(pg.id) : goPage(pg.id))}>{pageLabel(pg, i)}</button>)}
+              {c.pages.map((pg, i) => <button key={pg.id} role="tab" aria-selected={pg.id === page.id} className={!pg.name ? 'unnamed' : ''} onClick={() => (link && link.step === 'page' ? linkPage(pg.id) : goPage(pg.id))} onContextMenu={(e) => { e.preventDefault(); openMenu({ page: pg.id }, e.clientX, e.clientY); }}>{pageLabel(pg, i)}</button>)}
               <button className="add" onClick={addPage} aria-label={t('peAddPage')} title={t('peAddPage')}>+</button>
             </div>}
         {!prev && <button className="pe-ib pe-insb" aria-expanded={ins} aria-haspopup="dialog" onClick={() => setIns((v) => !v)} title={t('peInsert') + ' (T, I, R, B)'}><Icon name="plus" size={18} /><span>{t('peInsert')}</span></button>}
+        {!prev && !narrow && <ShapeTool onAdd={(s) => addShape(s)} />}
         <span className="pe-fill" />
         {narrow
           ? <button className="pe-ib" onClick={() => setFind(true)} aria-label={t('fdFind')} title={t('fdFind') + ' (Ctrl K)'} data-tour="find"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg></button>
@@ -840,6 +859,7 @@ export default function PortfolioEditor({ files, onClose }) {
         return pg ? <LinkPicker key={pg.id} page={pg} label={pageLabel(pg, pi)} buttons={(btn && btn.items) || []} which={link.which} setWhich={(w) => setLink((l) => ({ ...l, which: w }))} onPick={finishLink} onCancel={() => endLink(true)} /> : null;
       })()}
       {tour && <Tour onEnd={() => { setTour(false); store.set('pe-tour-done', true); }} />}
+      {menuEl}
       {find && <FindAnything commands={commands} places={places} onClose={() => setFind(false)} />}
       {typing && <div className="pe-kbar"><button className="btn vi sm" onMouseDown={(e) => e.preventDefault()} onClick={() => document.activeElement && document.activeElement.blur()}>{t('peDoneTyping')}</button></div>}
       {toast && <div className="pe-toast" role="status"><span>{toast.msg || toast}</span>{toast.undo !== false && <button onClick={() => { undo(); setToast(null); }}>{t('peUndoIt')}</button>}</div>}

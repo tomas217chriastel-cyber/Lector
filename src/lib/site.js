@@ -63,6 +63,15 @@ export const NAVS = ['bar', 'pill', 'center'];
 export const TEXT_STYLES = ['lead', 'body', 'small'];
 export const FREE_ROLES = ['h1', 'h2', 'lead', 'body'];
 export const BENTO = ['22', '11', '11', '21', '12', '11'];
+// free shapes: drawn in code, so they stay sharp at any size and take any colour
+export const SHAPES = ['square', 'rect', 'circle', 'triangle'];
+export const SHAPE_SHADOWS = { soft: 'drop-shadow(0 10px 14px rgba(0,0,0,.28))', float: 'drop-shadow(0 26px 30px rgba(0,0,0,.42))', hard: 'drop-shadow(6px 6px 0 currentColor)', glow: 'drop-shadow(0 0 18px var(--ac))' };
+export const shapeLocked = (sh) => sh === 'square' || sh === 'circle';
+export function newShape(shape, at = {}) {
+  const w = shape === 'rect' ? 0.3 : 0.16;
+  const h = shape === 'rect' ? 0.18 : shape === 'triangle' ? 0.14 : w;
+  return { id: uid(), k: 'shape', shape, x: 0.42, y: 0.04, w, h, ...at };
+}
 
 export const uid = () => Math.random().toString(36).slice(2, 9);
 export const slugify = (s) => plain(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -312,6 +321,25 @@ function ownBox(s) {
   if (s.mw) o += `max-width:${s.mw}px;`;
   return o;
 }
+// a shape's own fill, border, corners and shadow
+function shapeCss(x) {
+  const s = x.s || {}, sel = `.fsh[data-id="${cssId(x.id)}"]`, out = [];
+  const fx = s.shadow && SHAPE_SHADOWS[s.shadow] ? `filter:${SHAPE_SHADOWS[s.shadow]};` : '';
+  if (x.shape === 'triangle') {
+    let o = '';
+    if (s.fill) o += `fill:${s.fill};`;
+    if (s.bw) o += `stroke:${s.bc || 'currentColor'};stroke-width:${s.bw}px;`;
+    if (o) out.push(`${sel} polygon{${o}}`);
+    if (fx) out.push(`${sel}>svg{${fx}}`);
+  } else {
+    let o = fx;
+    if (s.fill) o += `background:${s.fill};`;
+    if (s.bw) o += `border:${s.bw}px solid ${s.bc || 'currentColor'};`;
+    if (s.radius && x.shape !== 'circle') o += `border-radius:${s.radius}px;`;
+    if (o) out.push(`${sel}>.sh{${o}}`);
+  }
+  return out.join('');
+}
 // CSS for every element that has its own settings (b.s on blocks, x.s on free text)
 export function ownCss(c, custom = []) {
   const out = [];
@@ -323,7 +351,10 @@ export function ownCss(c, custom = []) {
       const bx = ownBox(b.s);
       if (bx) out.push(`.b${sel}{${bx}}`);
     }
-    if (b.t === 'free') for (const x of b.items || []) if (x.s) { const tx = ownText(x.s, custom); if (tx) out.push(`.ft[data-id="${cssId(x.id)}"]>div{${tx}}`); }
+    if (b.t === 'free') for (const x of b.items || []) if (x.s) {
+      if (x.k === 'shape') { const sh = shapeCss(x); if (sh) out.push(sh); continue; }
+      const tx = ownText(x.s, custom); if (tx) out.push(`.ft[data-id="${cssId(x.id)}"]>div{${tx}}`);
+    }
   }
   return out.join('\n');
 }
@@ -369,7 +400,7 @@ export function siteCss(c, custom = []) {
   const ratioSel = used.filter((L) => !FILL.includes(L) && L !== 'slideshow').map((L) => '.L-' + L);
   const ratio = c.ratio !== 'auto' && ratioSel.length ? `${ratioSel.map(M).join(',')}{aspect-ratio:${c.ratio};object-fit:${c.fit}}` : '';
   const enter = { fade: 'opacity:0', rise: 'opacity:0;transform:translateY(34px)', zoom: 'opacity:0;transform:scale(.92)', blur: 'opacity:0;filter:blur(13px)', none: '' }[c.enter] || '';
-  const F = 'figure:not(.ft)';
+  const F = 'figure:not(.ft):not(.fsh)';
   const hover = {
     lift: `${F}:hover{transform:translateY(-6px)}`,
     zoom: `${F}:hover{--hz:1.06}`,
@@ -427,7 +458,7 @@ h1 strong,h2 strong,h3 strong{font-weight:${Math.min(1000, T.title.weight + 200)
 .lf>figure,.fs>figure{position:absolute;left:calc(${PAD} + var(--x)*100cqw);top:calc(var(--y)*100cqw);width:calc(var(--w)*100cqw)}
 figure{position:relative;margin:0}
 ${F}{border-radius:var(--r);overflow:hidden;background:var(--card);${border}${shadow ? `box-shadow:${shadow};` : ''}transition:transform ${ms(420)} cubic-bezier(.22,1,.36,1),box-shadow ${ms(420)},opacity ${ms(700)},filter ${ms(700)};cursor:${c.lightbox ? 'zoom-in' : 'default'}}
-.ft{text-align:left}.ft>div{white-space:pre-line}.ft .h1{${typeCss('title', T.title, custom, 0.75)}}.ft .h2{${typeCss('title', T.title, custom, 0.45)}}.ft .lead{display:block}
+.fsh .sh,.fsh>svg{display:block;width:100%;height:100%;box-sizing:border-box;background:var(--ac)}.fsh>svg{background:none;overflow:visible}.fsh polygon{fill:var(--ac);vector-effect:non-scaling-stroke;stroke-linejoin:round}.fsh[data-sh=circle] .sh{border-radius:50%}.ft{text-align:left}.ft>div{white-space:pre-line}.ft .h1{${typeCss('title', T.title, custom, 0.75)}}.ft .h2{${typeCss('title', T.title, custom, 0.45)}}.ft .lead{display:block}
 figure .m{display:block;position:relative;overflow:hidden}figure .m>img,figure .m>video{display:block;width:100%;height:auto;object-position:var(--fx,50%) var(--fy,50%);transform-origin:var(--fx,50%) var(--fy,50%);transform:translateY(var(--py,0px)) scale(calc(${(1 + 0.16 * k).toFixed(3)} * var(--hz,1) * var(--zm,1)));transition:transform ${ms(610)} cubic-bezier(.22,1,.36,1)}
 figcaption{padding:${c.cpad}px ${c.cpad + 2}px;display:${c.captions || c.meta ? 'flex' : 'none'};flex-direction:column;gap:2px;text-align:left}
 figcaption b{display:${c.captions ? 'block' : 'none'};${typeCss('caption', T.caption, custom)}}figcaption span{color:var(--mu);font-size:13px;display:${c.meta ? 'block' : 'none'}}
@@ -466,7 +497,7 @@ ${hover}
 footer{padding:34px ${PAD} 55px;color:var(--mu);font-size:13px;text-align:${c.align};max-width:${c.maxw}px;margin:0 auto;width:100%}
 .empty{padding:34px 0;color:var(--mu)}.ed-only{display:none!important}.ed .ed-only{display:block!important}
 @media (min-width:641px){.hide-dt{display:none!important}}
-@media (max-width:640px){.hide-ph{display:none!important}${used.map(phoneLay).join('')}.vol input{width:52px}.pl{width:42px;height:42px}.emb iframe{height:152px}.lf,.fs{height:auto!important;display:flex;flex-direction:column;gap:${g}px}.lf>figure,.fs>figure{position:relative;left:auto;top:auto;width:100%}.nav{gap:13px}.nav .lo{font-size:17px}}
+@media (max-width:640px){.hide-ph{display:none!important}${used.map(phoneLay).join('')}.vol input{width:52px}.pl{width:42px;height:42px}.emb iframe{height:152px}.lf,.fs{height:auto!important;display:flex;flex-direction:column;gap:${g}px}.lf>figure,.fs>figure{position:relative;left:auto;top:auto;width:100%}.fs>.fsh{width:calc(var(--w)*100%)}.nav{gap:13px}.nav .lo{font-size:17px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.js figure:not(.in){opacity:1;transform:none;filter:none}}
 ${ownCss(c, custom)}`;
 }
@@ -537,6 +568,12 @@ export function siteBody(c, items, bgSrc = '') {
       const figs = (b.items || []).map((x, i) => {
         const pos = { x: x.x != null ? x.x : 0, y: x.y != null ? x.y : 0, w: x.w || 0.4, rt: x.rt || 0, op: x.op != null ? x.op : 1, z: x.z || 0 };
         const ex = (pos.rt ? `;--rt:${pos.rt}deg` : '') + (pos.op !== 1 ? `;--op:${pos.op}` : '') + (pos.z ? `;z-index:${pos.z}` : '');
+        if (x.k === 'shape') {
+          const sh = SHAPES.includes(x.shape) ? x.shape : 'square';
+          const h = shapeLocked(sh) ? pos.w : x.h || pos.w;
+          const inner = sh === 'triangle' ? '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="50,0 100,100 0,100"/></svg>' : '<i class="sh"></i>';
+          return `<figure class="fsh" data-id="${esc(x.id)}" data-k="shape" data-sh="${sh}" aria-hidden="true" style="--x:${pos.x};--y:${pos.y};--w:${pos.w};aspect-ratio:${+pos.w.toFixed(4)}/${+h.toFixed(4)}${ex}">${inner}</figure>`;
+        }
         if (x.k === 'text') return `<figure class="ft"${x.anchor ? ` id="${esc(slugify(x.anchor))}"` : ''} data-id="${esc(x.id)}" data-k="text" style="--x:${pos.x};--y:${pos.y};--w:${pos.w}${ex}"><div class="${x.role === 'h1' || x.role === 'h2' ? x.role : x.role === 'lead' ? 'lead' : 'txt'}" data-t="${esc(b.id + ':' + x.id)}">${fmt(x.text)}</div></figure>`;
         const it = byId.get(x.fid);
         return it ? card(it, i, 'free', x.id, pos) : '';
@@ -640,7 +677,7 @@ function runtime() {
     ticking = false;
     var k = cfg.parallax || 0, vh = innerHeight;
     figs().forEach(function (f) {
-      if (!k || f.dataset.k === 'audio' || f.dataset.k === 'text') { f.style.removeProperty('--py'); return; }
+      if (!k || f.dataset.k === 'audio' || f.dataset.k === 'text' || f.dataset.k === 'shape') { f.style.removeProperty('--py'); return; }
       var r = f.getBoundingClientRect(); if (r.bottom < -100 || r.top > vh + 100) return;
       f.style.setProperty('--py', (-((r.top + r.height / 2 - vh / 2) / vh) * 60 * k).toFixed(1) + 'px');
     });
@@ -666,6 +703,7 @@ function runtime() {
       var x0 = parseFloat(f.style.getPropertyValue('--x')) || 0, y0 = parseFloat(f.style.getPropertyValue('--y')) || 0, w0 = parseFloat(f.style.getPropertyValue('--w')) || 0.3;
       var snap = function (v) { var u = ui.grid ? 1 / (ui.cols || 12) : 0.005; return Math.round(v / u) * u; };
       var moved = false, nx = x0, ny = y0, nw = w0, guide = null, pl = parseFloat(cs.paddingLeft);
+      var shp = f.dataset.k === 'shape' ? (f.dataset.sh === 'square' || f.dataset.sh === 'circle' ? 'lock' : 'free') : '', h0 = f.offsetHeight / W, nh = h0;
       var tg = [0, 0.5, 1];
       all(':scope>figure', m).forEach(function (o) { if (o === f) return; var ox = parseFloat(o.style.getPropertyValue('--x')) || 0, ow = parseFloat(o.style.getPropertyValue('--w')) || 0.3; tg.push(ox, ox + ow, ox + ow / 2); });
       var line = function (x) {
@@ -677,7 +715,11 @@ function runtime() {
       var mv = function (ev) {
         var dx = (ev.clientX - sx) / W, dy = (ev.clientY - sy) / W;
         if (Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy) > 3) moved = true;
-        if (resize) { nw = Math.max(0.08, Math.min(1 - x0, snap(w0 + dx))); f.style.setProperty('--w', nw.toFixed(4)); }
+        if (resize) {
+          nw = Math.max(shp ? 0.02 : 0.08, Math.min(1 - x0, snap(w0 + dx))); f.style.setProperty('--w', nw.toFixed(4));
+          // shapes: free height for rectangles and triangles (Shift keeps the proportions)
+          if (shp) { nh = shp === 'free' && !ev.shiftKey ? Math.max(0.02, h0 + dy) : nw * (h0 / w0); f.style.aspectRatio = nw.toFixed(4) + '/' + nh.toFixed(4); }
+        }
         else {
           nx = Math.max(0, Math.min(1 - w0, snap(x0 + dx))); ny = Math.max(0, y0 + dy);
           var hit = null;
@@ -689,7 +731,7 @@ function runtime() {
       };
       var up = function () {
         f.removeEventListener('pointermove', mv); f.removeEventListener('pointerup', up); f.removeEventListener('pointercancel', up); delete f.dataset.drag; line(null);
-        if (moved) { f.dataset.moved = 1; post({ lectorSiteEd: 'move', id: f.dataset.id, bid: m.dataset.b, x: +nx.toFixed(4), y: +ny.toFixed(4), w: +nw.toFixed(4) }); }
+        if (moved) { f.dataset.moved = 1; var mm = { lectorSiteEd: 'move', id: f.dataset.id, bid: m.dataset.b, x: +nx.toFixed(4), y: +ny.toFixed(4), w: +nw.toFixed(4) }; if (shp && resize) mm.h = +nh.toFixed(4); post(mm); }
       };
       f.addEventListener('pointermove', mv); f.addEventListener('pointerup', up); f.addEventListener('pointercancel', up);
     });
@@ -803,6 +845,15 @@ function runtime() {
     if (b.classList.contains('lk') || (tgt.closest('.lf>figure,.fs>figure') && !matchMedia('(max-width:640px)').matches)) return;
     blockDrag(b, e);
   });
+  // right click (PC): select what is under the pointer and ask the editor for its menu;
+  // while typing, the browser's own menu stays (spelling, copy, paste)
+  d.addEventListener('contextmenu', function (e) {
+    if (!ui.edit || !ui.menu || (editing && editing.contains(e.target))) return;
+    e.preventDefault();
+    var tgt = e.target, b = tgt.closest && tgt.closest('.b'), f = b && tgt.closest('.fs>figure');
+    if (editing) editing.blur();
+    post({ lectorSiteEd: 'menu', bid: b ? b.dataset.b : null, iid: f ? f.dataset.id : null, x: e.clientX, y: e.clientY });
+  });
   d.addEventListener('dblclick', function (e) { if (ui.edit) { var el = e.target.closest('[data-t]'); if (el) { e.preventDefault(); startEdit(el, e.clientX, e.clientY); } } });
   d.addEventListener('pointerup', function (e) {
     if (!ui.edit || e.pointerType === 'mouse') return;
@@ -875,7 +926,7 @@ function runtime() {
   }
   function wire() {
     figs().forEach(function (f) {
-      if (f.dataset.k === 'text') return;
+      if (f.dataset.k === 'text' || f.dataset.k === 'shape') return;
       var v = f.querySelector('.m video');
       if (v && cfg.video === 'hover') {
         f.addEventListener('mouseenter', function () { if (cfg.video === 'hover') v.play().catch(function () {}); });
@@ -909,7 +960,7 @@ function runtime() {
     var k = (e.key || '').toLowerCase();
     if (!ui.edit || e.target.isContentEditable) return;
     var mod = e.ctrlKey || e.metaKey;
-    if ((mod && /^[zyd]$/.test(k)) || /^(delete|backspace|escape|enter|arrowup|arrowdown|arrowleft|arrowright|\[|\]|\{|\})$/.test(k) || (!mod && !e.altKey && /^[tirbp]$/.test(k))) {
+    if ((mod && /^[zydcvx]$/.test(k)) || /^(f2|delete|backspace|escape|enter|arrowup|arrowdown|arrowleft|arrowright|\[|\]|\{|\})$/.test(k) || (!mod && !e.altKey && /^[tirbp]$/.test(k))) {
       e.preventDefault(); post({ lectorSiteEd: 'key', key: e.key, ctrl: mod, shift: e.shiftKey, alt: e.altKey });
     }
   });
