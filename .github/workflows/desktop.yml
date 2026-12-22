@@ -2,10 +2,8 @@ name: Desktop app
 
 # Builds installers (Windows for now) and publishes them as a GitHub Release.
 # Installed apps find the release and update themselves (electron-updater).
+# Only by hand: GitHub > Actions > Desktop app > Run workflow. Lector is normally opened inside Multiflow.
 on:
-  push:
-    branches: [main]
-    paths: ['desktop/**', 'src/**', 'public/**', 'index.html', '.github/workflows/desktop.yml']
   workflow_dispatch:
 
 permissions:
