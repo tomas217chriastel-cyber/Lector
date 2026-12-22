@@ -15,7 +15,8 @@ const plain = (s) => String(s || '').replace(/\*\*|\*|==/g, '').replace(/\s+/g, 
 export const blockName = (b, media) => (b.name && b.name.trim()) || summary(b, media) || t('peB_' + b.t);
 export const itemName = (x, media) => {
   if (x.name && x.name.trim()) return x.name.trim();
-  if (x.k === 'text') return plain(x.text) || t('peB_text');
+  if (x.k === 'text' || x.k === 'btn') return plain(x.text) || t(x.k === 'btn' ? 'v4K_btn' : 'peB_text');
+  if (x.k !== 'file') return t('v4K_' + x.k);
   if (x.k === 'shape') return shapeName(x.shape);
   const f = media.find((m) => m.id === x.fid); return f ? f.name : t('pePiece');
 };
@@ -92,7 +93,7 @@ export default function Layers({ c, page, setPageId, pageOps, onBlocks, sel, ite
                   <ul className="pe-lys sub">
                     {b.items.map((x, i) => [x, i]).sort(([p, i], [q, j]) => (q.z || 0) - (p.z || 0) || j - i).map(([x]) => {
                       const son = sel === b.id && item === x.id;
-                      const ico = <span className="pe-lyi">{x.k === 'shape' ? <ShapeIcon s={x.shape} /> : <BIcon t={x.k === 'text' ? 'text' : 'gallery'} />}</span>;
+                      const ico = <span className="pe-lyi">{x.k === 'shape' ? <ShapeIcon s={x.shape} /> : <BIcon t={x.k === 'text' ? 'text' : x.k === 'btn' ? 'links' : 'gallery'} />}</span>;
                       return <li key={x.id}><div className={'pe-ly' + (son ? ' on' : '')} onContextMenu={(e) => menu(e, { bid: b.id, iid: x.id })}>
                         {isRen(b.id, x.id) ? <span className="pe-lyn">{ico}<Rename value={itemName(x, media)} onDone={(v) => onRename(b.id, x.id, v)} /></span>
                           : <button className="pe-lyn" aria-pressed={son} onClick={() => pick(b.id, x.id)} onDoubleClick={() => onRename(b.id, x.id, undefined)}>
