@@ -139,7 +139,7 @@ export function TextField({ label, value, onChange, area, rows = 3, placeholder 
         <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => wrap('*')} title={t('peItalic')}><i>I</i></button>
         <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => wrap('==')} title={t('peMark')}><u>A</u></button>
       </span></span>
-      <Tag ref={ref} className="input" rows={area ? rows : undefined} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <Tag ref={ref} className="input" aria-label={label || placeholder} rows={area ? rows : undefined} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
 }

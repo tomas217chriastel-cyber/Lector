@@ -5,7 +5,8 @@ import {
   PRESETS, LAYOUTS, ENTERS, HOVERS, CLICKS, BGS, BSTYLES, SHADOWS, RATIOS, CASES, SPANS, ROLES, NAVS, BENTO,
   PAIRS, TSIZES, SPACINGS, WIDTHS, templateBlocks, sectionBlocks, setTextSize,
   normalize, presetCfg, applyPreset, fontInfo, bgOf, siteHtml, siteCss, siteBody, fontsHrefs, runtimeCfg, usedCustom, usedIds,
-  previewItems, exportItems, exportSrc, folderFiles, download, newPage, uid, pageLabel, targetsOf, slugify
+  previewItems, exportItems, exportSrc, folderFiles, download, newPage, uid, pageLabel, targetsOf, slugify,
+  newItem, newShape, newBlock, toFreePage, isFreePage, itemHeight, shapeLocked
 } from '../lib/site.js';
 import { paletteFrom, bucketsOfImages } from '../lib/palette.js';
 import { makeZip } from '../lib/zip.js';
@@ -24,8 +25,10 @@ import QuickBar from './pe/QuickBar.jsx';
 import LinkPicker from './pe/LinkPicker.jsx';
 import Tour from './pe/Tour.jsx';
 import FindAnything from './pe/FindAnything.jsx';
-import { ShapeTool } from './pe/Shapes.jsx';
 import usePcTools from './pe/usePcTools.jsx';
+import ItemPanel from './pe/ItemPanel.jsx';
+import ToolStrip, { TOOL_KEYS } from './pe/ToolStrip.jsx';
+import './pe/v4.css';
 
 const MEDIA = ['image', 'video', 'audio'];
 const SIZE = { title: [32, 220], tagline: [12, 56], body: [12, 26], caption: [11, 30], button: [11, 26] };
@@ -123,7 +126,12 @@ function useObjectUrls(media) {
 // split with the tabs at the bottom. Click to select, drag to move, double-click to type.
 export default function PortfolioEditor({ files, onClose }) {
   const { p, change } = useProgress();
-  const [c, setC] = useState(() => normalize(p.site));
+  const [c, setC] = useState(() => {
+    const n = normalize(p.site);
+    // a brand-new site starts as a free page; saved ones keep their sections until "Make this page free"
+    if (files && !(p.site && p.site.pages)) n.pages = n.pages.map((pg) => toFreePage(pg, files.filter((f) => MEDIA.includes(f.kind)).sort((a, b) => b.created - a.created).map((f) => f.id), n));
+    return n;
+  });
   const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW).matches);
   const [device, setDevice] = useState(() => (window.matchMedia(NARROW).matches ? 'phone' : 'desktop'));
   const [tab, setTab] = useState(() => { const v = store.get('pe-tab2', 'edit'); return PHONE_TABS.includes(v) ? v : 'edit'; });
@@ -146,6 +154,14 @@ export default function PortfolioEditor({ files, onClose }) {
   const [link, setLink] = useState(null); // linking a button: { bid, which, step: 'page' | 'el', pageId, ctrl }
   const [tour, setTour] = useState(() => !store.get('pe-tour-done', false));
   const [find, setFind] = useState(false);
+  // v4: the drawing tool, snapping, guides and zoom (null = fit the page to the column)
+  const [tool, setTool] = useState('select');
+  const [snap, setSnapRaw] = useState(() => store.get('pe-snap', true));
+  const [guides, setGuidesRaw] = useState(() => store.get('pe-guides', true));
+  const setSnap = (v) => { setSnapRaw(v); store.set('pe-snap', v); };
+  const setGuides = (v) => { setGuidesRaw(v); store.set('pe-guides', v); };
+  const [zoom, setZoom] = useState(null);
+  const fresh = useRef(0); // the typeAt of a just-drawn box: its words get selected, so typing replaces them
   const linkRef = useRef(null);
   useEffect(() => { linkRef.current = link; }, [link]);
   const custom = useCustomFonts();
@@ -232,13 +248,14 @@ export default function PortfolioEditor({ files, onClose }) {
       const bd = siteBody(c, items, bgSrc);
       const lb = { up: t('peUp'), down: t('peDown'), dup: t('peDuplicate'), rm: t('delete') };
       for (const k of ['heading', 'text', 'links', 'gallery', 'free', 'spacer', 'divider']) lb[k] = t('peB_' + k);
-      const msg = { lectorSite: 1, cfg: runtimeCfg(c), css: siteCss(c, custom), fonts: fontsHrefs(c), ui: { edit: !prev, grid: grid.on, cols: grid.cols, page: page.id, sel, item, typeAt, lb, menu: !narrow } };
+      for (const k of ['edit', 'link', 'dup', 'fwd', 'back', 'lock', 'rm']) lb['sb_' + k] = t('v4Sb_' + k);
+      const msg = { lectorSite: 1, cfg: runtimeCfg(c), css: siteCss(c, custom), fonts: fontsHrefs(c), ui: { edit: !prev, grid: grid.on, cols: grid.cols, page: page.id, sel, item, typeAt, typeAll: !!typeAt && typeAt === fresh.current, lb, menu: !narrow, tool, snap, guides } };
       if (bd !== sent.current.body) { msg.body = bd; sent.current.body = bd; }
       if (c.enter !== sent.current.enter) { msg.replay = true; sent.current.enter = c.enter; }
       w.postMessage(msg, '*');
     });
     return () => cancelAnimationFrame(id);
-  }, [c, items, bgSrc, custom, grid, loads, page.id, sel, item, typeAt, prev, narrow]);
+  }, [c, items, bgSrc, custom, grid, loads, page.id, sel, item, typeAt, prev, narrow, tool, snap, guides]);
 
   // ---- editing actions: from the panels, the keyboard and the preview ----
   const addSection = (kind) => {
@@ -246,15 +263,69 @@ export default function PortfolioEditor({ files, onClose }) {
     setBlocks(page.id, (bs) => { const n = [...bs]; const i = n.findIndex((b) => b.id === sel); n.splice(i < 0 ? n.length : i + 1, 0, ...nbs); return n; });
     pick(nbs[nbs.length - 1].id, null);
   };
+  const freePage = isFreePage(page);
+  const canvas = freePage ? page.blocks[0] : null;
+  // an element for the page: on a free page onto its canvas, below what is there; elsewhere in a new free section
+  const putPiece = (it) => {
+    if (canvas) {
+      const bottom = Math.max(0, ...(canvas.items || []).map((x) => (x.y || 0) + itemHeight(c, x)));
+      const n = { ...it, y: +(bottom + 0.03).toFixed(4) };
+      if (canvas.php) n.ph = { x: n.x, y: n.y, w: n.w || 0.4 };
+      editBlock(canvas.id, (bb) => ({ items: [...(bb.items || []), n] })); pick(canvas.id, n.id);
+      return n;
+    }
+    const nb = newBlock('free', { items: [{ ...it, y: 0.03 }] });
+    setBlocks(page.id, (bs) => { const n = [...bs]; const i = n.findIndex((b) => b.id === sel); n.splice(i < 0 ? n.length : i + 1, 0, nb); return n; });
+    pick(nb.id, it.id);
+    return it;
+  };
+  const addPiece = (k) => {
+    const it = newItem(k, k === 'text' ? { text: t('v4NewText') } : k === 'btn' ? { text: t('v4NewBtn') } : {}, visual.map((f) => f.id));
+    putPiece(it);
+    if (k === 'text' || k === 'btn') { const at = Date.now(); fresh.current = at; setTypeAt(at); }
+  };
+  const makeFree = () => {
+    setPages((ps) => ps.map((pg) => (pg.id === page.id ? toFreePage(pg, allIds, c) : pg)));
+    setSel(null); setItem(null); setToast(t('v4MadeFree'));
+  };
+  const copyLayout = () => { if (!canvas) return; editBlock(canvas.id, (bb) => ({ php: undefined, items: (bb.items || []).map((x) => { const n = { ...x }; delete n.ph; return n; }) })); setToast(t('v4Copied')); };
+  // drawn in the preview with the Text, Button, Picture or a shape tool
+  const drawRef = useRef(null);
+  drawRef.current = (m) => {
+    const k = m.kind === 'pic' ? 'file' : m.kind;
+    const w = m.w ? clamp(m.w, 0.03, 1 - m.x) : 0;
+    let it;
+    if (String(k).startsWith('shape:')) {
+      const sh = k.slice(6);
+      it = newShape(sh, { x: m.x, y: m.y, ...(w ? { w, h: shapeLocked(sh) ? w : Math.max(0.01, m.h || w) } : {}) });
+    } else {
+      it = newItem(k, { x: m.x, y: m.y, ...(w ? { w } : {}) }, visual.map((f) => f.id));
+      if (k === 'text') it.text = t('v4NewText');
+      if (k === 'btn') it.text = t('v4NewBtn');
+      if (k === 'text' && w && m.h > 0.07) it.role = 'h2';
+    }
+    if (m.ph) it.ph = { x: it.x, y: it.y, w: it.w || 0.4 };
+    if (m.bid) { editBlock(m.bid, (bb) => ({ items: [...(bb.items || []), it] })); pick(m.bid, it.id); } else putPiece(it);
+    setTool('select');
+    if (k === 'text' || k === 'btn') { const at = Date.now(); fresh.current = at; setTypeAt(at); }
+  };
   const act = (a, bid = sel, iid = item) => {
     const b = page.blocks.find((x) => x.id === bid); if (!b) return;
     if (iid && b.t === 'free') {
-      if (a === 'rm') { editBlock(b.id, (bb) => ({ items: (bb.items || []).filter((x) => x.id !== iid) })); setItem(null); }
+      const its = b.items || [], x = its.find((y) => y.id === iid); if (!x) return;
+      const top = Math.max(0, ...its.map((y) => y.z || 0));
+      const put = (p) => editBlock(b.id, (bb) => ({ items: (bb.items || []).map((y) => (y.id === iid ? { ...y, ...p } : y)) }));
+      if (a === 'rm') { editBlock(b.id, (bb) => ({ items: (bb.items || []).filter((y) => y.id !== iid) })); setItem(null); }
       if (a === 'dup') {
-        const x = (b.items || []).find((y) => y.id === iid); if (!x) return;
         const n = { ...structuredClone(x), id: uid(), x: Math.min((x.x || 0) + 0.02, 1 - (x.w || 0.4)), y: (x.y || 0) + 0.02 };
+        if (n.ph) n.ph = { ...n.ph, y: n.ph.y + 0.02 };
+        delete n.anchor; delete n.lock;
         editBlock(b.id, (bb) => ({ items: [...(bb.items || []), n] })); setItem(n.id);
       }
+      if (a === 'fwd') put({ z: (x.z || 0) >= top ? top + 1 : (x.z || 0) + 1 });
+      if (a === 'back') put({ z: Math.max(0, (x.z || 0) - 1) });
+      if (a === 'lock') put({ lock: x.lock ? undefined : true });
+      if (a === 'link') reveal(null, 'click');
       return;
     }
     if (a === 'rm') { setBlocks(page.id, (bs) => bs.filter((x) => x.id !== bid)); if (sel === bid) { setSel(null); setItem(null); } }
@@ -262,8 +333,14 @@ export default function PortfolioEditor({ files, onClose }) {
     if (a === 'up' || a === 'down') setBlocks(page.id, (bs) => { const n = [...bs]; const i = n.findIndex((x) => x.id === bid), j = i + (a === 'up' ? -1 : 1); if (i < 0 || j < 0 || j >= n.length) return bs; [n[i], n[j]] = [n[j], n[i]]; return n; });
   };
   // PC tools (right-click menu, rename, copy and paste, shapes): pe/usePcTools.js
-  const { menuEl, closeMenu, openMenu, keyMenu, ren, startRename, onRename, copy, paste, addShape } = usePcTools({ c, page, sel, item, selB, narrow, prev, pieces, frame, act, pick, goPage, editBlock, setBlocks, setPages, setToast, setIns, setPrev, setTypeAt, undo, redo });
-  const moveItem = (patch) => editBlock(sel, (bb) => ({ items: (bb.items || []).map((x) => (x.id === item ? { ...x, ...patch(x) } : x)) }));
+  const { menuEl, closeMenu, openMenu, keyMenu, ren, startRename, onRename, copy, paste } = usePcTools({ c, page, sel, item, selB, narrow, prev, pieces, frame, act, pick, goPage, editBlock, setBlocks, setPages, setToast, setIns, setPrev, setTypeAt, undo, redo });
+  // on the phone view of a free page with its own phone layout, moving changes the phone positions
+  const phoneEdit = device === 'phone' && selB && selB.full && selB.php;
+  const moveItem = (patch, pos) => editBlock(sel, (bb) => ({ items: (bb.items || []).map((x) => {
+    if (x.id !== item) return x;
+    if (phoneEdit && pos) { const ph = x.ph || { x: x.x || 0, y: x.y || 0, w: x.w || 0.4 }; return { ...x, ph: { ...ph, ...patch(ph) } }; }
+    return { ...x, ...patch(x) };
+  }) }));
   // one place for every shortcut; true when the key was used
   const onKey = ({ key, ctrl, shift, alt }) => {
     const k = String(key).toLowerCase();
@@ -279,7 +356,10 @@ export default function PortfolioEditor({ files, onClose }) {
       return false;
     }
     if (k === 'escape' && link) { endLink(true); return true; }
+    if (k === 'escape' && tool !== 'select') { setTool('select'); return true; }
     if (k === 'escape') { if (ins) setIns(false); else if (prev) setPrev(false); else if (item) setItem(null); else if (sel) setSel(null); else onClose(); return true; }
+    // the tools: V select, T text, B button, I picture, H hand
+    if (!prev && !alt && TOOL_KEYS[k] && (freePage || k === 'v' || k === 'h')) { setTool(TOOL_KEYS[k]); return true; }
     if (k === 'p') { setPrev((v) => !v); return true; }
     if (!narrow && !prev && (k === 'contextmenu' || (shift && k === 'f10'))) { keyMenu(); return true; }
     if (k === 'f2' && sel && !prev) { startRename(sel, item); return true; }
@@ -291,7 +371,7 @@ export default function PortfolioEditor({ files, onClose }) {
     if (free && k.startsWith('arrow')) {
       const st = shift ? 0.05 : 0.005;
       const dx = k === 'arrowleft' ? -st : k === 'arrowright' ? st : 0, dy = k === 'arrowup' ? -st : k === 'arrowdown' ? st : 0;
-      moveItem((x) => ({ x: +clamp((x.x || 0) + dx, 0, 1 - (x.w || 0.4)).toFixed(4), y: +Math.max(0, (x.y || 0) + dy).toFixed(4) }));
+      moveItem((x) => ({ x: +clamp((x.x || 0) + dx, 0, 1 - (x.w || 0.4)).toFixed(4), y: +Math.max(0, (x.y || 0) + dy).toFixed(4) }), true);
       return true;
     }
     if (free && '[]{}'.includes(k)) {
@@ -317,6 +397,9 @@ export default function PortfolioEditor({ files, onClose }) {
   };
   const keyRef = useRef(onKey);
   useEffect(() => { keyRef.current = onKey; });
+  const actRef = useRef(act);
+  useEffect(() => { actRef.current = act; });
+
   const menuRef = useRef(openMenu);
   useEffect(() => { menuRef.current = openMenu; });
 
@@ -367,6 +450,12 @@ export default function PortfolioEditor({ files, onClose }) {
         return;
       }
       if (a === 'rm') editBlock(m.bid, (b) => (b.t === 'free' ? { items: (b.items || []).filter((x) => x.id !== m.id) } : { files: (b.files == null ? ids.current : b.files).filter((y) => y !== m.id) }));
+      if (a === 'draw') { drawRef.current(m); return; }
+      if (a === 'item') { actRef.current(m.act, m.bid, m.id); return; }
+      if (a === 'phoneinit') {
+        editBlock(m.bid, (b) => ({ php: true, items: (b.items || []).map((x) => { const q = (m.items || []).find((y) => y.id === x.id); return q ? { ...x, ph: { ...(x.ph || {}), x: q.x, y: q.y, w: q.w } } : x; }) }));
+        return;
+      }
       if (a === 'size') setC((x) => {
         const b = x.pages.flatMap((pg) => pg.blocks).find((y) => y.id === m.bid); if (!b) return x;
         const list = b.files == null ? ids.current : b.files;
@@ -377,7 +466,11 @@ export default function PortfolioEditor({ files, onClose }) {
       if (a === 'move') {
         setC((x) => {
           const b = x.pages.flatMap((pg) => pg.blocks).find((y) => y.id === m.bid);
-          if (b && b.t === 'free') return { ...x, pages: x.pages.map((pg) => ({ ...pg, blocks: pg.blocks.map((y) => (y.id === m.bid ? { ...y, items: y.items.map((it) => (it.id === m.id ? { ...it, x: m.x, y: m.y, w: m.w, ...(m.h != null ? { h: m.h } : {}) } : it)) } : y)) })) };
+          const moved = (it) => {
+            if (m.ph) return { ...it, ph: { ...(it.ph || {}), x: m.x, y: m.y, w: m.w, ...(m.fz ? { size: m.fz } : {}) } };
+            return { ...it, x: m.x, y: m.y, w: m.w, ...(m.h != null ? { h: m.h } : {}), ...(m.fz ? { s: { ...(it.s || {}), size: m.fz } } : {}) };
+          };
+          if (b && b.t === 'free') return { ...x, pages: x.pages.map((pg) => ({ ...pg, blocks: pg.blocks.map((y) => (y.id === m.bid ? { ...y, items: y.items.map((it) => (it.id === m.id ? moved(it) : it)) } : y)) })) };
           return { ...x, cards: { ...(x.cards || {}), [m.id]: { ...((x.cards || {})[m.id] || {}), x: m.x, y: m.y, w: m.w } } };
         });
       }
@@ -393,7 +486,7 @@ export default function PortfolioEditor({ files, onClose }) {
     const ro = new ResizeObserver(() => { setBoxW(el.clientWidth); setBodyW(bd.clientWidth); setViewH(vw.clientHeight); });
     ro.observe(el); ro.observe(bd); ro.observe(vw); setBoxW(el.clientWidth); setBodyW(bd.clientWidth); setViewH(vw.clientHeight);
     return () => ro.disconnect();
-  }, []);
+  }, [narrow]); // the wide and narrow layouts mount their own preview box
   useEffect(() => {
     const mq = window.matchMedia(NARROW);
     const on = () => { setNarrow(mq.matches); if (mq.matches) setDevice('phone'); };
@@ -455,7 +548,8 @@ export default function PortfolioEditor({ files, onClose }) {
   const divSwap = () => saveSplit(edW > (minEd + maxEd) / 2 ? minEd : maxEd);
 
   const W = DEVICES[device] || 1280;
-  const k = Math.min(1, (boxW - (narrow ? 8 : 26)) / W);
+  const fitK = Math.min(1, (boxW - (narrow ? 8 : prev ? 44 : 94)) / W);
+  const k = zoom || fitK;
   // the preview always fills the column's height, so no empty strip is left below it
   const H = Math.max(device === 'phone' ? 844 : 720, Math.round((viewH - (narrow ? 16 : 26)) / k));
   const used = () => usedIds(c, allIds).map((id) => media.find((f) => f.id === id)).filter(Boolean);
@@ -493,7 +587,7 @@ export default function PortfolioEditor({ files, onClose }) {
   };
   const applyTemplate = (id) => {
     const name = plainOf(c.title) || page.name;
-    setBlocks(page.id, templateBlocks(id, visual.map((f) => f.id), name));
+    setBlocks(page.id, toFreePage({ ...page, blocks: templateBlocks(id, visual.map((f) => f.id), name) }, allIds, c).blocks);
     setSel(null); setItem(null); setToast(t('peTplDone'));
   };
 
@@ -528,10 +622,20 @@ export default function PortfolioEditor({ files, onClose }) {
   const pf = visual.find((f) => f.id === piece) || visual[0];
   const pc = pf ? (c.cards || {})[pf.id] || {} : {};
 
-  // nothing selected: the page and the site's own details
-  const pageTab = (
+  // nothing selected: this page, the theme and the site's own details
+  const pageTab = () => (
     <>
-      <div className="pe-pickhint"><Svg d={TAB_ICON.edit} size={20} /><p>{t('peIPick')}</p></div>
+      <div className="v4-page">
+        <h3 className="v4-sh">{t('v4ThisPage')}</h3>
+        <p className="v4-none"><b>{t('v4Nothing')}</b> {t(!freePage ? 'peIPick' : narrow ? 'v4NothingHintPh' : 'v4NothingHint')}</p>
+        {!freePage && <button className="pe-wide" onClick={makeFree}>{t('v4MakeFree')}</button>}
+      </div>
+      <div className="pe-group" data-find="theme">
+        <p className="pe-h">{t('peTheme')}</p>
+        <div className="v4-dots" role="group" aria-label={t('peTheme')}>
+          {PRESETS.map((pr) => { const x = presetCfg(pr.id); return <button key={pr.id} className={'pe-qdot' + (c.preset === pr.id ? ' on' : '')} style={{ background: bgOf(x.bg) }} aria-pressed={c.preset === pr.id} aria-label={t('qbTheme') + ': ' + pr.name} title={pr.name} onClick={() => setC((cur) => applyPreset(cur, pr.id))}><i style={{ background: x.accent }} /></button>; })}
+        </div>
+      </div>
       <More title={t('peSiteDetails')} find="site">
         <TextField label={t('peSiteName')} value={c.title} onChange={(v) => set({ title: v })} />
         <TextField label={t('peDesc')} value={c.tagline} onChange={(v) => set({ tagline: v })} area rows={2} />
@@ -548,11 +652,20 @@ export default function PortfolioEditor({ files, onClose }) {
         </>}
         {c.pages.length < 2 && <p className="pe-hint">{t('peNavHint')}</p>}
       </More>
+      {!narrow && <>
+        <p className="pe-h v4-site">{t('v4WholeSite')}</p>
+        <More title={t('peTabStyle')} find="style-all">{style}</More>
+        <More title={t('peTabLayout')} find="layout-all">{layout}</More>
+        <More title={t('peTabMedia')} find="media-all">{mediaTab}</More>
+      </>}
     </>
   );
-  const editTab = selB
+  const selX = selB && selB.t === 'free' && item ? (selB.items || []).find((y) => y.id === item) : null;
+  const editTab = () => (selX
+    ? <ItemPanel key={selX.id} c={c} b={selB} x={selX} page={page} device={device} editBlock={editBlock} act={(a) => act(a)} custom={custom} palette={palette} media={visual} onCopyLayout={copyLayout} />
+    : selB
     ? <Inspector key={selB.id + (item || '')} c={c} b={selB} itemId={item} editBlock={editBlock} setType={setRoleType} act={(a) => act(a)} custom={custom} palette={palette} media={pieces} cards={c.cards} setCard={setCard} layout={c.layout} onLink={(i) => startLink(i)} />
-    : pageTab;
+    : pageTab());
   const layers = <Layers c={c} page={page} picking={!!(link && link.step === 'page')} setPageId={link && link.step === 'page' ? linkPage : goPage} pageOps={pageOps} onBlocks={(fn) => setBlocks(page.id, fn)} sel={sel} item={item} pick={pick} media={pieces}
     onMenu={narrow ? null : (e, at) => { if (at.bid) pick(at.bid, at.iid); openMenu(at, e.clientX, e.clientY); }} ren={ren} onRename={onRename} />;
 
@@ -728,16 +841,18 @@ export default function PortfolioEditor({ files, onClose }) {
   );
 
   // ---- Find anything: go to a setting, a page or a named element ----
-  const reveal = (tb, id) => {
-    if (tb) setTab(tb);
+  function reveal(tb, id) {
+    // on a computer every site-wide setting lives in the panel shown when nothing is selected
+    if (tb && !narrow) { setTab('edit'); setSel(null); setItem(null); } else if (tb) setTab(tb);
     setTimeout(() => {
       const el = document.querySelector('.pe [data-find="' + id + '"]'); if (!el) return;
+      for (let p = el; p; p = p.parentElement && p.parentElement.closest('details')) if (p.tagName === 'DETAILS') p.open = true;
       if (el.tagName === 'DETAILS') el.open = true;
       el.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       el.classList.remove('pe-flash'); void el.offsetWidth; el.classList.add('pe-flash');
       const f = el.matches('button,input,select,summary') ? el : el.querySelector('summary,button,input,select'); if (f) f.focus({ preventScroll: true });
     }, 90);
-  };
+  }
   const W_ = (k) => t('fdw_' + k);
   const commands = [
     { id: 'pageC', label: t('fd_pageC'), where: W_('qb') + ' › ' + t('qbPage'), words: 'background colour color bg farba pozadie', swatch: c.bg.c1, run: () => reveal(null, 'pageC') },
@@ -772,8 +887,7 @@ export default function PortfolioEditor({ files, onClose }) {
 
   const typing = !!(vv && narrow);
   const peStyle = vv ? { top: vv.top, height: vv.h, bottom: 'auto' } : undefined;
-  const sideTab = !narrow && tab === 'layers' ? 'edit' : tab;
-  const panel = (id) => (id === 'layers' ? layers : id === 'edit' ? editTab : id === 'style' ? style : id === 'layout' ? layout : mediaTab);
+  const panel = (id) => (id === 'layers' ? layers : id === 'edit' ? editTab() : id === 'style' ? style : id === 'layout' ? layout : mediaTab);
   const tabName = (id) => t('peTab' + id[0].toUpperCase() + id.slice(1));
   const divider = <div className="pe-div" role="separator" aria-orientation="vertical" aria-label={t('peDivider')} aria-valuenow={Math.round((edW / Math.max(1, bodyW)) * 100)} aria-valuemin={0} aria-valuemax={100} tabIndex={0}
     onPointerDown={divDown} onKeyDown={divKey} onDoubleClick={divSwap}><i /></div>;
@@ -786,10 +900,12 @@ export default function PortfolioEditor({ files, onClose }) {
           </button>)}
         </div>
         <span className="pe-zoom">{Math.round(k * 100)}%</span>
+
       </div>
+      {!prev && !narrow && <ToolStrip tool={tool} setTool={setTool} />}
       <div className="pe-view" ref={view} onContextMenu={(e) => { if (narrow || e.target !== e.currentTarget) return; e.preventDefault(); setSel(null); setItem(null); openMenu({}, e.clientX, e.clientY); }}>
         <div className={'pe-device ' + device} style={{ width: W * k, height: H * k }}>
-          <iframe ref={frame} title={t('pePreview')} srcDoc={first.current} sandbox="allow-scripts allow-same-origin" style={{ width: W, height: H, transform: `scale(${k})` }}
+          <iframe ref={frame} title={t('pePreview')} srcDoc={first.current} sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" style={{ width: W, height: H, transform: `scale(${k})` }}
             onLoad={() => { sent.current.body = null; setLoads((n) => n + 1); }} />
         </div>
       </div>
@@ -809,8 +925,8 @@ export default function PortfolioEditor({ files, onClose }) {
               {c.pages.map((pg, i) => <button key={pg.id} role="tab" aria-selected={pg.id === page.id} className={!pg.name ? 'unnamed' : ''} onClick={() => (link && link.step === 'page' ? linkPage(pg.id) : goPage(pg.id))} onContextMenu={(e) => { e.preventDefault(); openMenu({ page: pg.id }, e.clientX, e.clientY); }}>{pageLabel(pg, i)}</button>)}
               <button className="add" onClick={addPage} aria-label={t('peAddPage')} title={t('peAddPage')}>+</button>
             </div>}
-        {!prev && <button className="pe-ib pe-insb" aria-expanded={ins} aria-haspopup="dialog" onClick={() => setIns((v) => !v)} title={t('peInsert') + ' (T, I, R, B)'}><Icon name="plus" size={18} /><span>{t('peInsert')}</span></button>}
-        {!prev && !narrow && <ShapeTool onAdd={(s) => addShape(s)} />}
+        {!prev && <button className="pe-ib pe-insb" aria-expanded={ins} aria-haspopup="dialog" onClick={() => setIns((v) => !v)} title={freePage ? t('peInsert') : t('peInsert') + ' (T, I, R, B)'}><Icon name="plus" size={18} /><span>{t('peInsert')}</span></button>}
+
         <span className="pe-fill" />
         {narrow
           ? <button className="pe-ib" onClick={() => setFind(true)} aria-label={t('fdFind')} title={t('fdFind') + ' (Ctrl K)'} data-tour="find"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg></button>
@@ -820,10 +936,12 @@ export default function PortfolioEditor({ files, onClose }) {
         <button className="pe-ib pe-redo" onClick={redo} aria-label={t('peRedo')} title={t('peRedo') + ' (Ctrl+Shift+Z)'}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5" /><path d="M20 9H9a5 5 0 0 0 0 10h3" /></svg></button>
         <button className={'pe-ib' + (prev ? ' on' : '')} aria-pressed={prev} onClick={() => setPrev((v) => !v)} aria-label={t('pePreviewMode')} title={t('pePreviewMode') + ' (P)'}><Icon name="eye" size={18} /></button>
         <button className="btn vi sm pe-exp-btn" onClick={() => setExp('pick')} disabled={!!busy && busy !== 'pal'} aria-label={t('peExport')}><Icon name="down" size={16} /><span>{busy === 'html' || busy === 'zip' ? t('saving') + '…' : t('peExport')}</span></button>
-        {ins && <Insert onAdd={addSection} onTemplate={applyTemplate} onClose={() => setIns(false)} tplIcon={(id) => <Mini rects={TPL_ICON[id]} />} />}
+        {ins && <Insert onAdd={addSection} onTemplate={applyTemplate} onClose={() => setIns(false)} tplIcon={(id) => <Mini rects={TPL_ICON[id]} />} freePage={freePage} onPiece={addPiece} onMakeFree={makeFree} />}
       </header>
-      {!prev && <QuickBar c={c} set={set} setC={setC} selB={selB} item={item} editBlock={editBlock} custom={custom} narrow={narrow} linking={!!link}
-        onLink={() => (link ? endLink(true) : startLink(0))} onMoreThemes={() => reveal('style', 'themes')} />}
+      {!prev && <QuickBar c={c} set={set} selB={selB} item={item} editBlock={editBlock} custom={custom} narrow={narrow} linking={!!link}
+        onLink={() => (selX && selX.k === 'btn' ? reveal(null, 'click') : link ? endLink(true) : startLink(0))}
+        snap={snap} setSnap={setSnap} guides={guides} setGuides={setGuides} grid={grid} setGrid={setGrid}
+        onArrange={(a) => act(a)} zoom={zoom} setZoom={setZoom} fitK={fitK} />}
       {link && link.step === 'page' && (
         <div className="pe-lbar" role="status">
           <span>{t('lkBanner').replace('{x}', ((homeOf(link.bid) || page).blocks.find((b) => b.id === link.bid)?.items?.[link.which]?.label) || t('qbLink'))}</span>
@@ -836,6 +954,7 @@ export default function PortfolioEditor({ files, onClose }) {
           <aside className="pe-panel" key={tab}>{panel(tab)}</aside>
           {divider}
           {stage}
+          {!prev && !typing && <ToolStrip tool={tool} setTool={setTool} row />}
           <nav className="pe-rail" aria-label={t('peTitle')}>
             {PHONE_TABS.map((id) => (
               <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}><Svg d={TAB_ICON[id]} size={20} /><span>{tabName(id)}</span></button>
@@ -845,11 +964,8 @@ export default function PortfolioEditor({ files, onClose }) {
           <aside className="pe-panel pe-lpanel" aria-label={t('peLayers')}>{layers}</aside>
           {stage}
           {divider}
-          <aside className="pe-panel pe-insp" aria-label={tabName(sideTab)}>
-            <div className="pe-itabs seg2" role="group" aria-label={t('peTitle')}>
-              {SIDE_TABS.map((id) => <button key={id} aria-pressed={sideTab === id} onClick={() => setTab(id)}>{tabName(id)}</button>)}
-            </div>
-            <div className="pe-ibody" key={sideTab}>{panel(sideTab)}<p className="pe-note">{t('peNote4')}</p></div>
+          <aside className="pe-panel pe-insp" aria-label={selX ? t('v4Selected') : selB ? tabName('edit') : t('v4ThisPage')}>
+            <div className="pe-ibody">{editTab()}<p className="pe-note">{t('peNote4')}</p></div>
           </aside>
         </>}
       </div>
