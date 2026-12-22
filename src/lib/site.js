@@ -845,7 +845,7 @@ function runtime() {
     + '.ed-k button,.ed-b button{width:30px;height:30px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(17,17,20,.86);color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(8px);transition:background-color .15s;padding:0}.ed-k .x:hover,.ed-b .x:hover{background:#ef4444}.ed-k button:hover,.ed-b .s:hover{background:#7c3aed}'
     + '.ed .gal figure,.ed .fs figure{outline:1px dashed transparent;outline-offset:2px}.ed .gal figure:hover,.ed .fs figure:hover{outline-color:rgba(127,127,140,.7)}.ed-b{position:absolute;top:8px;right:8px;z-index:5;display:flex;gap:5px;opacity:0;transform:translateY(-4px);transition:opacity .15s,transform .15s}.ed figure:hover>.ed-b{opacity:1;transform:none}.ft>.ed-b{top:-36px;right:0}'
     + '.ed-rs{position:absolute;right:4px;bottom:4px;z-index:5;width:18px;height:18px;border-right:3px solid #fff;border-bottom:3px solid #fff;border-radius:0 0 6px 0;cursor:nwse-resize;opacity:0;filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}.ed figure:hover>.ed-rs{opacity:1}.ft>.ed-rs{border-color:#7c3aed;filter:none}'
-    + '.ed .lf>figure,.ed .fs>figure{cursor:move;touch-action:none}.ed .fs>figure [data-t]:not([contenteditable=true]){cursor:move}'
+    + '.ed .lf>figure,.ed .fs>figure{cursor:move;touch-action:none}.ed .fs.full>figure:not(.isel){touch-action:pan-y}.ed.tool-draw,.ed.tool-draw *,.ed.tool-hand,.ed.tool-hand *{touch-action:none!important}.ed .fs>figure [data-t]:not([contenteditable=true]){cursor:move}'
     + '.ed-hguide{position:absolute;left:0;right:0;height:0;border-top:1px dashed #ef4444;z-index:6;pointer-events:none}.ed-draw{position:fixed;z-index:9;border:1.5px solid #7c3aed;background:rgba(124,58,237,.1);border-radius:4px;pointer-events:none}'
     + '.ed.tool-draw,.ed.tool-draw .b,.ed.tool-draw figure,.ed.tool-draw [data-t]{cursor:crosshair!important}.ed.tool-hand,.ed.tool-hand *{cursor:grab!important}.ed.panning,.ed.panning *{cursor:grabbing!important;user-select:none}'
     + '.ed-sb{position:absolute;left:0;bottom:100%;margin-bottom:8px;z-index:8;display:flex;gap:2px;padding:3px;border-radius:11px;background:rgba(17,17,20,.94);box-shadow:0 8px 24px -8px rgba(0,0,0,.6);transform-origin:0 100%}.ed-sb button{width:32px;height:32px;border:0;border-radius:8px;background:none;color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}.ed-sb button:hover{background:#7c3aed}.ed-sb .x:hover{background:#ef4444}.ed-sb [aria-pressed=true]{background:#7c3aed}'
@@ -870,6 +870,8 @@ function runtime() {
       if (!ui.edit || e.button !== 0 || (ui.tool && ui.tool !== 'select') || e.target.closest('.ed-b button,.ed-sb,.ph,.vol,.alc,audio,.cp,.cn,.cd,input,[role=tab]') || (editing && f.contains(editing)) || m.classList.contains('lk') || f.classList.contains('lk')) return;
       var phone = phoneNow();
       if (phone && !m.classList.contains('full')) return;
+      // by finger, tap first and then drag: an element that isn't selected lets the page scroll
+      if (e.pointerType === 'touch' && m.classList.contains('full') && !f.classList.contains('isel')) return;
       var cs = getComputedStyle(m), W = m.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), pl = parseFloat(cs.paddingLeft), sx = e.clientX, sy = e.clientY;
       // sent when the drag ends: a new page body during the drag would lose the element being dragged
       var init = phone && !m.classList.contains('php') ? phoneInit(m, W, pl) : null;
@@ -921,8 +923,9 @@ function runtime() {
       };
       var up = function () {
         f.removeEventListener('pointermove', mv); f.removeEventListener('pointerup', up); f.removeEventListener('pointercancel', up); delete f.dataset.drag; line(null, null);
+        // a tap or click that didn't move anything leaves the phone layout automatic
+        if (!moved) { if (init) { m.classList.remove('php'); m.style.height = ''; freeHeight(); } return; }
         if (init) post(init);
-        if (!moved) return;
         f.dataset.moved = 1;
         var mm = { lectorSiteEd: 'move', id: f.dataset.id, bid: m.dataset.b, x: +nx.toFixed(4), y: +ny.toFixed(4), w: +nw.toFixed(4) };
         if (phone) mm.ph = 1;
@@ -994,11 +997,12 @@ function runtime() {
     e.preventDefault();
     var mv = function (ev) { box.style.cssText = 'left:' + Math.min(sx, ev.clientX) + 'px;top:' + Math.min(sy, ev.clientY) + 'px;width:' + Math.abs(ev.clientX - sx) + 'px;height:' + Math.abs(ev.clientY - sy) + 'px'; };
     var up = function (ev) {
-      d.removeEventListener('pointermove', mv, true); d.removeEventListener('pointerup', up, true); box.remove();
+      d.removeEventListener('pointermove', mv, true); d.removeEventListener('pointerup', up, true); d.removeEventListener('pointercancel', up, true); box.remove();
+      if (ev.type === 'pointercancel') return;
       var dw = Math.abs(ev.clientX - sx), x0 = Math.min(sx, ev.clientX), y0 = Math.min(sy, ev.clientY);
       post({ lectorSiteEd: 'draw', kind: ui.tool, bid: m ? m.dataset.b : null, x: +Math.max(0, (x0 - r.left - pl) / W).toFixed(4), y: +Math.max(0, (y0 - r.top) / W).toFixed(4), w: dw > 12 ? +(dw / W).toFixed(4) : 0, h: +(Math.abs(ev.clientY - sy) / W).toFixed(4), ph: m && m.classList.contains('php') && phoneNow() ? 1 : 0 });
     };
-    d.addEventListener('pointermove', mv, true); d.addEventListener('pointerup', up, true);
+    d.addEventListener('pointermove', mv, true); d.addEventListener('pointerup', up, true); d.addEventListener('pointercancel', up, true);
   }
   function pan(e) {
     var sx = e.clientX, sy = e.clientY, x0 = scrollX, y0 = scrollY; e.preventDefault(); de.classList.add('panning');
@@ -1137,6 +1141,12 @@ function runtime() {
     if (touch) timer = setTimeout(begin, 320);
     d.addEventListener('pointermove', mv, true); d.addEventListener('pointerup', up, true); d.addEventListener('pointercancel', end, true);
   }
+  // by finger an element is selected when the finger lifts in place, so scrolling over it selects nothing
+  function tapPick(e, pk) {
+    var off = function () { d.removeEventListener('pointerup', up, true); d.removeEventListener('pointercancel', off, true); };
+    var up = function (ev) { off(); if (Math.abs(ev.clientX - e.clientX) + Math.abs(ev.clientY - e.clientY) < 10) post(pk); };
+    d.addEventListener('pointerup', up, true); d.addEventListener('pointercancel', off, true);
+  }
   d.addEventListener('pointerdown', function (e) {
     if (!ui.edit || e.button !== 0) return;
     var tgt = e.target;
@@ -1150,7 +1160,9 @@ function runtime() {
     // a free page's empty canvas is the page itself: clicking it selects nothing
     if (!b || (b.classList.contains('full') && !tgt.closest('.fs>figure'))) { post({ lectorSiteEd: 'pick', bid: null }); return; }
     var f = tgt.closest('.fs>figure');
-    post({ lectorSiteEd: 'pick', bid: b.dataset.b, iid: f ? f.dataset.id : null });
+    var pk = { lectorSiteEd: 'pick', bid: b.dataset.b, iid: f ? f.dataset.id : null };
+    if (e.pointerType === 'touch' && b.classList.contains('full') && !f.classList.contains('isel')) { tapPick(e, pk); return; }
+    post(pk);
     if (e.pointerType === 'mouse') e.preventDefault();
     if (b.classList.contains('lk') || b.classList.contains('full') || (tgt.closest('.lf>figure,.fs>figure') && !matchMedia('(max-width:640px)').matches)) return;
     blockDrag(b, e);
@@ -1277,13 +1289,17 @@ function runtime() {
       e.preventDefault(); post({ lectorSiteEd: 'key', key: e.key, ctrl: mod, shift: e.shiftKey, alt: e.altKey });
     }
   });
+  function toolCls() {
+    de.classList.toggle('tool-draw', !!(ui.edit && ui.tool && ui.tool !== 'select' && ui.tool !== 'hand'));
+    de.classList.toggle('tool-hand', !!(ui.edit && ui.tool === 'hand'));
+  }
   addEventListener('message', function (e) {
     if (parent === window || e.source !== parent) return;
     var m = e.data; if (!m || m.lectorSite !== 1) return;
+    // the tool alone comes ahead of the full update, so the very next drag already draws
+    if (m.tool) { ui.tool = m.tool; toolCls(); return; }
     cfg = m.cfg; ui = m.ui || {};
-    de.classList.toggle('ed', !!ui.edit);
-    de.classList.toggle('tool-draw', !!(ui.edit && ui.tool && ui.tool !== 'select' && ui.tool !== 'hand'));
-    de.classList.toggle('tool-hand', !!(ui.edit && ui.tool === 'hand'));
+    de.classList.toggle('ed', !!ui.edit); toolCls();
     d.getElementById('s').textContent = m.css;
     fonts(m.fonts || []);
     if (m.body != null) {

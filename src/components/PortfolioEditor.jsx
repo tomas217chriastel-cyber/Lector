@@ -257,6 +257,8 @@ export default function PortfolioEditor({ files, onClose }) {
     return () => cancelAnimationFrame(id);
   }, [c, items, bgSrc, custom, grid, loads, page.id, sel, item, typeAt, prev, narrow, tool, snap, guides]);
 
+  useEffect(() => { const w = frame.current && frame.current.contentWindow; if (w) w.postMessage({ lectorSite: 1, tool }, '*'); }, [tool]);
+
   // ---- editing actions: from the panels, the keyboard and the preview ----
   const addSection = (kind) => {
     const nbs = sectionBlocks(kind, visual.map((f) => f.id)); if (!nbs.length) return;
